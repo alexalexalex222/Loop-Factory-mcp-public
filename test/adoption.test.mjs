@@ -5,9 +5,14 @@
 // run; and adoption is NOT reachable as a model-callable tool.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import { freshEngine, SPECIFIC_TASK } from './helpers.mjs';
+import { createEngine } from '../src/engine.mjs';
+import { createStore } from '../src/store.mjs';
 import { runSupervisedCampaign } from '../src/supervisor.mjs';
 import { reviewDecisionBinding } from '../src/review-decisions.mjs';
+import { sha256 } from '../src/util.mjs';
 
 const LOOP_A = [
   'PHASE ONE INTAKE',
@@ -158,6 +163,64 @@ test('inbox auto-apply: dropping decisions into the run inbox adopts, then archi
   // consumed: the inbox file is archived so it is never re-applied
   assert.equal(store.runFileExists('rin', 'inbox-decisions.json'), false);
   assert.equal(engine.operator.applyInboxDecisions('rin').inbox, false, 'second drain is a no-op');
+});
+
+test('restart after installing an approved loop records the original version exactly once', (t) => {
+  const { engine, store, home } = freshEngine();
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const runId = 'restart';
+  const loopId = 'restart-loop';
+  initd(engine, runId);
+  const { reviewId } = engine.human_review_request({
+    runId, action: 'add', item: { kind: 'loop-adoption', loopId, loopContent: LOOP_A }
+  });
+  const inbox = JSON.stringify({
+    runId, decisions: { [reviewId]: boundDecision(store, runId, reviewId, 'approve') }
+  });
+  store.writeRunFile(runId, 'inbox-decisions.json', inbox);
+
+  const interrupted = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import { createEngine } from ${JSON.stringify(new URL('../src/engine.mjs', import.meta.url).href)};
+    import { createStore } from ${JSON.stringify(new URL('../src/store.mjs', import.meta.url).href)};
+    const [home, runId] = process.argv.slice(1);
+    const store = createStore(home);
+    const engine = createEngine(store);
+    store.save = () => process.exit(73);
+    engine.operator.applyInboxDecisions(runId);
+  `, home, runId], { encoding: 'utf8' });
+  assert.ifError(interrupted.error);
+  assert.equal(interrupted.status, 73, interrupted.stderr);
+
+  const reopened = createStore(home);
+  const pending = reopened.load(runId);
+  const installed = reopened.readLoop(loopId);
+  assert.equal(installed.version, 1);
+  assert.equal(pending.humanReviews.find((review) => review.id === reviewId).status, 'PENDING');
+  assert.deepEqual(pending.log.filter(({ event }) => event === 'loop_adopted'), []);
+  assert.equal(reopened.readRunFile(runId, 'inbox-decisions.json'), inbox);
+
+  const restarted = createEngine(reopened);
+  const resumed = restarted.operator.applyInboxDecisions(runId);
+  assert.equal(resumed.ok, true, resumed.reason);
+  assert.equal(resumed.inbox, true);
+  const loop = reopened.readLoop(loopId);
+  assert.equal(loop.version, 1, 'replaying the approval must keep installed version 1');
+  assert.equal(loop.content, LOOP_A);
+  assert.equal(loop.sha256, sha256(LOOP_A));
+  assert.deepEqual(loop.history, []);
+
+  const state = reopened.load(runId);
+  const review = state.humanReviews.find((item) => item.id === reviewId);
+  assert.equal(review.status, 'APPROVED');
+  assert.deepEqual(review.adoption, { loopId, version: 1, sha256: loop.sha256 });
+  assert.deepEqual(
+    state.log.filter(({ event, detail }) => event === 'loop_adopted' && detail.reviewId === reviewId)
+      .map(({ detail }) => detail),
+    [{ reviewId, loopId, version: 1 }]
+  );
+  assert.equal(restarted.operator.applyInboxDecisions(runId).inbox, false);
+  assert.deepEqual(reopened.readLoop(loopId), loop);
+  assert.deepEqual(reopened.load(runId), state);
 });
 
 test('inbox auto-apply is a no-op when there is no inbox file', () => {

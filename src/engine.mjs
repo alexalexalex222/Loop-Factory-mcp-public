@@ -5314,7 +5314,10 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
     const built = makeCustomLoop({ id: loopId, content });
     const version = ((prior && prior.version) || 0) + 1;
     const history = (prior && Array.isArray(prior.history)) ? prior.history.slice() : [];
-    if (prior) history.push({ version: prior.version || 1, sha256: prior.sha256, content: prior.content, supersededAt: meta.ts, supersededBy: version });
+    if (prior) history.push({
+      version: prior.version || 1, sha256: prior.sha256, content: prior.content,
+      adoptedFrom: prior.adoptedFrom || null, supersededAt: meta.ts, supersededBy: version
+    });
     const record = {
       id: loopId,
       title: (prior && prior.title) || meta.title || loopId,
@@ -5339,6 +5342,21 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
     let built;
     try { built = makeCustomLoop({ id, content: text }); } catch (e) { return { ok: false, reason: `adopted loop rejected: ${e.message}` }; }
     if (built.sections.length < 2) return { ok: false, reason: `adopted loop produced ${built.sections.length} streamable section(s); phase-gated streaming needs >= 2` };
+    if (from?.runId && from?.reviewId) {
+      // A previous drain may have installed the loop before it saved the approved review.
+      // Check history too, since one inbox can approve multiple versions of the same loop.
+      const prior = store.readLoop(id);
+      const installed = prior && [prior, ...(Array.isArray(prior.history) ? prior.history : [])].find((entry) =>
+        entry.adoptedFrom?.runId === from.runId && entry.adoptedFrom.reviewId === from.reviewId
+          && entry.sha256 === built.sha256 && entry.content === text
+      );
+      if (installed) {
+        return {
+          ok: true, loopId: id, version: installed.version, sha256: built.sha256,
+          sections: built.sections.length, replacedVersion: installed.version > 1 ? installed.version - 1 : null
+        };
+      }
+    }
     return { ok: true, ...installLoopVersion(id, text, { ts: clock(), from: from || null }) };
   }
   function rollbackLoop({ loopId } = {}) {
