@@ -102,7 +102,7 @@ test('Build Week docs expose the exact judge path, honest split, and unresolved 
   const readme = read('../README.md');
   const submission = read('../docs/BUILD_WEEK_SUBMISSION.md');
   const video = read('../docs/BUILD_WEEK_VIDEO.md');
-  assert.match(readme, /Make AI agents prove they got better/);
+  assert.match(readme, /^## Check it yourself$/m);
   assert.match(readme, /npm run judge:gpt56-sol/);
   assert.match(readme, /GPT-5\.6 Sol/);
   assert.match(readme, /Fable 5/);

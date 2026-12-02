@@ -10,7 +10,7 @@
   },
   "main": "src/server.mjs",
   "engines": {
-    "node": ">=22.22.3"
+    "node": ">=22"
   },
   "scripts": {
     "start": "node src/server.mjs",
@@ -44,6 +44,7 @@
     "verify:recursive-campaign": "node scripts/verify-adaptive-recursive-campaign.mjs",
     "verify:run": "node scripts/verify-run.mjs",
     "verify:submission": "node scripts/verify-submission.mjs",
+    "replay:export": "node docs/replay/export-replay.mjs .",
     "judge:gpt56-sol": "node scripts/judge-build-week.mjs",
     "proof:gpt56-sol": "node scripts/build-week-gpt56-proof.mjs",
     "proof:gpt56": "node scripts/build-week-gpt56-proof.mjs",
@@ -74,6 +75,9 @@
     "docs/ROUTER_SCALE_GAUNTLET_V1.md",
     "docs/JUDGE_GUIDE.md",
     "docs/REAL_TEST_5X10.md",
+    "docs/HOW_THIS_COMPARES.md",
+    "docs/release-2026-12/RESTART-INVARIANT.md",
+    "docs/replay/",
     "submission/",
     "README.md"
   ],

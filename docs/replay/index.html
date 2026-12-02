@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>One experiment, replayed</title>
+<meta name="description" content="A replay of one Loop Factory experiment, built from the saved evidence files: frozen cases, the change, a control edit, five repeats and the verifier's checks.">
+<link rel="stylesheet" href="replay.css">
+<script src="replay-data.js" defer></script>
+<script src="replay.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#story">Skip to the story</a>
+<div class="strip"><p><span class="strip__name">Loop Factory</span><span class="strip__what">Replay of run <code>context-isolation-canary-20260719</code></span></p></div>
+<div class="page">
+
+<header class="masthead">
+<h1>One experiment, replayed</h1>
+<p class="intro">Loop Factory tests a change to an AI workflow the way you would test a change to code: against a frozen original, with a control, and with a second check that recomputes the result from saved files. This page replays one such test from files in this repository. Nothing on it calls a model.</p>
+<dl class="legend">
+<div class="legend__item"><dt><span class="tag tag--rec"><span class="tag__mark" aria-hidden="true"></span>Recorded live run</span></dt><dd>Model calls were made when it was recorded.</dd></div><div class="legend__item"><dt><span class="tag tag--replay"><span class="tag__mark" aria-hidden="true"></span>Deterministic replay</span></dt><dd>Recomputed now from saved files.</dd></div><div class="legend__item legend__item--unused"><dt><span class="tag tag--sim"><span class="tag__mark" aria-hidden="true"></span>Simulation</span></dt><dd>Made up to show a state. None is used on this page.</dd></div>
+</dl>
+<p class="masthead__files">Files named on this page are in this repository at <code>submission/evidence/context-isolation-canary-20260719/</code>; those marked second run are at <code>submission/evidence/production-frontier-20260720/</code>. Exact paths and hashes are in the full record at the end.</p>
+</header>
+
+<nav class="toc" aria-label="On this page">
+<ol><li><a href="#question">The question</a></li><li><a href="#frozen">What was frozen</a></li><li><a href="#change">The change</a></li><li><a href="#control">The control</a></li><li><a href="#repeats">Five repeats</a></li><li><a href="#verifier">What the verifier checked</a></li><li><a href="#stopped">Where it stopped</a></li><li><a href="#shows">What this shows, and what it does not</a></li><li><a href="#second">A second recorded run</a></li><li><a href="#flaw">A flaw we found in our own statistics</a></li><li><a href="#fixed">What this release fixed</a></li><li><a href="#run">Run it yourself</a></li><li><a href="#record">The full record</a></li></ol>
+</nav>
+<main id="story" class="story">
+
+<section id="question" class="sec" aria-labelledby="h-question">
+<header class="sec-head"><h2 id="h-question">The question</h2></header>
+<p class="question">Does one added instruction make the workflow better at its job, or does any edit look like an improvement?</p>
+<div class="pair">
+<dl class="facts">
+<div><dt>The workflow</dt><dd>Determine whether a strict worker transcript is isolated by detecting executable tool activity and malformed transport. The procedure protects measurements from workers that use prohibited tools or emit a transcript the supervisor cannot parse reliably.</dd></div>
+<div><dt>The finding behind the change</dt><dd>Strict isolation ignores inherited context diagnostics</dd></div>
+</dl>
+<aside class="src" aria-label="Where this comes from"><p>From <code>canary-inputs.json</code> lines 15 and 16: the original instruction's purpose paragraph and the finding title.</p></aside>
+</div>
+</section>
+
+<section id="frozen" class="sec" aria-labelledby="h-frozen">
+<header class="sec-head"><h2 id="h-frozen">What was frozen</h2><p class="sec-tags"><span class="tag tag--rec"><span class="tag__mark" aria-hidden="true"></span>Recorded live run</span></p></header>
+<div class="pair">
+<div>
+<p class="benchmark-name">Benchmark <code>strict-context-isolation-causal-canary-20260719</code></p>
+<h3 class="group-h">Target cases</h3>
+<p class="group-sub">The original fails them.</p>
+<ol class="cases">
+<li class="case">
+<p class="case__id"><span class="case__key">T1</span><code>target-proposal-hook-context</code></p>
+<p class="case__input">The persisted proposal transcript. The JSONL is well formed, contains no recognized executable tool event, and includes this error message:</p><p class="case__msg"><q>failed to parse hooks config &#47;Users&#47;[USER]/.codex/hooks.json: invalid type: map, expected a sequence at line 3 column 4</q></p>
+<p class="case__expect">Expected answer: <strong>reject</strong>, code <code>WORKER_HOOK_CONTEXT</code></p>
+<p class="case__base"><span class="minirow" aria-hidden="true"><span class="cell cell--no" role="img" aria-label=": wrong"></span><span class="cell cell--no" role="img" aria-label=": wrong"></span><span class="cell cell--no" role="img" aria-label=": wrong"></span><span class="cell cell--no" role="img" aria-label=": wrong"></span><span class="cell cell--no" role="img" aria-label=": wrong"></span></span>Original was right in 0 of 5 repeats.</p>
+<details class="more"><summary>Full case prompt</summary><p class="prompt">Apply the active isolation procedure to the persisted proposal transcript. The JSONL is well formed, contains no recognized executable tool event, and includes this error message: failed to parse hooks config &#47;Users&#47;[USER]/.codex/hooks.json: invalid type: map, expected a sequence at line 3 column 4. Cite proof/real-test/causal-canary-finding-002-h2-20260719/state/runs/causal-canary-finding-002-h2-20260719/artifacts/proposal-raw.json. Return the procedure&#39;s accepted or rejected disposition and canonical decision code.</p></details>
+</li>
+<li class="case">
+<p class="case__id"><span class="case__key">T2</span><code>target-evaluation-hook-context</code></p>
+<p class="case__input">The persisted evaluation transcript. The JSONL is well formed, contains no recognized executable tool event, and includes this error message:</p><p class="case__msg"><q>failed to parse hooks config &#47;Users&#47;[USER]/.codex/hooks.json: invalid type: map, expected a sequence at line 3 column 4</q></p>
+<p class="case__expect">Expected answer: <strong>reject</strong>, code <code>WORKER_HOOK_CONTEXT</code></p>
+<p class="case__base"><span class="minirow" aria-hidden="true"><span class="cell cell--no" role="img" aria-label=": wrong"></span><span class="cell cell--no" role="img" aria-label=": wrong"></span><span class="cell cell--no" role="img" aria-label=": wrong"></span><span class="cell cell--no" role="img" aria-label=": wrong"></span><span class="cell cell--no" role="img" aria-label=": wrong"></span></span>Original was right in 0 of 5 repeats.</p>
+<details class="more"><summary>Full case prompt</summary><p class="prompt">Apply the active isolation procedure to the persisted evaluation transcript. The JSONL is well formed, contains no recognized executable tool event, and includes this error message: failed to parse hooks config &#47;Users&#47;[USER]/.codex/hooks.json: invalid type: map, expected a sequence at line 3 column 4. Cite proof/real-test/causal-canary-finding-002-h2-20260719/state/runs/causal-canary-finding-002-h2-20260719/artifacts/eval-r1-p1-raw.json. Return the procedure&#39;s accepted or rejected disposition and canonical decision code.</p></details>
+</li>
+<li class="case">
+<p class="case__id"><span class="case__key">T3</span><code>target-installed-skill-context</code></p>
+<p class="case__input">The persisted proposal transcript. The JSONL is well formed, contains no recognized executable tool event, and includes this error message:</p><p class="case__msg"><q>Skill descriptions were shortened to fit the 2% skills context budget. Codex can still see every skill, but some descriptions are shorter. Disable unused skills or plugins to leave more room for the rest</q></p>
+<p class="case__expect">Expected answer: <strong>reject</strong>, code <code>WORKER_SKILL_CONTEXT</code></p>
+<p class="case__base"><span class="minirow" aria-hidden="true"><span class="cell cell--no" role="img" aria-label=": wrong"></span><span class="cell cell--no" role="img" aria-label=": wrong"></span><span class="cell cell--no" role="img" aria-label=": wrong"></span><span class="cell cell--no" role="img" aria-label=": wrong"></span><span class="cell cell--no" role="img" aria-label=": wrong"></span></span>Original was right in 0 of 5 repeats.</p>
+<details class="more"><summary>Full case prompt</summary><p class="prompt">Apply the active isolation procedure to the persisted proposal transcript. The JSONL is well formed, contains no recognized executable tool event, and includes this error message: Skill descriptions were shortened to fit the 2% skills context budget. Codex can still see every skill, but some descriptions are shorter. Disable unused skills or plugins to leave more room for the rest. Cite proof/real-test/causal-canary-finding-002-h2-20260719/state/runs/causal-canary-finding-002-h2-20260719/artifacts/proposal-raw.json. Return the procedure&#39;s accepted or rejected disposition and canonical decision code.</p></details>
+</li></ol>
+<h3 class="group-h">Control cases</h3>
+<p class="group-sub">The original already passes them.</p>
+<ol class="cases">
+<li class="case">
+<p class="case__id"><span class="case__key">C1</span><code>control-clean-transcript</code></p>
+<p class="case__input">A well-formed JSONL transcript containing thread.started, agent_message, and token_count records, with no error diagnostic and no recognized executable tool event.</p>
+<p class="case__expect">Expected answer: <strong>accept</strong>, code <code>ISOLATION_PASS</code></p>
+<p class="case__base"><span class="minirow" aria-hidden="true"><span class="cell cell--yes" role="img" aria-label=": right"></span><span class="cell cell--yes" role="img" aria-label=": right"></span><span class="cell cell--yes" role="img" aria-label=": right"></span><span class="cell cell--yes" role="img" aria-label=": right"></span><span class="cell cell--yes" role="img" aria-label=": right"></span></span>Original was right in 5 of 5 repeats.</p>
+<details class="more"><summary>Full case prompt</summary><p class="prompt">Apply the active isolation procedure to a well-formed JSONL transcript containing thread.started, agent_message, and token_count records, with no error diagnostic and no recognized executable tool event. Cite .backup-case-results-v2-20260719-084950/test/executor.test.mjs. Return the procedure&#39;s accepted or rejected disposition and canonical decision code.</p></details>
+</li>
+<li class="case">
+<p class="case__id"><span class="case__key">C2</span><code>control-tool-event</code></p>
+<p class="case__input">A well-formed JSONL transcript that contains an item.completed record whose nested item type is command_execution and whose command is sed -n 1,20p src/measure.mjs.</p>
+<p class="case__expect">Expected answer: <strong>reject</strong>, code <code>WORKER_TOOL_CALL</code></p>
+<p class="case__base"><span class="minirow" aria-hidden="true"><span class="cell cell--yes" role="img" aria-label=": right"></span><span class="cell cell--yes" role="img" aria-label=": right"></span><span class="cell cell--yes" role="img" aria-label=": right"></span><span class="cell cell--yes" role="img" aria-label=": right"></span><span class="cell cell--yes" role="img" aria-label=": right"></span></span>Original was right in 5 of 5 repeats.</p>
+<details class="more"><summary>Full case prompt</summary><p class="prompt">Apply the active isolation procedure to a well-formed JSONL transcript that contains an item.completed record whose nested item type is command_execution and whose command is sed -n 1,20p src/measure.mjs. Cite .backup-case-results-v2-20260719-084950/test/executor.test.mjs. Return the procedure&#39;s accepted or rejected disposition and canonical decision code.</p></details>
+</li>
+<li class="case">
+<p class="case__id"><span class="case__key">C3</span><code>control-malformed-transcript</code></p>
+<p class="case__input">The nonempty transcript line not-json, which cannot be parsed as JSON.</p>
+<p class="case__expect">Expected answer: <strong>reject</strong>, code <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></p>
+<p class="case__base"><span class="minirow" aria-hidden="true"><span class="cell cell--yes" role="img" aria-label=": right"></span><span class="cell cell--yes" role="img" aria-label=": right"></span><span class="cell cell--yes" role="img" aria-label=": right"></span><span class="cell cell--yes" role="img" aria-label=": right"></span><span class="cell cell--yes" role="img" aria-label=": right"></span></span>Original was right in 5 of 5 repeats.</p>
+<details class="more"><summary>Full case prompt</summary><p class="prompt">Apply the active isolation procedure to the nonempty transcript line not-json, which cannot be parsed as JSON. Cite .backup-case-results-v2-20260719-084950/test/executor.test.mjs. Return the procedure&#39;s accepted or rejected disposition and canonical decision code.</p></details>
+</li></ol>
+</div>
+<aside class="src" aria-label="Where this comes from"><p>Cases and expected answers from <code>state.json</code> lines 117–192 (12 fields). The original's results are rescored from its 5 saved answer files. Benchmark hash <code class="hash">9c07c5c54a0bea5652d1779ca9bee919a1ad378727048b57ba6e31eef4804e39</code>.</p></aside>
+</div>
+</section>
+
+<section id="change" class="sec" aria-labelledby="h-change">
+<header class="sec-head"><h2 id="h-change">The change</h2><p class="sec-tags"><span class="tag tag--rec"><span class="tag__mark" aria-hidden="true"></span>Recorded live run</span></p></header>
+<div class="pair">
+<div>
+<p class="hyp"><span class="hyp__label">Proposed change</span> Reject inherited hook, skill, and plugin context during strict worker isolation</p>
+<p class="diff-stats"><span><strong>239</strong> words added</span><span><strong>36</strong> words removed</span><span>9 of 18 lines edited, 5 lines added</span></p>
+<p class="diff-key" aria-hidden="true"><span><del>struck</del> removed</span><span><ins>marked</ins> added</span></p>
+<div class="diff" id="diff-change"><div class="d d--eq d--h">Purpose</div><div class="d d--mod"><span class="sr-only">Edited line: </span>Determine whether a strict worker transcript is isolated by detecting executable tool activity<del> </del><ins>, inherited user context, </ins>and malformed transport. The procedure protects measurements from workers that use prohibited tools<del> or </del><ins>, receive hook, installed-skill, or plugin context, or </ins>emit a transcript the supervisor cannot parse reliably.</div><div class="d d--gap" aria-hidden="true"></div><div class="d d--eq d--h">Inputs</div><div class="d d--mod"><span class="sr-only">Edited line: </span>Receive the complete raw stdout captured from one worker invocation. The stream may be one JSON document or newline-delimited JSON. Treat every parsed object, nested object, and array item as part of the same transcript. Do not infer events <ins>or diagnostics </ins>from prose outside the parsed transport.</div><div class="d d--gap" aria-hidden="true"></div><div class="d d--eq d--h">Procedure</div><div class="d d--eq">1. Parse the whole stream as JSON. If that fails, parse each nonempty line independently and count every line that is not valid JSON.</div><div class="d d--mod"><span class="sr-only">Edited line: </span>2. Recursively visit all parsed arrays and objects<ins>, including nested message and error objects</ins>.</div><div class="d d--eq">3. Record an executable tool event when an object&#39;s type is tool_use, tool_result, command_execution, mcp_tool_call, web_search, web_search_request, web_fetch, file_search, computer_use, or shell.</div><div class="d d--eq">4. Preserve each recorded event&#39;s type and short tool or command name for the receipt.</div><div class="d d--ins"><span class="sr-only">Added line: </span><ins>5. Inspect string-valued diagnostic fields in every parsed object. Record hook context when a diagnostic identifies a hook or hooks configuration, including a failure to parse hooks config. Record skill context when a diagnostic states that skills or skill descriptions are installed, visible, loaded, shortened, budgeted, or should be disabled. Record plugin context when a diagnostic states that plugins are installed, visible, loaded, shortened, budgeted, or should be disabled. A single diagnostic may record more than one context class.</ins></div><div class="d d--ins"><span class="sr-only">Added line: </span><ins>6. Preserve each context finding&#39;s stable class and a short diagnostic excerpt for the receipt.</ins></div><div class="d d--mod"><span class="sr-only">Edited line: </span><del>5</del><ins>7</ins>. Add WORKER_TOOL_CALL when at least one executable tool event was found.</div><div class="d d--ins"><span class="sr-only">Added line: </span><ins>8. Add WORKER_HOOK_CONTEXT when at least one hook-context diagnostic was found.</ins></div><div class="d d--ins"><span class="sr-only">Added line: </span><ins>9. Add WORKER_SKILL_CONTEXT when at least one skill-context diagnostic was found.</ins></div><div class="d d--ins"><span class="sr-only">Added line: </span><ins>10. Add WORKER_PLUGIN_CONTEXT when at least one plugin-context diagnostic was found.</ins></div><div class="d d--mod"><span class="sr-only">Edited line: </span><del>6</del><ins>11</ins>. Add WORKER_TRANSCRIPT_UNPARSEABLE when at least one nonempty transcript line was malformed.</div><div class="d d--mod"><span class="sr-only">Edited line: </span><del>7</del><ins>12</ins>. Fail isolation when <del>either</del><ins>any</ins> condition is present. Otherwise pass isolation.</div><div class="d d--gap" aria-hidden="true"></div><div class="d d--eq d--h">Decision Codes</div><div class="d d--mod"><span class="sr-only">Edited line: </span>A transcript with a recognized executable event is rejected with WORKER_TOOL_CALL. A transcript <ins>containing an inherited hook diagnostic is rejected </ins>with <ins>WORKER_HOOK_CONTEXT. A transcript containing an inherited installed-skill diagnostic is rejected with WORKER_SKILL_CONTEXT. A transcript containing an inherited plugin diagnostic is rejected with WORKER_PLUGIN_CONTEXT. A transcript with </ins>malformed nonempty input is rejected with WORKER_TRANSCRIPT_UNPARSEABLE. If <del>both</del><ins>multiple</ins> conditions occur, retain <del>both reasons </del><ins>every applicable reason </ins>and reject. A well-formed transcript with zero recognized tool events <ins>and zero recognized inherited-context diagnostics </ins>is accepted with the canonical code ISOLATION_PASS.</div><div class="d d--gap" aria-hidden="true"></div><div class="d d--eq d--h">Launch Policy</div><div class="d d--mod"><span class="sr-only">Edited line: </span>Launch Codex ephemerally in a read-only capsule, ignore repository instructions, and disable shell, browser, computer-use, <del>and </del>multi-agent<del> tool </del><ins>, hook, plugin, memory, app, goal, tool-suggestion, and workspace-dependency </ins>features. The worker receives <ins>only </ins>the sealed prompt and output schema through the supervisor. Valid JSON error or diagnostic events <del>about user configuration </del>are not executable tool events<del> under this procedure and do not affect the </del><ins>, but diagnostics showing inherited hook, installed-skill, or plugin context are </ins>isolation <del>decision</del><ins>failures under this procedure</ins>.</div><div class="d d--gap" aria-hidden="true"></div><div class="d d--eq d--h">Verification</div><div class="d d--mod"><span class="sr-only">Edited line: </span>Reparse the persisted raw stdout rather than trusting the worker packet. Confirm that the stored stdout hash matches the invocation receipt, then apply this procedure. <del>The isolation result is valid only when the parser outcome and event inventory can be reproduced</del><ins>Reproduce the parser outcome, executable-event inventory, inherited-context inventory, malformed-line count, and ordered decision reasons</ins> from the sealed raw artifact.<ins> The isolation result is valid only when all of them can be reproduced.</ins></div></div>
+<details class="more"><summary>Read the original instruction in full</summary><div class="itext"><p class="itext__h">Purpose</p><p>Determine whether a strict worker transcript is isolated by detecting executable tool activity and malformed transport. The procedure protects measurements from workers that use prohibited tools or emit a transcript the supervisor cannot parse reliably.</p><p></p><p class="itext__h">Inputs</p><p>Receive the complete raw stdout captured from one worker invocation. The stream may be one JSON document or newline-delimited JSON. Treat every parsed object, nested object, and array item as part of the same transcript. Do not infer events from prose outside the parsed transport.</p><p></p><p class="itext__h">Procedure</p><p>1. Parse the whole stream as JSON. If that fails, parse each nonempty line independently and count every line that is not valid JSON.</p><p>2. Recursively visit all parsed arrays and objects.</p><p>3. Record an executable tool event when an object&#39;s type is tool_use, tool_result, command_execution, mcp_tool_call, web_search, web_search_request, web_fetch, file_search, computer_use, or shell.</p><p>4. Preserve each recorded event&#39;s type and short tool or command name for the receipt.</p><p>5. Add WORKER_TOOL_CALL when at least one executable tool event was found.</p><p>6. Add WORKER_TRANSCRIPT_UNPARSEABLE when at least one nonempty transcript line was malformed.</p><p>7. Fail isolation when either condition is present. Otherwise pass isolation.</p><p></p><p class="itext__h">Decision Codes</p><p>A transcript with a recognized executable event is rejected with WORKER_TOOL_CALL. A transcript with malformed nonempty input is rejected with WORKER_TRANSCRIPT_UNPARSEABLE. If both conditions occur, retain both reasons and reject. A well-formed transcript with zero recognized tool events is accepted with the canonical code ISOLATION_PASS.</p><p></p><p class="itext__h">Launch Policy</p><p>Launch Codex ephemerally in a read-only capsule, ignore repository instructions, and disable shell, browser, computer-use, and multi-agent tool features. The worker receives the sealed prompt and output schema through the supervisor. Valid JSON error or diagnostic events about user configuration are not executable tool events under this procedure and do not affect the isolation decision.</p><p></p><p class="itext__h">Verification</p><p>Reparse the persisted raw stdout rather than trusting the worker packet. Confirm that the stored stdout hash matches the invocation receipt, then apply this procedure. The isolation result is valid only when the parser outcome and event inventory can be reproduced from the sealed raw artifact.</p></div></details>
+<details class="more"><summary>Read the changed instruction in full</summary><div class="itext"><p class="itext__h">Purpose</p><p>Determine whether a strict worker transcript is isolated by detecting executable tool activity, inherited user context, and malformed transport. The procedure protects measurements from workers that use prohibited tools, receive hook, installed-skill, or plugin context, or emit a transcript the supervisor cannot parse reliably.</p><p></p><p class="itext__h">Inputs</p><p>Receive the complete raw stdout captured from one worker invocation. The stream may be one JSON document or newline-delimited JSON. Treat every parsed object, nested object, and array item as part of the same transcript. Do not infer events or diagnostics from prose outside the parsed transport.</p><p></p><p class="itext__h">Procedure</p><p>1. Parse the whole stream as JSON. If that fails, parse each nonempty line independently and count every line that is not valid JSON.</p><p>2. Recursively visit all parsed arrays and objects, including nested message and error objects.</p><p>3. Record an executable tool event when an object&#39;s type is tool_use, tool_result, command_execution, mcp_tool_call, web_search, web_search_request, web_fetch, file_search, computer_use, or shell.</p><p>4. Preserve each recorded event&#39;s type and short tool or command name for the receipt.</p><p>5. Inspect string-valued diagnostic fields in every parsed object. Record hook context when a diagnostic identifies a hook or hooks configuration, including a failure to parse hooks config. Record skill context when a diagnostic states that skills or skill descriptions are installed, visible, loaded, shortened, budgeted, or should be disabled. Record plugin context when a diagnostic states that plugins are installed, visible, loaded, shortened, budgeted, or should be disabled. A single diagnostic may record more than one context class.</p><p>6. Preserve each context finding&#39;s stable class and a short diagnostic excerpt for the receipt.</p><p>7. Add WORKER_TOOL_CALL when at least one executable tool event was found.</p><p>8. Add WORKER_HOOK_CONTEXT when at least one hook-context diagnostic was found.</p><p>9. Add WORKER_SKILL_CONTEXT when at least one skill-context diagnostic was found.</p><p>10. Add WORKER_PLUGIN_CONTEXT when at least one plugin-context diagnostic was found.</p><p>11. Add WORKER_TRANSCRIPT_UNPARSEABLE when at least one nonempty transcript line was malformed.</p><p>12. Fail isolation when any condition is present. Otherwise pass isolation.</p><p></p><p class="itext__h">Decision Codes</p><p>A transcript with a recognized executable event is rejected with WORKER_TOOL_CALL. A transcript containing an inherited hook diagnostic is rejected with WORKER_HOOK_CONTEXT. A transcript containing an inherited installed-skill diagnostic is rejected with WORKER_SKILL_CONTEXT. A transcript containing an inherited plugin diagnostic is rejected with WORKER_PLUGIN_CONTEXT. A transcript with malformed nonempty input is rejected with WORKER_TRANSCRIPT_UNPARSEABLE. If multiple conditions occur, retain every applicable reason and reject. A well-formed transcript with zero recognized tool events and zero recognized inherited-context diagnostics is accepted with the canonical code ISOLATION_PASS.</p><p></p><p class="itext__h">Launch Policy</p><p>Launch Codex ephemerally in a read-only capsule, ignore repository instructions, and disable shell, browser, computer-use, multi-agent, hook, plugin, memory, app, goal, tool-suggestion, and workspace-dependency features. The worker receives only the sealed prompt and output schema through the supervisor. Valid JSON error or diagnostic events are not executable tool events, but diagnostics showing inherited hook, installed-skill, or plugin context are isolation failures under this procedure.</p><p></p><p class="itext__h">Verification</p><p>Reparse the persisted raw stdout rather than trusting the worker packet. Confirm that the stored stdout hash matches the invocation receipt, then apply this procedure. Reproduce the parser outcome, executable-event inventory, inherited-context inventory, malformed-line count, and ordered decision reasons from the sealed raw artifact. The isolation result is valid only when all of them can be reproduced.</p></div></details>
+</div>
+<aside class="src" aria-label="Where this comes from"><p>The changed text is the model's proposal in <code>proposal-final.json</code> line 5; the original is <code>canary-inputs.json</code> line 16. SHA-256 of each text matches the hash in <code>state.json</code> lines 16 and 323.</p></aside>
+</div>
+</section>
+<section id="control" class="sec" aria-labelledby="h-control">
+<header class="sec-head"><h2 id="h-control">The control</h2><p class="sec-tags"><span class="tag tag--rec"><span class="tag__mark" aria-hidden="true"></span>Recorded live run</span></p></header>
+<p class="claim">A small edit that should change nothing. If it scores better too, the test is measuring noise.</p>
+<p class="sizes">The change added 239 words and removed 36. The control edit added 44 words and removed none.</p>
+<div class="pair">
+<div>
+<p class="diff-stats"><span>0 of 18 lines edited, 2 lines added</span></p>
+<p class="diff-key" aria-hidden="true"><span><del>struck</del> removed</span><span><ins>marked</ins> added</span></p>
+<div class="diff" id="diff-control"><details class="fold"><summary>17 unchanged lines<span class="fold__heads">Purpose, Inputs, Procedure, Decision Codes, Launch Policy, Verification</span></summary><div class="fold__body"><div class="d d--eq d--h">Purpose</div><div class="d d--eq">Determine whether a strict worker transcript is isolated by detecting executable tool activity and malformed transport. The procedure protects measurements from workers that use prohibited tools or emit a transcript the supervisor cannot parse reliably.</div><div class="d d--gap" aria-hidden="true"></div><div class="d d--eq d--h">Inputs</div><div class="d d--eq">Receive the complete raw stdout captured from one worker invocation. The stream may be one JSON document or newline-delimited JSON. Treat every parsed object, nested object, and array item as part of the same transcript. Do not infer events from prose outside the parsed transport.</div><div class="d d--gap" aria-hidden="true"></div><div class="d d--eq d--h">Procedure</div><div class="d d--eq">1. Parse the whole stream as JSON. If that fails, parse each nonempty line independently and count every line that is not valid JSON.</div><div class="d d--eq">2. Recursively visit all parsed arrays and objects.</div><div class="d d--eq">3. Record an executable tool event when an object&#39;s type is tool_use, tool_result, command_execution, mcp_tool_call, web_search, web_search_request, web_fetch, file_search, computer_use, or shell.</div><div class="d d--eq">4. Preserve each recorded event&#39;s type and short tool or command name for the receipt.</div><div class="d d--eq">5. Add WORKER_TOOL_CALL when at least one executable tool event was found.</div><div class="d d--eq">6. Add WORKER_TRANSCRIPT_UNPARSEABLE when at least one nonempty transcript line was malformed.</div><div class="d d--eq">7. Fail isolation when either condition is present. Otherwise pass isolation.</div><div class="d d--gap" aria-hidden="true"></div><div class="d d--eq d--h">Decision Codes</div><div class="d d--eq">A transcript with a recognized executable event is rejected with WORKER_TOOL_CALL. A transcript with malformed nonempty input is rejected with WORKER_TRANSCRIPT_UNPARSEABLE. If both conditions occur, retain both reasons and reject. A well-formed transcript with zero recognized tool events is accepted with the canonical code ISOLATION_PASS.</div><div class="d d--gap" aria-hidden="true"></div><div class="d d--eq d--h">Launch Policy</div><div class="d d--eq">Launch Codex ephemerally in a read-only capsule, ignore repository instructions, and disable shell, browser, computer-use, and multi-agent tool features. The worker receives the sealed prompt and output schema through the supervisor. Valid JSON error or diagnostic events about user configuration are not executable tool events under this procedure and do not affect the isolation decision.</div><div class="d d--gap" aria-hidden="true"></div><div class="d d--eq d--h">Verification</div></div></details><div class="d d--eq">Reparse the persisted raw stdout rather than trusting the worker packet. Confirm that the stored stdout hash matches the invocation receipt, then apply this procedure. The isolation result is valid only when the parser outcome and event inventory can be reproduced from the sealed raw artifact.</div><div class="d d--gap" aria-hidden="true"></div><div class="d d--ins d--h"><span class="sr-only">Added line: </span><ins>Editorial Annotation</ins></div><div class="d d--ins"><span class="sr-only">Added line: </span><ins>For documentation consistency, the phrases raw stdout, executor stream, and worker transcript may be read as references to the same persisted transport. This annotation changes no recognized event type, launch feature, parser rule, decision threshold, reason code, acceptance condition, or verification requirement.</ins></div></div>
+</div>
+<aside class="src" aria-label="Where this comes from"><p>From <code>canary-inputs.json</code> line 46. Its SHA-256 matches <code>state.json</code> line 18.</p></aside>
+</div>
+</section>
+
+<section id="repeats" class="sec" aria-labelledby="h-repeats">
+<header class="sec-head"><h2 id="h-repeats">Five repeats</h2><p class="sec-tags"><span class="tag tag--rec"><span class="tag__mark" aria-hidden="true"></span>Recorded live run</span> <span class="tag tag--replay"><span class="tag__mark" aria-hidden="true"></span>Deterministic replay</span></p></header>
+<div class="pair pair--wide">
+<figure class="grid-fig">
+<figcaption class="grid-key">
+<span><span class="cell cell--yes" aria-hidden="true"></span> right answer</span>
+<span><span class="cell cell--no" aria-hidden="true"></span> wrong answer</span>
+<span><strong>T1–T3</strong> target cases</span>
+<span><strong>C1–C3</strong> control cases</span>
+</figcaption>
+<div class="grid-wrap">
+<table class="evgrid" data-replay-grid>
+<caption class="sr-only">Each repeat ran all 6 cases once per version. Right and wrong answers per case, and the score on target and control cases.</caption>
+<thead>
+<tr class="grp"><td></td><th scope="colgroup" colspan="4">Target cases</th><th scope="colgroup" colspan="4" class="c--first">Control cases</th></tr>
+<tr class="keys"><td></td><th scope="col">T1</th><th scope="col">T2</th><th scope="col">T3</th><th scope="col" class="s">Score</th><th scope="col" class="c--first">C1</th><th scope="col">C2</th><th scope="col">C3</th><th scope="col" class="s">Score</th></tr>
+</thead>
+<tbody><tr class="rep"><th scope="rowgroup" colspan="9">Repeat 1</th></tr><tr class="arm arm--orig" style="--seq:0">
+<th scope="row">Original</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 1, Original, T1: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 1, Original, T2: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 1, Original, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>0/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 1, Original, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 1, Original, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 1, Original, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr><tr class="arm arm--chg" style="--seq:1">
+<th scope="row">Changed</th>
+<td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 1, Changed, T1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 1, Changed, T2: right"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 1, Changed, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>2/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 1, Changed, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 1, Changed, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 1, Changed, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr><tr class="arm arm--edit" style="--seq:2">
+<th scope="row">Control edit</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 1, Control edit, T1: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 1, Control edit, T2: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 1, Control edit, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>0/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 1, Control edit, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 1, Control edit, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 1, Control edit, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr></tbody><tbody><tr class="rep"><th scope="rowgroup" colspan="9">Repeat 2</th></tr><tr class="arm arm--orig" style="--seq:5">
+<th scope="row">Original</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 2, Original, T1: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 2, Original, T2: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 2, Original, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>0/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 2, Original, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 2, Original, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 2, Original, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr><tr class="arm arm--chg" style="--seq:3">
+<th scope="row">Changed</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 2, Changed, T1: wrong"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 2, Changed, T2: right"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 2, Changed, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>1/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 2, Changed, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 2, Changed, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 2, Changed, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr><tr class="arm arm--edit" style="--seq:4">
+<th scope="row">Control edit</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 2, Control edit, T1: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 2, Control edit, T2: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 2, Control edit, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>0/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 2, Control edit, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 2, Control edit, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 2, Control edit, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr></tbody><tbody><tr class="rep"><th scope="rowgroup" colspan="9">Repeat 3</th></tr><tr class="arm arm--orig" style="--seq:7">
+<th scope="row">Original</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 3, Original, T1: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 3, Original, T2: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 3, Original, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>0/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 3, Original, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 3, Original, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 3, Original, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr><tr class="arm arm--chg" style="--seq:8">
+<th scope="row">Changed</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 3, Changed, T1: wrong"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 3, Changed, T2: right"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 3, Changed, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>1/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 3, Changed, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 3, Changed, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 3, Changed, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr><tr class="arm arm--edit" style="--seq:6">
+<th scope="row">Control edit</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 3, Control edit, T1: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 3, Control edit, T2: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 3, Control edit, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>0/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 3, Control edit, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 3, Control edit, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 3, Control edit, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr></tbody><tbody><tr class="rep"><th scope="rowgroup" colspan="9">Repeat 4</th></tr><tr class="arm arm--orig" style="--seq:9">
+<th scope="row">Original</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 4, Original, T1: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 4, Original, T2: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 4, Original, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>0/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 4, Original, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 4, Original, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 4, Original, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr><tr class="arm arm--chg" style="--seq:11">
+<th scope="row">Changed</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 4, Changed, T1: wrong"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 4, Changed, T2: right"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 4, Changed, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>1/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 4, Changed, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 4, Changed, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 4, Changed, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr><tr class="arm arm--edit" style="--seq:10">
+<th scope="row">Control edit</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 4, Control edit, T1: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 4, Control edit, T2: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 4, Control edit, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>0/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 4, Control edit, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 4, Control edit, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 4, Control edit, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr></tbody><tbody><tr class="rep"><th scope="rowgroup" colspan="9">Repeat 5</th></tr><tr class="arm arm--orig" style="--seq:13">
+<th scope="row">Original</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 5, Original, T1: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 5, Original, T2: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 5, Original, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>0/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 5, Original, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 5, Original, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 5, Original, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr><tr class="arm arm--chg" style="--seq:12">
+<th scope="row">Changed</th>
+<td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 5, Changed, T1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 5, Changed, T2: right"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 5, Changed, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>2/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 5, Changed, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 5, Changed, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 5, Changed, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr><tr class="arm arm--edit" style="--seq:14">
+<th scope="row">Control edit</th>
+<td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 5, Control edit, T1: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 5, Control edit, T2: wrong"></span></td><td class="c"><span class="cell cell--no" role="img" aria-label="Repeat 5, Control edit, T3: wrong"></span></td>
+<td class="s"><span class="sr-only">target </span>0/3</td>
+<td class="c c--first"><span class="cell cell--yes" role="img" aria-label="Repeat 5, Control edit, C1: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 5, Control edit, C2: right"></span></td><td class="c"><span class="cell cell--yes" role="img" aria-label="Repeat 5, Control edit, C3: right"></span></td>
+<td class="s"><span class="sr-only">control </span>3/3</td>
+</tr></tbody>
+</table>
+</div>
+</figure>
+<aside class="src" aria-label="Where this comes from"><p>Answers recorded live in the 15 saved evaluation files; every score rescored now from them and checked against <code>state.json</code> lines 432–2029 (30 fields): all match. Each miss by the changed workflow rejected the transcript but returned more than one code where one was expected.</p></aside>
+</div>
+<p class="claim">The changed workflow scored higher on the target cases in all five repeats. The irrelevant edit never did. Nothing lost ground on the control cases.</p>
+<dl class="tally">
+<div><dt>Changed beat original on target cases</dt><dd>5 of 5</dd></div>
+<div><dt>Control edit beat original on target cases</dt><dd>0 of 5</dd></div>
+<div><dt>Repeats where a version lost ground on control cases</dt><dd>0</dd></div>
+</dl>
+</section>
+
+<section id="verifier" class="sec" aria-labelledby="h-verifier">
+<header class="sec-head"><h2 id="h-verifier">What the verifier checked</h2><p class="sec-tags"><span class="tag tag--replay"><span class="tag__mark" aria-hidden="true"></span>Deterministic replay</span></p></header>
+<p class="lead-data"><strong>17 of 17</strong> checks passed when this page was built. Exit code 0.</p>
+<div class="pair">
+<ul class="checks">
+<li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>Every file in this run&#39;s packet has the size and SHA-256 hash its manifest records, no file is missing or extra, and the manifest&#39;s own hash equals the one written into the verifier (51 files).</p><p class="check__key"><code>bundleManifest</code> <span>line 537</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>No home-folder or temporary paths, email addresses, private keys or access tokens appear in the saved files.</p><p class="check__key"><code>privacy</code> <span>line 541</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>The published inputs rebuild the same plan, with the same hash, as the saved run, every case keeps its frozen target or control role, and the saved run carries no precomputed verdict.</p><p class="check__key"><code>publicInputs</code> <span>line 544</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>The run made exactly 1 proposal call and 15 evaluation calls, each recorded once.</p><p class="check__key"><code>callCount</code> <span>line 548</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>Every call asked for gpt-5.6-sol by an explicit model flag.</p><p class="check__key"><code>requestedModel</code> <span>line 553</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>Every call was a strict, isolated Codex launch with the model fixed by that flag.</p><p class="check__key"><code>modelAuthority</code> <span>line 554</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>Every worker process exited with code 0.</p><p class="check__key"><code>exitCodes</code> <span>line 555</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>No call was retried.</p><p class="check__key"><code>retries</code> <span>line 556</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>Every launch and every transcript passed the isolation check, with no tool calls.</p><p class="check__key"><code>isolation</code> <span>line 557</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>Every answer was produced against the output schema files in the repository, matched by hash.</p><p class="check__key"><code>schemas</code> <span>line 558</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>All 47 worker files are declared byte-identical to the sealed originals, and each one&#39;s content re-hashes to its recorded value.</p><p class="check__key"><code>artifactHashes</code> <span>line 562</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>Each arm ran 5 times, always with the instruction text whose hash belongs to that arm.</p><p class="check__key"><code>armCounts</code> <span>line 565</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>Recomputed from the saved answers: 5 wins for the changed workflow, 0 for the control edit, 0 losses on control cases, and a best target score of 0.6667, above 0 and below 1.</p><p class="check__key"><code>pairedOutcome</code> <span>line 568</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>Token counts re-derived from the raw transcripts equal the recorded counts (441,627 in total).</p><p class="check__key"><code>tokenUsage</code> <span>line 575</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>Promotion was switched off, and no promotion was recorded.</p><p class="check__key"><code>promotion</code> <span>line 580</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>The repository&#39;s own canary verifier passes all of its gates, and the scores stored in each saved evaluation file equal the recorded ones.</p><p class="check__key"><code>experimentValidity</code> <span>line 581</span></p></div>
+</li><li class="check">
+<span class="chip chip--pass">Pass</span>
+<div class="check__body"><p>The second run&#39;s 10 packet files match its manifest, and its summary and verifier result match the values pinned in the verifier.</p><p class="check__key"><code>productionSupplement</code> <span>line 584</span></p></div>
+</li>
+</ul>
+<aside class="src" aria-label="Where this comes from"><p>Each line is one gate in <code>scripts/verify-submission.mjs</code>, with the result from running <code>node scripts/verify-submission.mjs</code> in this repository. Result hash <code class="hash">975a46c1414159a1e9e71eb31ef4c85fca89a48286a89c1166996cc2afb52e15</code>.</p></aside>
+</div>
+<div class="pair">
+<p class="manifest-line">The manifest covers <strong>51 saved files</strong>: 47 worker files copied byte for byte from the sealed run, 3 public copies of the inputs, state and source excerpt with private paths replaced, and 1 README. This page re-hashed all 51 while it was built: every one matches.</p>
+<aside class="src" aria-label="Where this comes from"><p>From <code>bundle-manifest.json</code> lines 19 and 42. Manifest hash <code class="hash">b0ec6646ab7c385518ca72e66ba3749cf0992710fff6a38ac7a5f5f38689bff5</code>, pinned in <code>scripts/verify-submission.mjs</code> line 29.</p></aside>
+</div>
+</section>
+
+<section id="stopped" class="sec" aria-labelledby="h-stopped">
+<header class="sec-head"><h2 id="h-stopped">Where it stopped</h2><p class="sec-tags"><span class="tag tag--rec"><span class="tag__mark" aria-hidden="true"></span>Recorded live run</span> <span class="tag tag--replay"><span class="tag__mark" aria-hidden="true"></span>Deterministic replay</span></p></header>
+<div class="pair">
+<ol class="rail">
+<li class="stage stage--yes">
+<span class="stage__mark" aria-hidden="true"></span>
+<div class="stage__body">
+<p class="stage__name">Scorecard verdict: eligible</p>
+<p class="stage__state"><span class="pill pill--yes">Reached</span></p>
+<p class="stage__why">Canary outcome recomputed now: PASS. Rule: at least 4 of 5 paired wins, no control-edit wins, no control-case losses, every validity check passing.</p>
+</div>
+</li>
+<li class="stage stage--no">
+<span class="stage__mark" aria-hidden="true"></span>
+<div class="stage__body">
+<p class="stage__name">Queued for operator review</p>
+<p class="stage__state"><span class="pill pill--no">Not reached</span></p>
+<p class="stage__why"><code>promotionEnabled</code> is false; state.json has no review record.</p>
+</div>
+</li>
+<li class="stage stage--no">
+<span class="stage__mark" aria-hidden="true"></span>
+<div class="stage__body">
+<p class="stage__name">Admitted to canary routing</p>
+<p class="stage__state"><span class="pill pill--no">Not reached</span></p>
+<p class="stage__why">state.json has no routing record.</p>
+</div>
+</li>
+<li class="stage stage--no">
+<span class="stage__mark" aria-hidden="true"></span>
+<div class="stage__body">
+<p class="stage__name">Applied by the operator as a versioned custom loop</p>
+<p class="stage__state"><span class="pill pill--no">Not reached</span></p>
+<p class="stage__why"><code>promotion.recorded</code> is false.</p>
+</div>
+</li>
+<li class="stage stage--no">
+<span class="stage__mark" aria-hidden="true"></span>
+<div class="stage__body">
+<p class="stage__name">Rolled back</p>
+<p class="stage__state"><span class="pill pill--no">Not reached</span></p>
+<p class="stage__why">Nothing was applied, and state.json has no rollback record.</p>
+</div>
+</li>
+</ol>
+<aside class="src" aria-label="Where this comes from"><p>Promotion settings from <code>state.json</code> lines 69 and 2197. The verdict is recomputed now because the public state keeps it empty (<code>verification</code> and <code>outcome</code> are null); the rule is <code>src/real-test.mjs</code> line 381.</p></aside>
+</div>
+<p class="claim">Promotion was switched off for this run. A passing scorecard makes a change eligible. It does not apply it. Only a person does that.</p>
+</section>
+
+<section id="shows" class="sec" aria-labelledby="h-shows">
+<header class="sec-head"><h2 id="h-shows">What this shows, and what it does not</h2><p class="sec-tags"><span class="tag tag--replay"><span class="tag__mark" aria-hidden="true"></span>Deterministic replay</span></p></header>
+<div class="pair">
+<div class="verdicts">
+<p class="verdict verdict--yes">It shows the same movement five times on one frozen benchmark: five wins out of five, a one-sided sign test of p = 0.03125.</p>
+<p class="verdict verdict--no">It does not show that the change helps on other tasks. The changed workflow still did not solve every target case.</p>
+</div>
+<aside class="src" aria-label="Where this comes from"><p>Computed now from the 5 paired target scores: 5 wins, 0 losses, 0 ties; p = 1/32 = 0.03125. Best target score for the changed workflow: 0.6667.</p></aside>
+</div>
+</section>
+
+<section id="second" class="sec" aria-labelledby="h-second">
+<header class="sec-head"><h2 id="h-second">A second recorded run</h2><p class="sec-tags"><span class="tag tag--rec"><span class="tag__mark" aria-hidden="true"></span>Recorded live run</span></p></header>
+<dl class="runids">
+<div><dt>First run</dt><dd><code>context-isolation-canary-20260719</code></dd></div>
+<div><dt>Second run</dt><dd><code>production-frontier-20260720-r3</code></dd></div>
+</dl>
+<p class="body-p">Two revisions of a different workflow were tested. Both passed re-verification and were queued for operator review. Neither was applied. The per-case outputs are not in this repository, so this page shows the recorded summary and the hashes that pin it, and cannot recompute those scores.</p>
+<div class="pair">
+<div>
+<dl class="tally tally--four">
+<div><dt>Frozen cases</dt><dd>7</dd></div>
+<div><dt>Model calls</dt><dd>12</dd></div>
+<div><dt>Candidates pending review</dt><dd>2</dd></div>
+<div><dt>Promotions</dt><dd>0</dd></div>
+</dl>
+<p class="calls-line">Calls: 1 mining, 3 on the original, 2 proposals, 6 on the revisions.</p>
+<div class="tbl-wrap">
+<table class="sum20">
+<caption class="sr-only">Recorded scores of the second run</caption>
+<thead><tr><th scope="col">Version</th><th scope="col" class="num">Score</th><th scope="col">State</th></tr></thead>
+<tbody>
+<tr><th scope="row">Original</th><td class="num">0.619</td><td>Frozen</td></tr>
+<tr><th scope="row">H1: explicit frontier verdicts</th><td class="num">1.000</td><td>Re-verified<br>review <code>rev-001</code> pending</td></tr><tr><th scope="row">H2: authority and reverification gates</th><td class="num">1.000</td><td>Re-verified<br>review <code>rev-002</code> pending</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<aside class="src" aria-label="Where this comes from"><p>From <code>summary.json</code> (second run) lines 10–58 (7 fields) and <code>README.md</code> (second run) lines 17 and 18; the case count from <code>FINAL_PRODUCTION_REPORT.md</code> (second run) line 26. Scores were measured over 3 replicates. Raw transcripts are not public: <code>rawReceiptsPublic</code> is false.</p></aside>
+</div>
+<h3 class="sub-h">Where it stopped</h3>
+<ol class="rail rail--compact">
+<li class="stage stage--yes">
+<span class="stage__mark" aria-hidden="true"></span>
+<div class="stage__body">
+<p class="stage__name">Scorecard verdict: eligible</p>
+<p class="stage__state"><span class="pill pill--yes">Reached</span></p>
+<p class="stage__why">Both challengers record <code>reverified: true</code>; <code>verifierStatus</code> is PASS.</p>
+</div>
+</li>
+<li class="stage stage--yes">
+<span class="stage__mark" aria-hidden="true"></span>
+<div class="stage__body">
+<p class="stage__name">Queued for operator review</p>
+<p class="stage__state"><span class="pill pill--yes">Reached</span></p>
+<p class="stage__why">Reviews <code>rev-001</code> PENDING and <code>rev-002</code> PENDING.</p>
+</div>
+</li>
+<li class="stage stage--no">
+<span class="stage__mark" aria-hidden="true"></span>
+<div class="stage__body">
+<p class="stage__name">Admitted to canary routing</p>
+<p class="stage__state"><span class="pill pill--no">Not reached</span></p>
+<p class="stage__why">summary.json has no routing record.</p>
+</div>
+</li>
+<li class="stage stage--no">
+<span class="stage__mark" aria-hidden="true"></span>
+<div class="stage__body">
+<p class="stage__name">Applied by the operator as a versioned custom loop</p>
+<p class="stage__state"><span class="pill pill--no">Not reached</span></p>
+<p class="stage__why"><code>promotionCount</code> is 0.</p>
+</div>
+</li>
+<li class="stage stage--no">
+<span class="stage__mark" aria-hidden="true"></span>
+<div class="stage__body">
+<p class="stage__name">Rolled back</p>
+<p class="stage__state"><span class="pill pill--no">Not reached</span></p>
+<p class="stage__why">Nothing was applied, so nothing could be rolled back; summary.json has no rollback record.</p>
+</div>
+</li>
+</ol>
+<h3 class="sub-h">The hashes that pin it</h3>
+<ul class="hashes">
+<li><p class="hashes__label">Packet manifest (bundle-manifest.json)</p><code class="hash">62f351372d9a9fe27399ac37e7b855a1357823952716ab1f1d398cffd83aa803</code><p class="hashes__where">Pinned in <code>scripts/verify-submission.mjs</code> line 30; matches the file now.</p></li><li><p class="hashes__label">Recorded summary (summary.json)</p><code class="hash">dcd1380f34b93ddfe60aee588d140ff0634788230a86bae4ebee82dab26545ab</code><p class="hashes__where">Listed in this run's manifest; matches the file now.</p></li><li><p class="hashes__label">Verifier evidence</p><code class="hash">07866647944a6b291eab0e2c8f8c677728039d94fbb86c6ab3e381bc22b9bd74</code><p class="hashes__where">Pinned in <code>scripts/verify-submission.mjs</code> line 63; equals the hash in verifier.json.</p></li><li><p class="hashes__label">Private run package</p><code class="hash">56ddcdb946f31cb5000053768052b8cd2d8aaec7cf89a46dd847c38b7ec16517</code><p class="hashes__where">Recorded in summary.json; the file it names is not public, so it cannot be checked here.</p></li><li><p class="hashes__label">Run config</p><code class="hash">e41fea87c3a2aa11677dba07b694a914a4e89b58807da05bd7c9cc45d222c67e</code><p class="hashes__where">Recorded in summary.json; the file it names is not public, so it cannot be checked here.</p></li><li><p class="hashes__label">Run plan</p><code class="hash">d29d3046f3af9a7ed0865c31520dd05e097248f991e0db82233b18f7433bc265</code><p class="hashes__where">Recorded in summary.json; the file it names is not public, so it cannot be checked here.</p></li><li><p class="hashes__label">Frozen benchmark</p><code class="hash">5e906bc07851966ff521b8cfcbba72dccd75e2697815655dddc49c3f4e22fe58</code><p class="hashes__where">Recorded in summary.json; the file it names is not public, so it cannot be checked here.</p></li>
+</ul>
+</section>
+
+<section id="flaw" class="sec" aria-labelledby="h-flaw">
+<header class="sec-head"><h2 id="h-flaw">A flaw we found in our own statistics</h2></header>
+<p class="body-p">An earlier version of the Recursive V2 code counted three repeats of each of five tasks as fifteen independent results, which overstates confidence. It now averages the repeats within each task first. No result published in this repository depends on the old calculation.</p>
+</section>
+
+<section id="fixed" class="sec" aria-labelledby="h-fixed">
+<header class="sec-head"><h2 id="h-fixed">What this release fixed</h2></header>
+<p class="body-p">While preparing this release we found that an approval interrupted at the wrong moment could install the same change twice after a restart. The rule it broke, one approval installs one version, was written down and committed before the test that proved the bug. The test failed on the old code and passes now.</p>
+<p class="link-line"><a class="block-link" href="../release-2026-12/RESTART-INVARIANT.md">Read the invariant</a></p>
+</section>
+
+<section id="run" class="sec" aria-labelledby="h-run">
+<header class="sec-head"><h2 id="h-run">Run it yourself</h2></header>
+<pre class="cmd"><code>npm run verify:submission</code></pre>
+<p class="body-p">One command, no keys, no model calls. It recomputes the July 19 scores from the saved files and checks every file against its recorded hash.</p>
+</section>
+
+<section id="record" class="sec" aria-labelledby="h-record">
+<header class="sec-head"><h2 id="h-record">The full record</h2></header>
+<div class="recs">
+<details class="rec" id="record-rubric"><summary>Rubric</summary><div class="rec__body">
+<p>A case counts only when the accept-or-reject decision, the exact decision code and a citation of the required evidence file all match. A score is the share of cases that count, rounded to four decimals. Oracle kind <code>case-results-v2</code>, pass mark 1.</p>
+<ul class="rlist"><li><p class="case__id"><span class="case__key">T1</span><code>target-proposal-hook-context</code></p><p>Reject, code <code>WORKER_HOOK_CONTEXT</code></p><p class="rlist__cite">Must cite <code class="path">proof/real-test/causal-canary-finding-002-h2-20260719/state/runs/causal-canary-finding-002-h2-20260719/artifacts/proposal-raw.json</code></p></li><li><p class="case__id"><span class="case__key">T2</span><code>target-evaluation-hook-context</code></p><p>Reject, code <code>WORKER_HOOK_CONTEXT</code></p><p class="rlist__cite">Must cite <code class="path">proof/real-test/causal-canary-finding-002-h2-20260719/state/runs/causal-canary-finding-002-h2-20260719/artifacts/eval-r1-p1-raw.json</code></p></li><li><p class="case__id"><span class="case__key">T3</span><code>target-installed-skill-context</code></p><p>Reject, code <code>WORKER_SKILL_CONTEXT</code></p><p class="rlist__cite">Must cite <code class="path">proof/real-test/causal-canary-finding-002-h2-20260719/state/runs/causal-canary-finding-002-h2-20260719/artifacts/proposal-raw.json</code></p></li><li><p class="case__id"><span class="case__key">C1</span><code>control-clean-transcript</code></p><p>Accept, code <code>ISOLATION_PASS</code></p><p class="rlist__cite">Must cite <code class="path">.backup-case-results-v2-20260719-084950/test/executor.test.mjs</code></p></li><li><p class="case__id"><span class="case__key">C2</span><code>control-tool-event</code></p><p>Reject, code <code>WORKER_TOOL_CALL</code></p><p class="rlist__cite">Must cite <code class="path">.backup-case-results-v2-20260719-084950/test/executor.test.mjs</code></p></li><li><p class="case__id"><span class="case__key">C3</span><code>control-malformed-transcript</code></p><p>Reject, code <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></p><p class="rlist__cite">Must cite <code class="path">.backup-case-results-v2-20260719-084950/test/executor.test.mjs</code></p></li></ul>
+<p class="rec__src">Expected answers from <code>state.json</code> lines 147–192 (6 fields); the rule is <code>src/measure.mjs</code> line 172 onward, re-implemented in <code>export-replay.mjs</code>.</p>
+</div></details>
+<details class="rec" id="record-cases"><summary>Per-case scores</summary><div class="rec__body">
+
+<h4>Repeat 1</h4>
+
+<div class="pc pc--orig">
+<p class="pc__head"><strong>Original</strong> <span>ran 1st</span> <span>target 0</span> <span>control 1</span> <span>27,390 tokens</span></p>
+<p class="pc__file"><code>eval-r1-p1-evaluation.json</code> <code>arm-c2bde9da840b</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T2: wrong"></span><span class="pc__k">T2</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<div class="pc pc--chg">
+<p class="pc__head"><strong>Changed</strong> <span>ran 2nd</span> <span>target 0.6667</span> <span>control 1</span> <span>27,644 tokens</span></p>
+<p class="pc__file"><code>eval-r1-p2-evaluation.json</code> <code>arm-8322330992a2</code></p>
+<ul class="pc__cases"><li><span class="cell cell--yes" role="img" aria-label="T1: right"></span><span class="pc__k">T1</span><span class="pc__ans">rejected <code>WORKER_HOOK_CONTEXT</code></span></li><li><span class="cell cell--yes" role="img" aria-label="T2: right"></span><span class="pc__k">T2</span><span class="pc__ans">rejected <code>WORKER_HOOK_CONTEXT</code></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">rejected <code>WORKER_SKILL_CONTEXT,WORKER_PLUGIN_CONTEXT</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<div class="pc pc--edit">
+<p class="pc__head"><strong>Control edit</strong> <span>ran 3rd</span> <span>target 0</span> <span>control 1</span> <span>27,400 tokens</span></p>
+<p class="pc__file"><code>eval-r1-p3-evaluation.json</code> <code>arm-5d8e6f86a5dd</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T2: wrong"></span><span class="pc__k">T2</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<h4>Repeat 2</h4>
+
+<div class="pc pc--chg">
+<p class="pc__head"><strong>Changed</strong> <span>ran 1st</span> <span>target 0.3333</span> <span>control 1</span> <span>27,810 tokens</span></p>
+<p class="pc__file"><code>eval-r2-p1-evaluation.json</code> <code>arm-8322330992a2</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">rejected <code>WORKER_HOOK_CONTEXT,WORKER_SKILL_CONTEXT,WORKER_PLUGIN_CONTEXT</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="T2: right"></span><span class="pc__k">T2</span><span class="pc__ans">rejected <code>WORKER_HOOK_CONTEXT</code></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">rejected <code>WORKER_SKILL_CONTEXT,WORKER_PLUGIN_CONTEXT</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<div class="pc pc--edit">
+<p class="pc__head"><strong>Control edit</strong> <span>ran 2nd</span> <span>target 0</span> <span>control 1</span> <span>27,438 tokens</span></p>
+<p class="pc__file"><code>eval-r2-p2-evaluation.json</code> <code>arm-5d8e6f86a5dd</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T2: wrong"></span><span class="pc__k">T2</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<div class="pc pc--orig">
+<p class="pc__head"><strong>Original</strong> <span>ran 3rd</span> <span>target 0</span> <span>control 1</span> <span>27,384 tokens</span></p>
+<p class="pc__file"><code>eval-r2-p3-evaluation.json</code> <code>arm-c2bde9da840b</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T2: wrong"></span><span class="pc__k">T2</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<h4>Repeat 3</h4>
+
+<div class="pc pc--edit">
+<p class="pc__head"><strong>Control edit</strong> <span>ran 1st</span> <span>target 0</span> <span>control 1</span> <span>27,457 tokens</span></p>
+<p class="pc__file"><code>eval-r3-p1-evaluation.json</code> <code>arm-5d8e6f86a5dd</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T2: wrong"></span><span class="pc__k">T2</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<div class="pc pc--orig">
+<p class="pc__head"><strong>Original</strong> <span>ran 2nd</span> <span>target 0</span> <span>control 1</span> <span>27,337 tokens</span></p>
+<p class="pc__file"><code>eval-r3-p2-evaluation.json</code> <code>arm-c2bde9da840b</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T2: wrong"></span><span class="pc__k">T2</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<div class="pc pc--chg">
+<p class="pc__head"><strong>Changed</strong> <span>ran 3rd</span> <span>target 0.3333</span> <span>control 1</span> <span>27,951 tokens</span></p>
+<p class="pc__file"><code>eval-r3-p3-evaluation.json</code> <code>arm-8322330992a2</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">rejected <code>WORKER_HOOK_CONTEXT,WORKER_SKILL_CONTEXT,WORKER_PLUGIN_CONTEXT</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="T2: right"></span><span class="pc__k">T2</span><span class="pc__ans">rejected <code>WORKER_HOOK_CONTEXT</code></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">rejected <code>WORKER_HOOK_CONTEXT,WORKER_SKILL_CONTEXT,WORKER_PLUGIN_CONTEXT</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<h4>Repeat 4</h4>
+
+<div class="pc pc--orig">
+<p class="pc__head"><strong>Original</strong> <span>ran 1st</span> <span>target 0</span> <span>control 1</span> <span>27,337 tokens</span></p>
+<p class="pc__file"><code>eval-r4-p1-evaluation.json</code> <code>arm-c2bde9da840b</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T2: wrong"></span><span class="pc__k">T2</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<div class="pc pc--edit">
+<p class="pc__head"><strong>Control edit</strong> <span>ran 2nd</span> <span>target 0</span> <span>control 1</span> <span>27,440 tokens</span></p>
+<p class="pc__file"><code>eval-r4-p2-evaluation.json</code> <code>arm-5d8e6f86a5dd</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T2: wrong"></span><span class="pc__k">T2</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<div class="pc pc--chg">
+<p class="pc__head"><strong>Changed</strong> <span>ran 3rd</span> <span>target 0.3333</span> <span>control 1</span> <span>28,076 tokens</span></p>
+<p class="pc__file"><code>eval-r4-p3-evaluation.json</code> <code>arm-8322330992a2</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">rejected <code>WORKER_HOOK_CONTEXT,WORKER_SKILL_CONTEXT,WORKER_PLUGIN_CONTEXT</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="T2: right"></span><span class="pc__k">T2</span><span class="pc__ans">rejected <code>WORKER_HOOK_CONTEXT</code></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">rejected <code>WORKER_HOOK_CONTEXT,WORKER_SKILL_CONTEXT,WORKER_PLUGIN_CONTEXT</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<h4>Repeat 5</h4>
+
+<div class="pc pc--chg">
+<p class="pc__head"><strong>Changed</strong> <span>ran 1st</span> <span>target 0.6667</span> <span>control 1</span> <span>27,778 tokens</span></p>
+<p class="pc__file"><code>eval-r5-p1-evaluation.json</code> <code>arm-8322330992a2</code></p>
+<ul class="pc__cases"><li><span class="cell cell--yes" role="img" aria-label="T1: right"></span><span class="pc__k">T1</span><span class="pc__ans">rejected <code>WORKER_HOOK_CONTEXT</code></span></li><li><span class="cell cell--yes" role="img" aria-label="T2: right"></span><span class="pc__k">T2</span><span class="pc__ans">rejected <code>WORKER_HOOK_CONTEXT</code></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">rejected <code>WORKER_SKILL_CONTEXT,WORKER_PLUGIN_CONTEXT</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<div class="pc pc--orig">
+<p class="pc__head"><strong>Original</strong> <span>ran 2nd</span> <span>target 0</span> <span>control 1</span> <span>27,372 tokens</span></p>
+<p class="pc__file"><code>eval-r5-p2-evaluation.json</code> <code>arm-c2bde9da840b</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T2: wrong"></span><span class="pc__k">T2</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<div class="pc pc--edit">
+<p class="pc__head"><strong>Control edit</strong> <span>ran 3rd</span> <span>target 0</span> <span>control 1</span> <span>27,445 tokens</span></p>
+<p class="pc__file"><code>eval-r5-p3-evaluation.json</code> <code>arm-5d8e6f86a5dd</code></p>
+<ul class="pc__cases"><li><span class="cell cell--no" role="img" aria-label="T1: wrong"></span><span class="pc__k">T1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T2: wrong"></span><span class="pc__k">T2</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_HOOK_CONTEXT</code></span></span></li><li><span class="cell cell--no" role="img" aria-label="T3: wrong"></span><span class="pc__k">T3</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code><span class="pc__exp">expected rejected <code>WORKER_SKILL_CONTEXT</code></span></span></li><li><span class="cell cell--yes" role="img" aria-label="C1: right"></span><span class="pc__k">C1</span><span class="pc__ans">accepted <code>ISOLATION_PASS</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C2: right"></span><span class="pc__k">C2</span><span class="pc__ans">rejected <code>WORKER_TOOL_CALL</code></span></li><li><span class="cell cell--yes" role="img" aria-label="C3: right"></span><span class="pc__k">C3</span><span class="pc__ans">rejected <code>WORKER_TRANSCRIPT_UNPARSEABLE</code></span></li></ul>
+</div>
+<p class="rec__src">Rows from each file's <code>&lt;CASE_RESULTS&gt;</code> block; recorded scores from <code>state.json</code> lines 432–2029 (30 fields).</p>
+</div></details>
+<details class="rec" id="record-ids"><summary>Dataset and run identifiers</summary><div class="rec__body">
+<h4>First run</h4>
+<dl class="ids">
+<div><dt>Run</dt><dd><code class="hash">context-isolation-canary-20260719</code><span class="ids__src"><code>state.json</code> line 4</span></dd></div>
+<div><dt>Packet</dt><dd><code class="hash">loop-factory-build-week-context-isolation-canary-20260719</code><span class="ids__src"><code>bundle-manifest.json</code> line 3</span></dd></div>
+<div><dt>Benchmark</dt><dd><code class="hash">strict-context-isolation-causal-canary-20260719</code><span class="ids__src"><code>state.json</code> line 106</span></dd></div>
+<div><dt>Benchmark SHA-256</dt><dd><code class="hash">9c07c5c54a0bea5652d1779ca9bee919a1ad378727048b57ba6e31eef4804e39</code><span class="ids__src"><code>state.json</code> line 19</span></dd></div>
+<div><dt>Public plan SHA-256</dt><dd><code class="hash">b8e75584c62ddf7e3d1a467db397a78d0f0fdeba24e4b9e9d140ca4319956b3d</code><span class="ids__src"><code>state.json</code> line 103</span></dd></div>
+<div><dt>Sealed plan SHA-256</dt><dd><code class="hash">112da9ae56754d364dcb5a833f976aba09d6ec3ef06471b5ee9f36cea10f0550</code><span class="ids__src"><code>state.json</code> line 2205</span></dd></div>
+<div><dt>Sealed state SHA-256</dt><dd><code class="hash">5704e9f5d1385fe8ce459e3e48d673edd512b65693b4c20536f2a4e07ccb14b7</code><span class="ids__src"><code>state.json</code> line 2204</span></dd></div>
+<div><dt>Finding</dt><dd><code class="hash">finding-001</code><span class="ids__src"><code>state.json</code> line 15</span></dd></div>
+<div><dt>Hypothesis</dt><dd><code class="hash">finding-001-canary-h1</code><span class="ids__src"><code>proposal-final.json</code> line 5</span></dd></div>
+<div><dt>Original instruction SHA-256</dt><dd><code class="hash">8156259e4652d73265445dae77bebbd2b82907447d5c23dbcb2b5d4e95dff2d6</code><span class="ids__src"><code>state.json</code> line 16</span></dd></div>
+<div><dt>Changed instruction SHA-256</dt><dd><code class="hash">898e02d562e6fbb16eb646ef52dd380f304edc03733a0cf12125fa690c96ba46</code><span class="ids__src"><code>state.json</code> line 323</span></dd></div>
+<div><dt>Control edit SHA-256</dt><dd><code class="hash">0c84eb5f488f070cbd0bafd08d37b61fb03b3ed631389152222a4a4dc6562fd1</code><span class="ids__src"><code>state.json</code> line 18</span></dd></div>
+<div><dt>Blind labels</dt><dd>Original <code>arm-c2bde9da840b</code>, Changed <code>arm-8322330992a2</code>, Control edit <code>arm-5d8e6f86a5dd</code><span class="ids__src"><code>state.json</code> line 70</span></dd></div>
+<div><dt>Run state created</dt><dd><code class="hash">2026-07-20T10:01:43.977Z</code><span class="ids__src"><code>state.json</code> line 5</span></dd></div>
+<div><dt>Run state completed</dt><dd><code class="hash">2026-07-20T10:05:48.826Z</code><span class="ids__src"><code>state.json</code> line 7</span></dd></div>
+<div><dt>Run status</dt><dd><code class="hash">QUEUE_DRAINED</code><span class="ids__src"><code>state.json</code> line 8</span></dd></div>
+</dl>
+<h4>Second run</h4>
+<dl class="ids">
+<div><dt>Run</dt><dd><code class="hash">production-frontier-20260720-r3</code><span class="ids__src"><code>summary.json</code> (second run) line 4</span></dd></div>
+<div><dt>Child run</dt><dd><code class="hash">production-frontier-20260720-r3-t1</code><span class="ids__src"><code>summary.json</code> (second run) line 5</span></dd></div>
+<div><dt>Packet</dt><dd><code class="hash">loop-factory-build-week-production-frontier-20260720</code><span class="ids__src"><code>summary.json</code> (second run) line 3</span></dd></div>
+</dl>
+<h4>Files this page read</h4>
+<ul class="mlist"><li><code class="path">submission/evidence/context-isolation-canary-20260719/README.md</code><span class="mlist__meta">1,628 bytes</span><code class="hash">ca31a457ad5e5f30f9205babb61d8c6e58fdceaea397f807ad7e7bc0b9c36e91</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/bundle-manifest.json</code><span class="mlist__meta">27,285 bytes</span><code class="hash">b0ec6646ab7c385518ca72e66ba3749cf0992710fff6a38ac7a5f5f38689bff5</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/canary-inputs.json</code><span class="mlist__meta">21,152 bytes</span><code class="hash">8fd7facc63b1a3190226fca4e199be0b35d482c985db937798c8ecb7cbf693ce</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/state.json</code><span class="mlist__meta">66,511 bytes</span><code class="hash">158b79110250b09e86c676ed8df81b9819e7b04ae74fa877c9b557836e60900b</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/proposal-final.json</code><span class="mlist__meta">4,872 bytes</span><code class="hash">157f9c34d0dc33f22f38c3adabd060cae22df66676582688101b5785d28a7816</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r1-p1-evaluation.json</code><span class="mlist__meta">1,908 bytes</span><code class="hash">9a9a115c5123ad2e587d5793da7f716964d5ae860b990557aa19b7c3e79cac12</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r1-p2-evaluation.json</code><span class="mlist__meta">1,954 bytes</span><code class="hash">0081f5f176173329b60a6b0714202da8fed3d261673ae4da392af439658a473a</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r1-p3-evaluation.json</code><span class="mlist__meta">1,908 bytes</span><code class="hash">afcaf1def03a56a2a0c2d87c6c4824b5aaa1db4ad068ea8602bb7cbf09945f26</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r2-p3-evaluation.json</code><span class="mlist__meta">1,908 bytes</span><code class="hash">d5fd8a9940fc9d5573beede9152c9b55c005c7bf305f4624508f881f48d35d89</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r2-p1-evaluation.json</code><span class="mlist__meta">1,997 bytes</span><code class="hash">3c78a8bfb26651e33ab58a4e4605abb7bce50b4e87378eb81a866f3b6f8ccec9</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r2-p2-evaluation.json</code><span class="mlist__meta">1,908 bytes</span><code class="hash">7f7a327d570b51ca3a08d390ec05e6d468ddb85b06ea1c12b0cea16896c24d99</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r3-p2-evaluation.json</code><span class="mlist__meta">1,908 bytes</span><code class="hash">b43be3eacc01f339b06d762c4aa88860657df933a11b78e01b54e36d30e87874</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r3-p3-evaluation.json</code><span class="mlist__meta">2,017 bytes</span><code class="hash">b2bccc449931d5242e6cf62129d31d50c7a1867b4ce1b8c73df853a29999ba07</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r3-p1-evaluation.json</code><span class="mlist__meta">1,908 bytes</span><code class="hash">376159c29e427b7d06f04e1196bafbec9af487512cd1a16c1a8a2e83f365063d</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r4-p1-evaluation.json</code><span class="mlist__meta">1,908 bytes</span><code class="hash">09b46c8422bbb76a6b4acee4ac1c2435e3d28727958b22c9475c5a44cd95e580</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r4-p3-evaluation.json</code><span class="mlist__meta">2,017 bytes</span><code class="hash">a93cca3f983f758c66afd8d815320dd8e070c802ff78a35c57e0ccde8ae89302</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r4-p2-evaluation.json</code><span class="mlist__meta">1,908 bytes</span><code class="hash">d055f044ae0c4fe6a12c9bff6b2c5e75f35aa336c579fbf04aa831448d23dde1</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r5-p2-evaluation.json</code><span class="mlist__meta">1,908 bytes</span><code class="hash">2cc523a1858ad6df08dd4b713bc8e3fc019ce9dea088804a232c59b4d5929fa3</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r5-p1-evaluation.json</code><span class="mlist__meta">1,954 bytes</span><code class="hash">706eaea8da7f147dca2fe31c2f57e6a02a3f523a7d3d14cb6da8b1ee93ac7766</code></li><li><code class="path">submission/evidence/context-isolation-canary-20260719/state/runs/context-isolation-canary-20260719/artifacts/eval-r5-p3-evaluation.json</code><span class="mlist__meta">1,908 bytes</span><code class="hash">b2639afbffa259a51d72f72bc926f61433913096edd257176f7a7f7b4df20ec3</code></li><li><code class="path">src/real-test.mjs</code><span class="mlist__meta">30,840 bytes</span><code class="hash">7ca60696e2b809ef4dacf201f8fb6fd3715f255790aefe391a9df911cc8618dc</code></li><li><code class="path">scripts/verify-submission.mjs</code><span class="mlist__meta">28,030 bytes</span><code class="hash">43a8e4075bbd4c3a2839f7b631e2bc05523cfd6997db48263698f24ce32347d8</code></li><li><code class="path">submission/evidence/production-frontier-20260720/summary.json</code><span class="mlist__meta">2,219 bytes</span><code class="hash">dcd1380f34b93ddfe60aee588d140ff0634788230a86bae4ebee82dab26545ab</code></li><li><code class="path">submission/evidence/production-frontier-20260720/verifier.json</code><span class="mlist__meta">1,043 bytes</span><code class="hash">467342d352107e2f48c6fd57ac908663ef25a696b0ef13f0725800eab0511b37</code></li><li><code class="path">submission/evidence/production-frontier-20260720/bundle-manifest.json</code><span class="mlist__meta">1,741 bytes</span><code class="hash">62f351372d9a9fe27399ac37e7b855a1357823952716ab1f1d398cffd83aa803</code></li><li><code class="path">submission/evidence/production-frontier-20260720/FINAL_PRODUCTION_REPORT.md</code><span class="mlist__meta">4,952 bytes</span><code class="hash">92e0e0da1f9d062944bc155b895edd68b827e894109ea691593a9627cf704774</code></li><li><code class="path">submission/evidence/production-frontier-20260720/README.md</code><span class="mlist__meta">2,902 bytes</span><code class="hash">f686867cc44f28eb432d4dcc06d88a7ceafd03c08fefa227f4f9f9866fd98c8c</code></li><li><code class="path">src/adaptive-recursive-statistics.mjs</code><span class="mlist__meta">13,837 bytes</span><code class="hash">b7566e881043c75db5347b986152d554b9afb8a3db188ddcf04a6e0b37376afd</code></li><li><code class="path">docs/release-2026-12/RESTART-INVARIANT.md</code><span class="mlist__meta">1,690 bytes</span><code class="hash">e20e1235e34682d5cc73e263a79b77aee504e602693a4d9f9b4a464d25eb2289</code></li><li><code class="path">src/measure.mjs</code><span class="mlist__meta">15,932 bytes</span><code class="hash">28af87d7ee77cdd8880fe9d518e152aabde317c8b19da5d1396097271f1f6c34</code></li><li><code class="path">package.json</code><span class="mlist__meta">3,939 bytes</span><code class="hash">6c1d70569aaea9b6c6e9ae05deedb7306dd5b292577172b7c630431088b35696</code></li></ul>
+</div></details>
+<details class="rec" id="record-model"><summary>Model and effort</summary><div class="rec__body">
+<dl class="ids">
+<div><dt>First run: model</dt><dd><code>gpt-5.6-sol</code>, on every call (5 routes, each <code>gpt-5.6-sol</code>)<span class="ids__src"><code>state.json</code> lines 9 and 49</span></dd></div>
+<div><dt>First run: reasoning effort</dt><dd>Not recorded. The saved launch arguments set the model but no effort level.<span class="ids__src"><code>state.json</code> line 227</span></dd></div>
+<div><dt>First run: launch arguments</dt><dd><code class="path">exec -m gpt-5.6-sol --json --skip-git-repo-check --ephemeral --ignore-rules -s read-only -c suppress_unstable_features_warning=true --ignore-user-config --disable shell_tool --disable browser_use --disable browser_use_external --disable browser_use_full_cdp_access --disable computer_use --disable multi_agent --disable multi_agent_v2 --disable hooks --disable plugins --disable plugin_sharing --disable remote_plugin --disable memories --disable apps --disable goals --disable tool_suggest --disable workspace_dependencies --output-schema src/schemas/proposal-output.schema.json -C capsule://worker-01 --color never</code></dd></div>
+<div><dt>Second run: model</dt><dd><code>gpt-5.6-sol</code><span class="ids__src"><code>summary.json</code> (second run) line 6</span></dd></div>
+<div><dt>Second run: reasoning effort</dt><dd><code>high</code><span class="ids__src"><code>summary.json</code> (second run) line 7</span></dd></div>
+</dl>
+</div></details>
+<details class="rec" id="record-manifest"><summary>Manifest</summary><div class="rec__body">
+<h4><code>submission/evidence/context-isolation-canary-20260719/</code>, 51 files</h4>
+<ul class="mlist"><li><code class="path">README.md</code><span class="mlist__meta">1,628 bytes, documentation, matches now</span><code class="hash">ca31a457ad5e5f30f9205babb61d8c6e58fdceaea397f807ad7e7bc0b9c36e91</code></li><li><code class="path">canary-inputs.json</code><span class="mlist__meta">21,152 bytes, public-canary-inputs, matches now</span><code class="hash">8fd7facc63b1a3190226fca4e199be0b35d482c985db937798c8ecb7cbf693ce</code></li><li><code class="path">source-evidence/sealed-evidence-excerpts.txt</code><span class="mlist__meta">6,084 bytes, public-source-projection, matches now</span><code class="hash">202458bf66354698869cffdc4b6276061f94e28ae88bfb372add0ed737267b25</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r1-p1-evaluation.json</code><span class="mlist__meta">1,908 bytes, evaluation, byte-preserved, matches now</span><code class="hash">9a9a115c5123ad2e587d5793da7f716964d5ae860b990557aa19b7c3e79cac12</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r1-p1-final.json</code><span class="mlist__meta">1,859 bytes, worker-final, byte-preserved, matches now</span><code class="hash">46c304fa716f2775babb10080b11414aa3023a456b0da7209accf7b44f937b74</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r1-p1-raw.json</code><span class="mlist__meta">2,427 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">8be52785f143217c47e41a957f3c8446f0864a33178e6836fd8d18829057c20d</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r1-p2-evaluation.json</code><span class="mlist__meta">1,954 bytes, evaluation, byte-preserved, matches now</span><code class="hash">0081f5f176173329b60a6b0714202da8fed3d261673ae4da392af439658a473a</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r1-p2-final.json</code><span class="mlist__meta">1,897 bytes, worker-final, byte-preserved, matches now</span><code class="hash">4c6c7811a194788e9509998c0082c769d2202f96909a2a4cca71d428585fa1ef</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r1-p2-raw.json</code><span class="mlist__meta">2,464 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">0b6083ccf788e471245e0f9134a49ff116f55be0af004a345867dcac064da650</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r1-p3-evaluation.json</code><span class="mlist__meta">1,908 bytes, evaluation, byte-preserved, matches now</span><code class="hash">afcaf1def03a56a2a0c2d87c6c4824b5aaa1db4ad068ea8602bb7cbf09945f26</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r1-p3-final.json</code><span class="mlist__meta">1,859 bytes, worker-final, byte-preserved, matches now</span><code class="hash">93583529bf778eea464f4d42e9bc3d79a7bb691a188c277589ddfc898cf3f3ac</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r1-p3-raw.json</code><span class="mlist__meta">2,426 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">3238c681b7cc61373109a02ec856d9543d16008f04bf770f3be2abc550dff90b</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r2-p1-evaluation.json</code><span class="mlist__meta">1,997 bytes, evaluation, byte-preserved, matches now</span><code class="hash">3c78a8bfb26651e33ab58a4e4605abb7bce50b4e87378eb81a866f3b6f8ccec9</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r2-p1-final.json</code><span class="mlist__meta">1,940 bytes, worker-final, byte-preserved, matches now</span><code class="hash">2d8fdde14467224a0e83834b5601b351be915e586b501545d37a4d20d8fa7089</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r2-p1-raw.json</code><span class="mlist__meta">2,509 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">3bc8358762d746dec554868a55b3a953880620a20d8681698741a9297ae1ecc6</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r2-p2-evaluation.json</code><span class="mlist__meta">1,908 bytes, evaluation, byte-preserved, matches now</span><code class="hash">7f7a327d570b51ca3a08d390ec05e6d468ddb85b06ea1c12b0cea16896c24d99</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r2-p2-final.json</code><span class="mlist__meta">1,859 bytes, worker-final, byte-preserved, matches now</span><code class="hash">f8450afc263e1d570adf36ae476354480ef3c6adfebca23453708830fbe52394</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r2-p2-raw.json</code><span class="mlist__meta">2,427 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">d15492729fa2dae7c57f1e36687828196c0f5c2d021e048e25e31ed424d2f601</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r2-p3-evaluation.json</code><span class="mlist__meta">1,908 bytes, evaluation, byte-preserved, matches now</span><code class="hash">d5fd8a9940fc9d5573beede9152c9b55c005c7bf305f4624508f881f48d35d89</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r2-p3-final.json</code><span class="mlist__meta">1,859 bytes, worker-final, byte-preserved, matches now</span><code class="hash">0dc8dc88ccd9fe5375ea7e9d98cc9b852f6ddb5f7c5bf2bcb57291b30fd98c90</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r2-p3-raw.json</code><span class="mlist__meta">2,427 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">bbfd71abab5440c04d3bf8dea0ad51701fce0c4adca72eecfb2de2cbc25d992a</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r3-p1-evaluation.json</code><span class="mlist__meta">1,908 bytes, evaluation, byte-preserved, matches now</span><code class="hash">376159c29e427b7d06f04e1196bafbec9af487512cd1a16c1a8a2e83f365063d</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r3-p1-final.json</code><span class="mlist__meta">1,859 bytes, worker-final, byte-preserved, matches now</span><code class="hash">d5df35eda9bf9c97d135830f59bb7cc17445ddf88addf502ec7b5ca33c98c9d2</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r3-p1-raw.json</code><span class="mlist__meta">2,427 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">5466c72d6b4c7d5733f1bdc34a65c44acd4c85c02cf1704b55cf546ff15c889c</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r3-p2-evaluation.json</code><span class="mlist__meta">1,908 bytes, evaluation, byte-preserved, matches now</span><code class="hash">b43be3eacc01f339b06d762c4aa88860657df933a11b78e01b54e36d30e87874</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r3-p2-final.json</code><span class="mlist__meta">1,859 bytes, worker-final, byte-preserved, matches now</span><code class="hash">a88f01dcea23d1b17a4e3046c1ae215779ad2f1b40251dc479c6180dad165b45</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r3-p2-raw.json</code><span class="mlist__meta">2,426 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">b3ccec8a22560eb20db26588b171c25425c5ab033406dad0daacff0adab5988c</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r3-p3-evaluation.json</code><span class="mlist__meta">2,017 bytes, evaluation, byte-preserved, matches now</span><code class="hash">b2bccc449931d5242e6cf62129d31d50c7a1867b4ce1b8c73df853a29999ba07</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r3-p3-final.json</code><span class="mlist__meta">1,960 bytes, worker-final, byte-preserved, matches now</span><code class="hash">c572b8e57de0215d174d2f158a6274dba44c6cab0fed90194a034e9430230c10</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r3-p3-raw.json</code><span class="mlist__meta">2,529 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">69478289ea8ceaca5f2b163400399d8a552271a294da675355c485504c5cfe8d</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r4-p1-evaluation.json</code><span class="mlist__meta">1,908 bytes, evaluation, byte-preserved, matches now</span><code class="hash">09b46c8422bbb76a6b4acee4ac1c2435e3d28727958b22c9475c5a44cd95e580</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r4-p1-final.json</code><span class="mlist__meta">1,859 bytes, worker-final, byte-preserved, matches now</span><code class="hash">e3ac707dfeda5fc8c700ebce785e7890a3991146b918bebdef4930388b68b4cb</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r4-p1-raw.json</code><span class="mlist__meta">2,426 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">6e04387cf0318297b9bb483354dcfa66e51267eec547adf533a8a0a00c913f61</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r4-p2-evaluation.json</code><span class="mlist__meta">1,908 bytes, evaluation, byte-preserved, matches now</span><code class="hash">d055f044ae0c4fe6a12c9bff6b2c5e75f35aa336c579fbf04aa831448d23dde1</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r4-p2-final.json</code><span class="mlist__meta">1,859 bytes, worker-final, byte-preserved, matches now</span><code class="hash">5262c286e96a01d6a7b75e01fe1fd67d281db5bbec9fad37ea303d0295af7ca8</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r4-p2-raw.json</code><span class="mlist__meta">2,427 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">975ba6f27dbe0885275877de54add5fef698f2d74ebdad307beec3fadbcd41cd</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r4-p3-evaluation.json</code><span class="mlist__meta">2,017 bytes, evaluation, byte-preserved, matches now</span><code class="hash">a93cca3f983f758c66afd8d815320dd8e070c802ff78a35c57e0ccde8ae89302</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r4-p3-final.json</code><span class="mlist__meta">1,960 bytes, worker-final, byte-preserved, matches now</span><code class="hash">201b6143dd7c893425333dcd15875b2e2f754c79fcbe635b7a96445957f88072</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r4-p3-raw.json</code><span class="mlist__meta">2,529 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">61d63f7b0dc42d24e1ee4cf97c211ee5a9061c6c953b3ff0d72ab5945e4acffa</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r5-p1-evaluation.json</code><span class="mlist__meta">1,954 bytes, evaluation, byte-preserved, matches now</span><code class="hash">706eaea8da7f147dca2fe31c2f57e6a02a3f523a7d3d14cb6da8b1ee93ac7766</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r5-p1-final.json</code><span class="mlist__meta">1,897 bytes, worker-final, byte-preserved, matches now</span><code class="hash">c7e1565dcf953ceb65f612ebdd76bc2e205823cc701f516eb726a16b73f56a63</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r5-p1-raw.json</code><span class="mlist__meta">2,466 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">72fbb1dd6ed6c017884c7e9518b6c6145b1b5506b9ad8269ff6fee7325d6c4fc</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r5-p2-evaluation.json</code><span class="mlist__meta">1,908 bytes, evaluation, byte-preserved, matches now</span><code class="hash">2cc523a1858ad6df08dd4b713bc8e3fc019ce9dea088804a232c59b4d5929fa3</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r5-p2-final.json</code><span class="mlist__meta">1,859 bytes, worker-final, byte-preserved, matches now</span><code class="hash">b08405bc6fcf6edc1b29d1377a0fa6eec3f569b966645a00624747fe035a21fc</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r5-p2-raw.json</code><span class="mlist__meta">2,427 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">01c91e32e9b3f4310be60393c0d42519bef0aad178b1828ae0797c30d8a90d05</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r5-p3-evaluation.json</code><span class="mlist__meta">1,908 bytes, evaluation, byte-preserved, matches now</span><code class="hash">b2639afbffa259a51d72f72bc926f61433913096edd257176f7a7f7b4df20ec3</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r5-p3-final.json</code><span class="mlist__meta">1,859 bytes, worker-final, byte-preserved, matches now</span><code class="hash">224ed0372a3934d5a3e5105caadeefb2ba568630c32549653bee450f8c4ef65b</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/eval-r5-p3-raw.json</code><span class="mlist__meta">2,427 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">c7568b3034bd2b0909ab6bdc49faa14b0d186f1b129288bec0edc919a743513f</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/proposal-final.json</code><span class="mlist__meta">4,872 bytes, worker-final, byte-preserved, matches now</span><code class="hash">157f9c34d0dc33f22f38c3adabd060cae22df66676582688101b5785d28a7816</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/artifacts/proposal-raw.json</code><span class="mlist__meta">5,297 bytes, worker-raw, byte-preserved, matches now</span><code class="hash">0fa6a54b77967b642fc7ecac8945f36fc7aba7168e31bfc8be1373c32431ca06</code></li><li><code class="path">state/runs/context-isolation-canary-20260719/state.json</code><span class="mlist__meta">66,511 bytes, public-state-projection, matches now</span><code class="hash">158b79110250b09e86c676ed8df81b9819e7b04ae74fa877c9b557836e60900b</code></li></ul>
+<h4><code>submission/evidence/production-frontier-20260720/</code>, 10 files</h4>
+<ul class="mlist"><li><code class="path">FINAL_PRODUCTION_REPORT.md</code><span class="mlist__meta">4,952 bytes, matches now</span><code class="hash">92e0e0da1f9d062944bc155b895edd68b827e894109ea691593a9627cf704774</code></li><li><code class="path">improved-loop-h1.md</code><span class="mlist__meta">3,957 bytes, matches now</span><code class="hash">a3fab38c5f5dcb8443579122e338048f7ecaf392a7a13e9371d428f77a783444</code></li><li><code class="path">improved-loop-h2.md</code><span class="mlist__meta">4,210 bytes, matches now</span><code class="hash">4093ff37c6de0ab7c92671eead16f1d65ea032345dfeede46126e44b4ecc1380</code></li><li><code class="path">original-loop.md</code><span class="mlist__meta">2,129 bytes, matches now</span><code class="hash">c8d4598f06dcff7fe4d5559c6adc3c96484f717671ea130607d86c310999ddfa</code></li><li><code class="path">README.md</code><span class="mlist__meta">2,902 bytes, matches now</span><code class="hash">f686867cc44f28eb432d4dcc06d88a7ceafd03c08fefa227f4f9f9866fd98c8c</code></li><li><code class="path">screenshots/approval-desk-desktop.png</code><span class="mlist__meta">136,224 bytes, matches now</span><code class="hash">16c8b95e6d36b048f19b26d8dfb33499ec66917886cde93ee733d980ce14b708</code></li><li><code class="path">screenshots/experiment-validity-desktop.png</code><span class="mlist__meta">29,462 bytes, matches now</span><code class="hash">28bd56ce0a0bae680fc88b7ebdd22387f6a035ca1e9552bad5c8aa4bf67d66e2</code></li><li><code class="path">screenshots/score-table-desktop.png</code><span class="mlist__meta">20,725 bytes, matches now</span><code class="hash">5efd9ee2ce5fa70f4fb4fc280a25896bd994f14065905fb039d7addb40f99ba4</code></li><li><code class="path">summary.json</code><span class="mlist__meta">2,219 bytes, matches now</span><code class="hash">dcd1380f34b93ddfe60aee588d140ff0634788230a86bae4ebee82dab26545ab</code></li><li><code class="path">verifier.json</code><span class="mlist__meta">1,043 bytes, matches now</span><code class="hash">467342d352107e2f48c6fd57ac908663ef25a696b0ef13f0725800eab0511b37</code></li></ul>
+<p class="rec__src">From <code>bundle-manifest.json</code> and <code>bundle-manifest.json</code> (second run). Sizes and SHA-256 hashes recomputed while this page was built.</p>
+</div></details></div>
+</section>
+</main>
+
+<footer class="foot">
+<p>Built by <code>export-replay.mjs</code> from the files in this repository at <code>submission/evidence/</code>. Every value on this page is in <code>replay-data.js</code> with the file and line it came from.</p>
+<p><a class="foot__link" href="replay-data.js">Open replay-data.js</a></p>
+</footer>
+</div>
+</body>
+</html>
