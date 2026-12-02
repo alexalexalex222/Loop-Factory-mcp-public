@@ -1,17 +1,58 @@
 # Loop Factory
 
-## Make AI agents prove they got better.
+A change to an AI workflow should have to prove it helped. Loop Factory makes it prove it, and lets you check.
 
-Loop Factory is a local MCP server and autonomous CLI that continuously finds
-workflows, proposes improvements, tests the original against the challenger,
-and sends measured winners to an approval desk.
+It tests a proposed change against a frozen original and a placebo edit, saves every input and output, and recomputes the result from those files. A passing result makes a change eligible. Only a person applies it.
 
-It is a deterministic slop terminator: models can propose anything, but claims,
-self-reported scores, and confident summaries do not count as progress.
+## Check it yourself
 
-![Loop Factory approval desk](submission/evidence/production-frontier-20260720/screenshots/approval-desk-desktop.png)
+One claim, one command. No keys, no install, no model calls.
+
+**The claim.** In the saved July 19 test, the changed workflow beat the original on the target cases in all five repeats, the placebo edit never did, and nothing got worse on the control cases.
+
+```bash
+git clone https://github.com/alexalexalex222/Loop-Factory-mcp-public.git
+cd Loop-Factory-mcp-public
+npm run verify:submission
+```
+
+You need Git and Node.js 22 or newer. It was run for this release on Node 22.22.3 on macOS and takes under a second.
+
+Success is exit code 0 and a result that begins and ends like this:
+
+```json
+{
+  "status": "PASS",
+  ...
+  "reasons": []
+}
+```
+
+The command replays 16 saved model calls, checks 47 saved files against their recorded hashes and recomputes every score. It exits non-zero if anything disagrees. Change one score in a saved file and it fails and names the file.
+
+**[Read the same test as a story](docs/replay/index.html)**: the frozen cases, the exact change, the placebo, five repeats, what the verifier checked and where it stopped. It is a static page; open it from your clone.
+
+## What this shows, and what it does not
+
+- **It shows repeatable movement on one benchmark.** Five repeats of one frozen benchmark with three target cases and three control cases. Five wins out of five is a one-sided sign test of p = 0.03125. The changed workflow still did not solve every target case.
+- **It does not show the change helps on other tasks.** One benchmark is one benchmark.
+- **A second recorded run is separate.** `production-frontier-20260720-r3` tested two revisions of a different workflow with 12 model calls. Both passed re-verification and were queued for a person's approval. Neither was applied: zero promotions. Its per-case outputs are not in this repository, so the verifier checks the recorded summary against pinned hashes and cannot recompute those scores. Nothing here links a candidate in one run to a candidate in the other.
+
+## What this release fixed (December 2026)
+
+- **An approval could install twice.** If the process stopped between installing an approved change and saving the review, a restart handled the same approval again and installed a second version. The rule it broke, one approval installs one version, was written down and committed before the test that proved the bug. The test failed on the old code and passes now. See [the invariant](docs/release-2026-12/RESTART-INVARIANT.md).
+- **Our own statistics overstated confidence.** Recursive V2 counted three repeats of each of five tasks as fifteen independent results. It now averages the repeats within each task first. No result published in this repository used the old calculation. With five tasks the smallest possible p-value is 0.03125, so a campaign planned for two or more generations cannot reach its own routing threshold: it can record what it learned and cannot route on it.
+- **Altered evidence is named, not just refused.** If a saved score, a token count or a case's group is changed and the file is still valid JSON, the verifier now says which one is wrong.
+- **`npm run demo` passes 47 of 47 again.** Two of its checks expected model names the project no longer uses.
+- **Node.js 22 or newer is required.**
+
+---
+
+[How this compares with GEPA, MLflow, Argo Rollouts, Recuris and HyperAgents](docs/HOW_THIS_COMPARES.md)
 
 ## What It Does
+
+Models can propose anything. Claims, self-reported scores and confident summaries do not count as progress.
 
 ```text
 mine a real workflow
@@ -38,9 +79,11 @@ The current build can also improve the mechanism it uses to propose later
 improvements. It does this conservatively:
 
 1. one model proposes at most three typed changes to a deterministic mechanism;
-2. five tasks calibrate real candidate movement against an irrelevant sham;
+2. five tasks calibrate candidate movement against an irrelevant sham by averaging the repeats within each task.
 3. only a qualified calibration unlocks five untouched confirmation tasks;
-4. three replicates per arm produce 60 calls per stage;
+4. three repeats per task and arm produce 60 calls per stage. Confidence bounds
+   and the sign test use the five task means. Routing also requires the
+   campaign-adjusted threshold.
 5. the verifier reopens every saved prompt, receipt, candidate, and evaluation;
 6. a passing descendant enters bounded routing, never canonical promotion; and
 7. the next generation receives an immutable receipt explaining the measured
@@ -56,7 +99,7 @@ This implementation is locally tested. It is not presented as scientifically
 proven until a separately approved live campaign passes the same verifier on
 real disjoint tasks. See [Recursive Harness V2](docs/RECURSIVE_HARNESS_V2.md).
 
-## What The Final Run Proved
+## The July 20 recorded run
 
 The final Build Week run found a real workflow for deciding whether a revision
 should move forward, then tested two meaningful rewrites from scratch.
@@ -85,35 +128,6 @@ or compare the
 [original](submission/evidence/production-frontier-20260720/original-loop.md)
 with the
 [recommended revision](submission/evidence/production-frontier-20260720/improved-loop-h1.md).
-
-## Verify It In 30 Seconds
-
-Requirements: Node.js 18 or newer.
-
-```bash
-git clone https://github.com/alexalexalex222/Loop-Factory-mcp-public.git
-cd Loop-Factory-mcp-public
-npm run verify:submission
-```
-
-Expected top-level result:
-
-```json
-{
-  "status": "PASS"
-}
-```
-
-This command makes no model call. It:
-
-1. re-derives a public 16-call controlled proof run from saved transcripts;
-2. checks five paired challenger wins, zero wins by the irrelevant-edit
-   control, and zero regressions;
-3. verifies model selection, retries, isolated workspaces, output formats,
-   token counts, and file hashes; and
-4. integrity-checks the final production evidence.
-
-It exits nonzero if any gate fails.
 
 ## Current Model Policy
 
@@ -342,8 +356,9 @@ on GitHub-hosted runners. Provider authentication is a separate boundary.
 | Ubuntu | CI PASS | CI PASS | CI PASS | CI PASS | CI PASS | CI PASS | not verified | not verified | not verified |
 | Windows | CI PASS | CI PASS | CI PASS | CI PASS | CI PASS | CI PASS | not verified | not verified | not verified |
 
-The workflow also checks Node 18, 22, and 24 on Ubuntu, matching the existing
-`node >=18` package declaration. Profiles in
+The Ubuntu workflow includes jobs for Node.js 22 and 24. The table records
+prior workflow coverage. For this release, verification ran on Node.js
+22.22.3 on macOS. Profiles in
 [`hosts/registry.json`](hosts/registry.json) remain labeled independently from
 core OS support.
 
@@ -440,7 +455,7 @@ Drop a 300+ line loop into a model's context and it may ingest the whole thing, 
 
 Two surfaces share one engine: the **reactive MCP** (a host calls its tools — the in-conversation hook) and the **autonomous driver** (`super-loop-run` CLI / `run_campaign` tool) that drives the whole campaign itself and only stops on the operator stop-file. The whole point: a model **cannot** promote, upgrade, or call a loop "perfect" from reasoning alone — every decision is hooked through a tool that demands **tool-measured artifacts on disk**, and **the operator is the only stop condition**.
 
-> Built fresh, zero dependencies, runs on plain Node ≥18. The full private 345-line Strip Miner and the full private 75-line Loop-de-loop (Loop 2) live **inside** the supervisor, byte-identical to source and hash-locked, streamed one section at a time.
+> Built fresh, zero dependencies, requires Node.js 22 or newer. The full private 345-line Strip Miner and the full private 75-line Loop-de-loop (Loop 2) live **inside** the supervisor, byte-identical to source and hash-locked, streamed one section at a time.
 
 ---
 
