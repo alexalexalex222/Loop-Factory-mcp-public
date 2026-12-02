@@ -378,6 +378,14 @@ export function verifySubmission({
     if (state.verification !== null || state.outcome !== null || state.reportPath !== null) {
       projectionReasons.push('public state must omit precomputed verdict and report fields');
     }
+    const savedCaseGroups = new Map((state.benchmark?.oracle?.cases || []).map(
+      ({ caseId, group }) => [caseId, group]
+    ));
+    for (const { caseId, group } of config.benchmark?.oracle?.cases || []) {
+      if (savedCaseGroups.get(caseId) !== group) {
+        projectionReasons.push(`saved case group differs from the frozen benchmark: ${caseId}`);
+      }
+    }
 
     const proposalRecords = state.proposal ? [state.proposal] : [];
     const evaluationRecords = Array.isArray(state.evaluations) ? state.evaluations : [];
@@ -488,6 +496,13 @@ export function verifySubmission({
       && maxChallengerTargetQuality < 1;
 
     const store = createStore(stateHome);
+    const measurementReasons = evaluationRecords.flatMap((record) => {
+      const artifact = store.readArtifact(EXPECTED.runId, record.evaluationArtifactRef);
+      // Canary replay independently checks the receipt's scores against the evidence.
+      return ['quality', 'targetQuality', 'controlQuality']
+        .filter((field) => artifact?.measurement?.[field] !== record[field])
+        .map((field) => `saved evaluation score differs from the receipt: ${record.evaluationArtifactRef}.${field}`);
+    });
     const tokenRows = calls.map((record) => {
       const raw = store.readArtifact(EXPECTED.runId, record.rawArtifactRef);
       return {
@@ -514,7 +529,8 @@ export function verifySubmission({
       && outcome.promotionEnabled === false;
     const experimentValidityPass = canaryVerification.experimentValid === true
       && canaryVerification.status === 'PASS'
-      && Object.values(canaryVerification.gates || {}).every(Boolean);
+      && Object.values(canaryVerification.gates || {}).every(Boolean)
+      && measurementReasons.length === 0;
 
     const productionSupplement = verifyProductionSupplement(productionBundleRoot);
     const gates = {
@@ -562,7 +578,9 @@ export function verifySubmission({
         total: totalTokens
       }),
       promotion: gate(promotionPass, 'promotion must remain disabled and unrecorded'),
-      experimentValidity: gate(experimentValidityPass, canaryVerification.reasons || []),
+      experimentValidity: gate(experimentValidityPass, [
+        ...(canaryVerification.reasons || []), ...measurementReasons
+      ]),
       productionSupplement: gate(
         productionSupplement.status === 'PASS',
         productionSupplement.reasons,
