@@ -11,6 +11,7 @@ import { writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import { buildMeasuredContent, DEFAULT_QUALITY_ORACLE } from '../src/measure.mjs';
 import { createStore } from '../src/store.mjs';
 import { reviewDecisionBinding } from '../src/review-decisions.mjs';
+import { BUILDER_GATING_ROUTES, DEFAULT_PRIMARY_MODEL } from '../src/constants.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEMO_HOME = join(ROOT, 'proof', '.super-loop-demo');
@@ -104,7 +105,7 @@ async function main() {
   expect('initialized with no further questions', initd.status === 'OK' && !initd.questions);
   expect('init surfaces the stop-condition notice up front', initd.stopCondition === 'WARNING: You are the stop condition. This loop does not stop until you stop it.');
   expect('defaults model policy persisted on the run (primary + banlist default)',
-    initd.modelPolicy && initd.modelPolicy.primary === 'claude-opus-4-8' && initd.modelPolicy.banlist.mode === 'default');
+    initd.modelPolicy && initd.modelPolicy.primary === DEFAULT_PRIMARY_MODEL && initd.modelPolicy.banlist.mode === 'default');
 
   log('\n=== 3b. Deeper explanation honored only when asked (leak #2) ===');
   expect('no deeper explanation when the operator says keep moving', !initd.deeperExplanation);
@@ -165,7 +166,7 @@ async function main() {
     && cs.branchRetirementThreshold === 30 && Array.isArray(cs.lanes) && cs.lanes.length >= 2
     && cs.modelPolicy && cs.modelPolicy.banlist && cs.modelPolicy.banlist.mode === 'default'
     && JSON.stringify(cs.builderGatingRoutes) === JSON.stringify(cs.modelPolicy.builderRoutes)
-    && JSON.stringify(cs.modelPolicy.builderRoutes) === JSON.stringify(['claude-opus-4-8', 'glm-5.2']));
+    && JSON.stringify(cs.modelPolicy.builderRoutes) === JSON.stringify(BUILDER_GATING_ROUTES));
 
   log('\n=== 5. Benchmark-first: hash-lock baseline, freeze scorecard, set the bar ===');
   const baselineFixture = [
