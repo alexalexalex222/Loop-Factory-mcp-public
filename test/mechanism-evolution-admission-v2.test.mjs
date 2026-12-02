@@ -80,7 +80,10 @@ test('replicated admission schema is closed', () => {
 });
 
 test('V2 admission permits measured sham movement only behind a stronger adjusted gate', () => {
-  const built = createMechanismEvolutionAdmissionV2(input());
+  const built = createMechanismEvolutionAdmissionV2({
+    ...input(),
+    outcome: { ...input().outcome, adjustedBlockP: 0.1 }
+  });
   assert.equal(built.status, 'OK', built.message);
   assert.equal(built.record.state, 'VERIFIED');
   assert.equal(built.record.outcome.shamExactVsBaselineDelta, 0.05);

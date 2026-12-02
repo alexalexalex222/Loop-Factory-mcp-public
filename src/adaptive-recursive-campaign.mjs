@@ -364,7 +364,12 @@ export function buildAdaptiveRecursiveCampaignPlan(config = {}) {
         method: 'bonferroni-over-maximum-generations',
         maximumHypotheses: config.maximumGenerations,
         perGenerationAlpha: 0.05 / config.maximumGenerations,
-        admissionMetric: 'adjusted-block-sign-test-p-one-sided',
+        minimumAttainableTaskSignP: 0.03125,
+        familywiseAdmissionReachable:
+          (0.05 / config.maximumGenerations) >= 0.03125,
+        routingAdmissionEnabled:
+          (0.05 / config.maximumGenerations) >= 0.03125,
+        admissionMetric: 'adjusted-task-sign-test-p-one-sided',
         childTaskGateRetained: true
       },
       execution: {
@@ -861,7 +866,7 @@ function learningMemoryRecord(store, state, generationRecord, verification) {
     childCausalPass: verification.causalPass,
     familywisePass: generationRecord.causalPass,
     perGenerationAlpha: generationRecord.perGenerationAlpha,
-    adjustedBlockP: generationRecord.adjustedBlockP,
+    adjustedTaskP: generationRecord.adjustedTaskP,
     adjustedEffect: outcome?.adjusted?.mean ?? null,
     placeboMovement: outcome?.shamVsCold?.mean ?? null,
     targetRegressions: outcome?.targetRegressions ?? null,
@@ -998,6 +1003,7 @@ export function verifyAdaptiveRecursiveCampaignRun(store, runId) {
   const validation = validateAdaptiveRecursiveCampaignConfig(config, {
     requireApproval: false
   });
+  const authority = validation.plan?.statisticalAuthority;
   const sealedExpected = {
     config,
     plan: validation.plan,
@@ -1015,8 +1021,9 @@ export function verifyAdaptiveRecursiveCampaignRun(store, runId) {
   const gates = {
     configIntegrity: validation.ok,
     sealedInputs,
-    planBinding: state.plan?.sha256 === validation.plan?.sha256
-      && state.approvedPlanSha256 === validation.plan?.sha256,
+    planBinding: Boolean(validation.plan)
+      && state.approvedPlanSha256 === validation.plan.sha256
+      && canonicalJson(state.plan ?? null) === canonicalJson(validation.plan),
     eventChain: eventsValid(state),
     contextPolicy: validateAdaptiveContextPolicy(state.contextPolicy).status === 'OK',
     routingPolicy: validateAdaptiveRecord(state.routingPolicyEpoch).status === 'OK'
@@ -1156,11 +1163,12 @@ export function verifyAdaptiveRecursiveCampaignRun(store, runId) {
         invocation
       });
     const child = verifyAdaptiveRecursiveCanaryV2Run(store, generation.childRunId);
-    const childBlockP = child.confirmationAnalysis
-      ?.summary?.adjustedBlockSignTest?.pOneSided;
-    const familywisePass = child.causalPass === true
-      && Number.isFinite(childBlockP)
-      && childBlockP <= state.plan.statisticalAuthority.perGenerationAlpha;
+    const childTaskP = child.confirmationAnalysis
+      ?.summary?.adjustedTaskSignTest?.pOneSided;
+    const familywisePass = authority?.routingAdmissionEnabled === true
+      && child.causalPass === true
+      && Number.isFinite(childTaskP)
+      && childTaskP <= authority.perGenerationAlpha;
     modelCalls += 1;
     childCalls += child.tokenUsage?.observedCalls || 0;
     const valid = mutationValid
@@ -1169,9 +1177,9 @@ export function verifyAdaptiveRecursiveCampaignRun(store, runId) {
       && generation.familywisePass === familywisePass
       && generation.causalPass === familywisePass
       && generation.perGenerationAlpha
-        === state.plan.statisticalAuthority.perGenerationAlpha
-      && generation.adjustedBlockP
-        === (Number.isFinite(childBlockP) ? childBlockP : null)
+        === authority?.perGenerationAlpha
+      && generation.adjustedTaskP
+        === (Number.isFinite(childTaskP) ? childTaskP : null)
       && generation.catalogPersistence?.mode
         === (familywisePass ? 'routing-admission' : 'development-only');
     generationResults.push({
@@ -1273,7 +1281,7 @@ export function runAdaptiveRecursiveCampaign(store, config, {
     ));
     if (state?.kind !== ADAPTIVE_RECURSIVE_CAMPAIGN_RUN_KIND
         || canonicalJson(sealed) !== canonicalJson(config)
-        || state.plan?.sha256 !== validation.plan.sha256) {
+        || canonicalJson(state.plan ?? null) !== canonicalJson(validation.plan)) {
       return refused(
         'RECURSIVE_CAMPAIGN_RESUME_MISMATCH',
         'Existing campaign state does not match the sealed config.'
@@ -1705,11 +1713,12 @@ export function runAdaptiveRecursiveCampaign(store, config, {
       );
     }
     const verification = verifyAdaptiveRecursiveCanaryV2Run(store, current.childRunId);
-    const childBlockP = verification.confirmationAnalysis
-      ?.summary?.adjustedBlockSignTest?.pOneSided;
-    const familywisePass = verification.causalPass === true
-      && Number.isFinite(childBlockP)
-      && childBlockP <= state.plan.statisticalAuthority.perGenerationAlpha;
+    const childTaskP = verification.confirmationAnalysis
+      ?.summary?.adjustedTaskSignTest?.pOneSided;
+    const familywisePass = state.plan.statisticalAuthority.routingAdmissionEnabled === true
+      && verification.causalPass === true
+      && Number.isFinite(childTaskP)
+      && childTaskP <= state.plan.statisticalAuthority.perGenerationAlpha;
     const persisted = (familywisePass ? persistChild : persistDevelopmentChild)({
       homeDir: store.homeDir,
       sourceStore: store,
@@ -1728,7 +1737,7 @@ export function runAdaptiveRecursiveCampaign(store, config, {
       familywisePass,
       familywiseAlpha: state.plan.statisticalAuthority.familywiseAlpha,
       perGenerationAlpha: state.plan.statisticalAuthority.perGenerationAlpha,
-      adjustedBlockP: Number.isFinite(childBlockP) ? childBlockP : null,
+      adjustedTaskP: Number.isFinite(childTaskP) ? childTaskP : null,
       calibrationQualified: verification.calibrationQualified,
       childEvidenceSha256: verification.evidenceSha256,
       catalogPersistence: {
@@ -1766,7 +1775,7 @@ export function runAdaptiveRecursiveCampaign(store, config, {
       childRunId: current.childRunId,
       childCausalPass: verification.causalPass,
       familywisePass,
-      adjustedBlockP: Number.isFinite(childBlockP) ? childBlockP : null,
+      adjustedTaskP: Number.isFinite(childTaskP) ? childTaskP : null,
       perGenerationAlpha: state.plan.statisticalAuthority.perGenerationAlpha,
       childEvidenceSha256: verification.evidenceSha256,
       nextObjectiveAvailable: state.currentObjective != null

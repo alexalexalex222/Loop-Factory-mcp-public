@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildRecursivePlaceboCalibration,
   buildRecursiveUntouchedConfirmation,
+  summarizeRecursiveReplicatedStage,
   validateRecursiveReplicatedAnalysis
 } from '../src/adaptive-recursive-statistics.mjs';
 
@@ -37,9 +38,36 @@ test('replicated placebo calibration qualifies a consistent candidate beyond noi
   assert.equal(calibrated.record.qualified, true);
   assert.equal(calibrated.record.summary.blockCount, 15);
   assert.equal(calibrated.record.summary.taskCount, 5);
-  assert.equal(calibrated.record.summary.adjustedBlockSignTest.wins, 15);
+  assert.equal(calibrated.record.summary.adjusted.sampleSize, 5);
+  assert.equal(
+    calibrated.record.summary.adjusted.method,
+    'paired-task-cluster-normal-approximation'
+  );
+  assert.equal(calibrated.record.summary.adjustedTaskSignTest.wins, 5);
   assert.equal(calibrated.record.summary.adjustedTaskSignTest.pOneSided, 0.03125);
   assert.equal(validateRecursiveReplicatedAnalysis(calibrated.record).status, 'OK');
+});
+
+test('perfectly correlated repeats add no confidence or sign evidence within a task', () => {
+  const repeated = blocks().map((block, index) => {
+    const task = Math.floor(index / 3);
+    block.arms.candidate.results = results([9, 10, 11, 12, 12][task]);
+    block.arms.sham.results = results([8, 8, 9, 9, 10][task]);
+    return block;
+  });
+  const once = summarizeRecursiveReplicatedStage(repeated.filter(({ replicate }) => replicate === 0));
+  const thrice = summarizeRecursiveReplicatedStage(repeated);
+  assert.equal(once.status, 'OK');
+  assert.equal(thrice.status, 'OK');
+  assert.equal(once.summary.blockCount, 5);
+  assert.equal(thrice.summary.blockCount, 15);
+  for (const metric of ['candidateVsParent', 'shamVsCold', 'adjusted']) {
+    assert.equal(thrice.summary[metric].sampleSize, 5);
+    assert.ok(thrice.summary[metric].standardError > 0);
+    assert.deepEqual(thrice.summary[metric], once.summary[metric]);
+  }
+  assert.deepEqual(thrice.summary.adjustedTaskSignTest, once.summary.adjustedTaskSignTest);
+  assert.equal(thrice.summary.adjustedTaskSignTest.pOneSided, 0.03125);
 });
 
 test('an R4-shaped sham movement blocks calibration instead of being relabeled a win', () => {

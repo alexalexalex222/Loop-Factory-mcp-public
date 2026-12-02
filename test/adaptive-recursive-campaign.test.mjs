@@ -601,6 +601,9 @@ test('recursive campaign plan freezes finite exposure and no-promotion autonomy'
   assert.equal(built.plan.autonomy.zeroInferenceIdle, true);
   assert.equal(built.plan.statisticalAuthority.familywiseAlpha, 0.05);
   assert.equal(built.plan.statisticalAuthority.perGenerationAlpha, 0.05);
+  assert.equal(built.plan.statisticalAuthority.familywiseAdmissionReachable, true);
+  assert.equal(built.plan.statisticalAuthority.routingAdmissionEnabled, true);
+  assert.equal(built.plan.statisticalAuthority.minimumAttainableTaskSignP, 0.03125);
 });
 
 test('recursive campaign records one invalid mutation without retrying or launching a child', async () => {
@@ -669,6 +672,8 @@ test('recursive campaign executes one full causal generation and banks verifier-
   assert.equal(state.generations.length, 1);
   assert.equal(state.generations[0].status, 'VERIFIED_IMPROVEMENT');
   assert.equal(state.generations[0].causalPass, true);
+  assert.equal(state.plan.statisticalAuthority.admissionMetric, 'adjusted-task-sign-test-p-one-sided');
+  assert.equal(state.generations[0].adjustedTaskP, 0.03125);
   assert.equal(state.memoryRecords.length, 2);
   assert.equal(state.memoryRecords[1].lifecycle, 'active');
   assert.equal(state.currentParentFamily.familyId, state.generations[0].candidateFamily.familyId);
@@ -682,6 +687,12 @@ test('recursive campaign executes one full causal generation and banks verifier-
   assert.equal(verification.mutationCalls, 1);
   assert.equal(verification.childCalls, 120);
   assert.equal(verification.modelCalls, 121);
+
+  state.plan.statisticalAuthority.admissionMetric = 'adjusted-block-sign-test-p-one-sided';
+  store.save(state);
+  const mislabeled = verifyAdaptiveRecursiveCampaignRun(store, state.runId);
+  assert.equal(mislabeled.experimentValid, false);
+  assert.equal(mislabeled.gates.planBinding, false);
 });
 
 test('campaign-wide alpha keeps an ordinary child pass in development-only memory', {
@@ -707,7 +718,7 @@ test('campaign-wide alpha keeps an ordinary child pass in development-only memor
   assert.equal(state.generations[0].causalPass, false);
   assert.equal(state.generations[0].familywisePass, false);
   assert.equal(state.generations[0].status, 'DEVELOPMENT_ADVANCE');
-  assert.equal(state.generations[0].adjustedBlockP, 0.03125);
+  assert.equal(state.generations[0].adjustedTaskP, 0.03125);
   assert.equal(state.generations[0].perGenerationAlpha, 0.025);
   assert.equal(state.generations[0].catalogPersistence.mode, 'development-only');
   assert.equal(state.memoryRecords.at(-1).lifecycle, 'observed');
@@ -747,8 +758,11 @@ test('a disjoint second generation can cite the first measured learning receipt'
   assert.equal(state.generations[0].status, 'DEVELOPMENT_ADVANCE');
   assert.equal(state.generations[0].causalPass, false);
   assert.equal(state.generations[0].childCausalPass, true);
-  assert.equal(state.generations[1].status, 'VERIFIED_IMPROVEMENT');
-  assert.equal(state.generations[1].causalPass, true);
+  assert.equal(state.generations[1].status, 'DEVELOPMENT_ADVANCE');
+  assert.equal(state.generations[1].causalPass, false);
+  assert.equal(state.generations[1].childCausalPass, true);
+  assert.equal(state.generations[1].adjustedTaskP, 0.03125);
+  assert.equal(state.generations[1].perGenerationAlpha, 0.025);
   assert.deepEqual(
     state.generations[1].mutationOutput.memoryRecordIds,
     ['memory-generation-0']
@@ -757,19 +771,19 @@ test('a disjoint second generation can cite the first measured learning receipt'
     entry.recordId === 'memory-generation-0' && entry.projection === 'INLINE'
   )));
   assert.equal(state.memoryRecords.at(-2).lifecycle, 'observed');
-  assert.equal(state.memoryRecords.at(-1).lifecycle, 'active');
+  assert.equal(state.memoryRecords.at(-1).lifecycle, 'observed');
   const catalog = listAdaptiveRecords({ homeDir: store.homeDir });
   assert.equal(catalog.status, 'OK');
   assert.equal(catalog.records.filter((record) => (
     record.schemaVersion === MECHANISM_EVOLUTION_ADMISSION_V2
       && record.state === 'ACTIVE'
-  )).length, 1);
+  )).length, 0);
   const verification = verifyAdaptiveRecursiveCampaignRun(
     store,
     'recursive-campaign-disjoint-transfer'
   );
   assert.equal(verification.experimentValid, true, JSON.stringify(verification.reasons));
-  assert.equal(verification.verifiedImprovements, 1);
+  assert.equal(verification.verifiedImprovements, 0);
   assert.equal(verification.modelCalls, 242);
 });
 

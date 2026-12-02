@@ -155,7 +155,6 @@ function admissionPasses(outcome) {
     && outcome.candidateVsParentLower95 > outcome.placeboUpper95
     && outcome.placeboUpper95 >= 0
     && outcome.adjustedExactDelta > 0
-    && outcome.adjustedBlockP <= 0.05
     && outcome.adjustedTaskP <= 0.05
     && outcome.targetRegressions === 0
     && outcome.controlRegressions === 0

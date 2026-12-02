@@ -58,7 +58,7 @@ function confidence(values) {
     standardError: round(standardError),
     lower95: round(center - (1.96 * standardError)),
     upper95: round(center + (1.96 * standardError)),
-    method: 'paired-block-normal-approximation'
+    method: 'paired-task-cluster-normal-approximation'
   };
 }
 
@@ -222,9 +222,8 @@ export function summarizeRecursiveReplicatedStage(inputBlocks = []) {
         adjustedMean: round(mean(rows.map((row) => row.exact.adjusted)))
       };
     });
-    const candidateDeltas = blocks.map((block) => block.exact.candidateVsParent);
-    const placeboDeltas = blocks.map((block) => block.exact.shamVsCold);
-    const adjustedDeltas = blocks.map((block) => block.exact.adjusted);
+    const candidateDeltas = taskGroups.map((task) => task.candidateVsParentMean);
+    const placeboDeltas = taskGroups.map((task) => task.shamVsColdMean);
     const taskAdjusted = taskGroups.map((task) => task.adjustedMean);
     const summary = {
       blockCount: blocks.length,
@@ -235,8 +234,9 @@ export function summarizeRecursiveReplicatedStage(inputBlocks = []) {
       arms: Object.fromEntries(ARMS.map((arm) => [arm, summarizeArm(blocks, arm)])),
       candidateVsParent: confidence(candidateDeltas),
       shamVsCold: confidence(placeboDeltas),
-      adjusted: confidence(adjustedDeltas),
-      adjustedBlockSignTest: signTest(adjustedDeltas),
+      adjusted: confidence(taskAdjusted),
+      // Retained for the public mechanism-evolution receipt schema.
+      adjustedBlockSignTest: signTest(blocks.map((block) => block.exact.adjusted)),
       adjustedTaskSignTest: signTest(taskAdjusted),
       targetRegressions: blocks.reduce((sum, block) => sum + block.targetRegressions, 0),
       controlRegressions: blocks.reduce((sum, block) => sum + block.controlRegressions, 0),
@@ -277,7 +277,6 @@ function stageGates(summary, threshold) {
   const candidate = summary.arms.candidate;
   const parent = summary.arms.parent;
   const taskSign = summary.adjustedTaskSignTest;
-  const blockSign = summary.adjustedBlockSignTest;
   return {
     completeDesign: summary.taskCount === 5
       && summary.replicatesPerTask === 3
@@ -285,8 +284,8 @@ function stageGates(summary, threshold) {
     candidateBeatsParent: candidate.exact > parent.exact,
     candidateLowerBoundExceedsNoise:
       summary.candidateVsParent.lower95 > threshold,
-    adjustedBlockSignificant:
-      blockSign.wins > blockSign.losses && blockSign.pOneSided <= 0.05,
+    adjustedTaskSignificant:
+      taskSign.wins > taskSign.losses && taskSign.pOneSided <= 0.05,
     allTasksDirectionallyPositive:
       taskSign.wins === 5 && taskSign.losses === 0 && taskSign.ties === 0,
     noTargetRegressions: summary.targetRegressions === 0,
