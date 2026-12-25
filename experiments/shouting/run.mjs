@@ -18,7 +18,7 @@ import { runOnce } from '../../src/try/once.mjs';
 import { readRuns, runPlan } from '../../src/try/session.mjs';
 import { answers, jobDone, judged, outcomes, targets } from './answer.mjs';
 import { shoutingJobs } from './jobs.mjs';
-import { rulesFile, shoutingPlan } from './plan.mjs';
+import { checkerHash, rulesFile, shoutingPlan } from './plan.mjs';
 
 const HOW = { model: 'claude-haiku-5-5', effort: 'low' };
 const [what, ...rest] = process.argv.slice(2);
@@ -45,7 +45,7 @@ if (what === 'trial') {
 } else if (what === 'plan') {
   const { plan, runs } = load('trial');
   const jobs = targets(plan, runs).map(({ id, target }) => ({ ...all.find((job) => job.id === id), target }));
-  write('main', shoutingPlan({ ...HOW, jobs, runsPerJob: Number(flag('--runs', 3)), seed: 20261226 }));
+  write('main', shoutingPlan({ ...HOW, jobs, runsPerJob: Number(flag('--runs', 3)), trial: { jobs: plan.jobs.length, runs: runs.length }, seed: 20261226 }));
 } else if (what === 'go') {
   if (!rest.includes('--yes')) throw new Error('This starts real agents. Add --yes if you mean it.');
   const { plan } = load(rest[0]);
@@ -74,6 +74,7 @@ if (what === 'trial') {
   console.log(`\n${chosen.length} of ${plan.jobs.length} jobs had a rule broken: ${chosen.map(({ id, target }) => `${id} ${target}`).join(', ')}`);
 } else if (what === 'answer') {
   const { plan, runs } = load(rest[0]);
+  if (plan.checker !== checkerHash()) console.log('The program that checks the rules changed after this plan was written.\n');
   for (const job of outcomes(plan, runs)) {
     console.log(`${job.id.padEnd(18)} ${job.target.padEnd(16)} ${['without', 'placebo', 'line'].map((group) => `${share(job.watched[group])} and ${share(job.quiet[group])}`).join('   ')}`);
   }

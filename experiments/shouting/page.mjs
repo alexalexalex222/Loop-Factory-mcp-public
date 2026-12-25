@@ -211,7 +211,7 @@ const page = `<!doctype html>
   <ul class="limits">
     <li>What a different model would do. This was ${esc(model)} in Claude Code${plan.effort ? `, at ${esc(plan.effort)} effort` : ''}, on ${day(plan.made)}.</li>
     <li>What happens in a long talk. Every run was one task in a fresh folder, with one short rules file.</li>
-    <li>Anything about a rule this model always keeps. Each job watched a rule that was broken at least once in a trial of ${count(plan.trial?.runs || 0, 'run')}, and those runs are not counted here.</li>
+    <li>Anything about a rule this model always keeps. Each job watched a rule that was broken at least once in a trial of ${count(plan.trial.runs, 'run')}, and those runs are not counted here.</li>
     <li>Anything smaller than about ${plan.canNotice} in 100 for the watched rule. A test this size was never going to see it.</li>
     <li>Whether a rule is a good one. Some of these are odd on purpose, because a rule that goes with every habit is never broken.</li>
     <li>A run that does nothing keeps every rule, so we also counted finished jobs: ${done('plain')} plain, ${done('filler')} with filler, ${done('shouted')} shouted. Counting only those, ${agree ? 'both answers stay the same' : `the answers are different: ${esc((WATCHED[kind(finished.watched)] || WATCHED.unclear)[0])} ${esc(QUIET[finished.quiet.verdict])}`}.</li>${lost ? `\n    <li>${count(lost, 'run')} of ${plan.runs} never finished, and ${lost === 1 ? 'is' : 'are'} left out.</li>` : ''}
