@@ -173,7 +173,7 @@ async function main() {
     'This artifact is demo fixture content recorded by `scripts/demo.mjs` to exercise the',
     'benchmark-first gate end-to-end. It stands in for "the loop as it existed before this',
     'cycle\'s improvement attempt" — a hash-locked baseline the challenger hypotheses must',
-    'beat. It is not the real Strip Miner loop; the real loop is the private 345-line',
+    'beat. It is not the real Strip Miner loop; the real one is loops/strip-miner.txt, 345 lines',
     'source hash-locked inside `loops/strip-miner.txt` and streamed separately through the',
     'phase gate.',
     '',
