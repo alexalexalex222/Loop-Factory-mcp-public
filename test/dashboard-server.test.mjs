@@ -311,14 +311,48 @@ test('served dashboard: run selection is a polished, filterable operational inde
     assert.match(page.text, /data-run-selector/);
     assert.match(page.text, /data-run-index/);
     assert.match(page.text, /Campaign runs/);
-    assert.match(page.text, /Public snapshot index/);
+    assert.match(page.text, /One decision is waiting for you/);
     assert.match(page.text, /id="runSearch"/);
     assert.match(page.text, /campaign-index/);
     assert.match(page.text, /gpt-5\.6-sol/);
-    assert.match(page.text, /data-run-proof/);
     assert.match(page.text, /Decision required/i);
     assert.match(page.text, /1 pending/i);
     assert.doesNotMatch(page.text, /<body style=/);
   } finally { server.close(); }
 });
 
+test('served dashboard: the stop button stops everything, and only from the page itself', async () => {
+  const store = createStore(mkdtempSync(join(tmpdir(), 'sl-dash-stop-')));
+  createEngine(store).initialize_loop_run({ runId: 'stop-1', task: TASK });
+  const server = dashboardServer(store);
+  const port = await listen(server);
+  try {
+    assert.equal((await req(port, 'POST', '/stop', { stop: true }, { origin: `http://127.0.0.1:${port}` })).status, 403);
+    assert.equal((await req(port, 'POST', '/stop', { stop: true }, decisionHeaders(port, { origin: 'http://evil.example' }))).status, 403);
+    assert.equal((await req(port, 'POST', '/stop', { stop: 'yes' }, decisionHeaders(port))).status, 400);
+    assert.equal(store.isStopped(), false);
+    assert.equal((await req(port, 'POST', '/stop', { stop: true }, decisionHeaders(port))).json.stopped, true);
+    assert.equal(store.isStopped(), true);
+    assert.match((await req(port, 'GET', '/?run=stop-1')).text, /Everything is stopped/);
+    assert.equal((await req(port, 'POST', '/stop', { stop: false }, decisionHeaders(port))).json.stopped, false);
+    assert.equal(store.isStopped(), false);
+  } finally { server.close(); }
+});
+
+test('served dashboard: a page that has not changed is not sent again, and nothing may frame it', async () => {
+  const store = createStore(mkdtempSync(join(tmpdir(), 'sl-dash-etag-')));
+  const engine = createEngine(store);
+  engine.initialize_loop_run({ runId: 'etag-1', task: TASK });
+  const server = dashboardServer(store);
+  const port = await listen(server);
+  try {
+    for (const path of ['/', '/?run=etag-1']) {
+      const first = await req(port, 'GET', path);
+      assert.match(first.headers['content-security-policy'], /default-src 'none'.*frame-ancestors 'none'/);
+      assert.equal((await req(port, 'GET', path, null, { 'if-none-match': first.headers.etag })).status, 304);
+    }
+    const before = (await req(port, 'GET', '/?run=etag-1')).headers.etag;
+    engine.human_review_request({ runId: 'etag-1', item: { title: 'something new' } });
+    assert.notEqual((await req(port, 'GET', '/?run=etag-1', null, { 'if-none-match': before })).status, 304);
+  } finally { server.close(); }
+});

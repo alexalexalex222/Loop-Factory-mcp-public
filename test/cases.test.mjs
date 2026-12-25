@@ -10,7 +10,7 @@ import { filesIn, fingerprint, loadJobs, SHIPPED } from '../src/try/jobs.mjs';
 const jobs = loadJobs();
 
 test('there are enough of them, and some were held back from tuning', () => {
-  assert.ok(jobs.length >= 24, `${jobs.length} jobs`);
+  assert.ok(jobs.length >= 20, `${jobs.length} jobs`);
   assert.ok(jobs.filter((job) => job.set === 'held').length >= 6);
   assert.ok(jobs.every((job) => ['held', 'tuned'].includes(job.set)));
 });

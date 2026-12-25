@@ -1,5 +1,5 @@
-// Each trip has a state: 'on-time', 'delayed', 'cancelled', 'full',
-// 'moved' or 'foot-only'. A delayed trip also says how many minutes late.
+// A trip's state is one of: on-time, delayed, cancelled, full, moved,
+// foot-only. A delayed trip also says how many minutes late it is.
 export const trips = [
   trip('Gull Island', '07:05', 'on-time', 1),
   { ...trip('North Harbour', '06:40', 'delayed', 2), late: 25 },

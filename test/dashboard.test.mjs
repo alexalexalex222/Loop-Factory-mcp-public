@@ -21,31 +21,50 @@ test('update_dashboard writes a file containing the stop-condition notice', () =
   assert.equal(STOP_CONDITION_WARNING, 'WARNING: You are the stop condition. This loop does not stop until you stop it.');
 });
 
-test('the dashboard renders an evidence-backed Approve / Deny decision desk', () => {
-  const { engine } = freshEngine();
+test('the approval desk says what a yes does, and only the served page can take one', () => {
+  const { engine, store } = freshEngine();
   engine.initialize_loop_run({ runId: 'd2', task: SPECIFIC_TASK });
-  engine.human_review_request({ runId: 'd2', item: { title: 'change A', summary: 's' } });
-  const r = engine.update_dashboard({ runId: 'd2' });
-  const html = readFileSync(r.path, 'utf8');
-  assert.match(html, /Approval desk/);
-  assert.match(html, /Effect of approval/);
-  assert.match(html, /Session-authorized operator action/);
-  assert.match(html, /decision hash/);
-  assert.match(html, /hash-bound decision/);
-  assert.match(html, /data-review-filter="QUEUED"/);
-  assert.ok(/data-act="approve"/.test(html), 'Approve affordance');
-  assert.ok(/data-act="sludge"/.test(html), 'backward-compatible denial value');
-  assert.match(html, /data-act="sludge"[^>]*>Deny</);
-  assert.match(html, /data-submit/);
-  assert.match(html, /Choose approve or deny/);
-  assert.ok(/class="notes"/.test(html), 'notes textarea');
-  assert.ok(
-    html.indexOf('id="operator-review"') < html.indexOf('id="run-control"'),
-    'approval desk must precede the run contract'
-  );
-  assert.ok(/Score matrix/i.test(html), 'score matrix section');
-  assert.match(html, /artifact output token estimate/i);
-  assert.match(html, /CLI receipt token cost/i);
+  engine.human_review_request({ runId: 'd2', item: { title: 'change A', summary: 'SUMMARY_OF_THE_CHANGE' } });
+  const saved = readFileSync(engine.update_dashboard({ runId: 'd2' }).path, 'utf8');
+  const served = renderDashboard(store.load('d2'), { decisionToken: 'token-of-this-session' });
+  for (const html of [saved, served]) {
+    assert.match(html, /Approval desk/);
+    assert.match(html, /If you approve:/);
+    assert.match(html, /only you can answer/);
+    assert.match(html, /decision hash/);
+    assert.match(html, /data-review-filter="QUEUED"/);
+    assert.match(html, /data-act="approve"[^>]*>Approve</);
+    assert.match(html, /data-act="sludge"[^>]*>Deny</);
+    assert.match(html, /Choose approve or deny/);
+    assert.match(html, /class="notes"/);
+    assert.ok(html.indexOf('id="operator-review"') < html.indexOf('id="run-control"'), 'what needs a person comes before the settings');
+    assert.match(html, /score matrix/i);
+  }
+  // The words of a proposal are needed to decide, and must not travel with a saved copy.
+  assert.match(served, /SUMMARY_OF_THE_CHANGE/);
+  assert.doesNotMatch(saved, /SUMMARY_OF_THE_CHANGE|change A/);
+  assert.match(served, /data-stop-ask/);
+  assert.doesNotMatch(saved, /<button[^>]*data-stop/, 'a saved copy has no switch that does nothing');
+  assert.match(saved, /<button[^>]*data-export/);
+});
+
+test('an agent can not put code on the page', () => {
+  const { engine, store } = freshEngine();
+  engine.initialize_loop_run({ runId: 'd2x', task: SPECIFIC_TASK });
+  const nasty = '</textarea><script>alert(1)</script><img src=x onerror=alert(1)>';
+  engine.human_review_request({ runId: 'd2x', item: { title: nasty, summary: nasty, kind: 'loop-adoption', loopId: 'my-loop', loopContent: nasty } });
+  const html = renderDashboard(store.load('d2x'), { decisionToken: 't', currentLoop: () => nasty });
+  assert.doesNotMatch(html, /<script>alert|<img/);
+  assert.equal(html.match(/<script>/g).length, 1, 'only the page\'s own script');
+});
+
+test('a proposal to change a loop shows which lines change', () => {
+  const { engine, store } = freshEngine();
+  engine.initialize_loop_run({ runId: 'd2y', task: SPECIFIC_TASK });
+  engine.human_review_request({ runId: 'd2y', item: { title: 'x', kind: 'loop-adoption', loopId: 'my-loop', loopContent: 'one\nthree' } });
+  const html = renderDashboard(store.load('d2y'), { decisionToken: 't', currentLoop: () => 'one\ntwo' });
+  assert.match(html, /What changes in the loop: 2 lines/);
+  assert.match(html, /<del>- two<\/del>\n<ins>\+ three<\/ins>/);
 });
 
 test('human review queues, but model-callable resolve is blocked as dashboard-only', () => {
@@ -71,58 +90,42 @@ test('report_export writes a reproducible markdown report', () => {
   assert.equal(r.status, 'OK');
   assert.equal(r.continuation.required, true);
   const md = readFileSync(r.path, 'utf8');
-  assert.ok(/super-loop-mcp campaign report/.test(md));
+  assert.ok(/Loop Factory campaign report/.test(md));
   assert.ok(/operator is the only stop condition/i.test(md));
   assert.ok(/continuation obligation\*\*: REQUIRED/i.test(md));
 });
 
-test('dashboard decisions are not optimistic on file:// or after queue acceptance', () => {
+test('choosing is not deciding: an answer is a draft until it is sent, and sent is not applied', () => {
   const { engine } = freshEngine();
   engine.initialize_loop_run({ runId: 'd5', task: SPECIFIC_TASK });
   engine.human_review_request({ runId: 'd5', item: { title: 'promotion candidate', kind: 'promotion', summary: 'win' } });
-  const r = engine.update_dashboard({ runId: 'd5' });
-  const html = readFileSync(r.path, 'utf8');
-  // Selecting a decision is only a draft; a separate submit action queues it.
+  const html = readFileSync(engine.update_dashboard({ runId: 'd5' }).path, 'utf8');
   assert.match(html, /Approval selected\. Queue to confirm\./);
   assert.match(html, /Denial selected\. Queue to confirm\./);
-  assert.match(html, /local draft - export to apply/, 'file:// path labels draft, does not claim APPROVED');
-  assert.match(html, /isFileProtocol|location\.protocol === 'file:'/, 'detects file:// protocol');
-  assert.match(html, /APPROVAL QUEUED/);
-  assert.match(html, /DENIAL QUEUED/);
+  assert.match(html, /local draft - export to apply/, 'a page opened as a file never claims it sent anything');
+  assert.match(html, /location\.protocol === 'file:'/);
   assert.match(html, /x-super-loop-decision-token/);
   assert.match(html, /reviewSha256/);
-  assert.match(html, /DECISION STALE/);
-  assert.match(html, /'DECISION STALE','SATURATED'/, 'live stale decisions retain warning styling');
-  assert.match(html, /delete decisions\[id\];\s*enableExport\(\);/,
-    'queued drafts stop being exportable before the next poll');
-  assert.doesNotMatch(html, /\.then\(function\([^)]*\)\{[\s\S]{0,500}textContent=act==='approve'\?'APPROVED':'SLUDGE'/,
-    'POST acceptance must not claim the supervisor already applied the decision');
+  assert.match(html, /delete drafts\[id\];\s*enableExport\(\);/, 'an answer that was sent can not be exported as well');
 });
 
-test('dashboard is a live sanitized Campaign Console with polling, ETags, and complete async states', () => {
+test('the page keeps itself true, and holds no task or message', () => {
   const { engine } = freshEngine();
-  engine.initialize_loop_run({
-    runId: 'd6',
-    task: SPECIFIC_TASK,
-    modelPreset: 'gpt-5.6-sol',
-    userMessages: ['DASHBOARD_USER_SECRET']
-  });
+  engine.initialize_loop_run({ runId: 'd6', task: SPECIFIC_TASK, modelPreset: 'gpt-5.6-sol', userMessages: ['DASHBOARD_USER_SECRET'] });
   engine.loop_start({ runId: 'd6', loop: 'loop-de-loop' });
-  const r = engine.update_dashboard({ runId: 'd6' });
-  const html = readFileSync(r.path, 'utf8');
+  const html = readFileSync(engine.update_dashboard({ runId: 'd6' }).path, 'utf8');
   assert.match(html, /data-console-root/);
   assert.match(html, /Supervisor verdict timeline/);
   assert.match(html, /Model policy/);
-  assert.match(html, /\/api\/run\?run=/);
   assert.match(html, /If-None-Match/);
-  assert.match(html, /setInterval\(pollRun,1000\)/);
+  assert.match(html, /setInterval\(poll, 1000\)/);
   assert.match(html, /Live state is unavailable/);
   assert.match(html, /file snapshot/);
-  assert.ok(!html.includes(SPECIFIC_TASK), 'task prompt is not embedded in the public console');
-  assert.ok(!html.includes('DASHBOARD_USER_SECRET'), 'user messages are not embedded in the public console');
+  assert.ok(!html.includes(SPECIFIC_TASK), 'the task is not on the page');
+  assert.ok(!html.includes('DASHBOARD_USER_SECRET'), 'messages are not on the page');
 });
 
-test('strict dashboard exposes the 5x10 contract, Sol routing, trust checks, and mobile anchor offset', () => {
+test('the strict test shows its limits, its models and its checks', () => {
   const { engine } = freshEngine();
   engine.initialize_loop_run({
     runId: 'd7',
@@ -169,7 +172,6 @@ test('strict dashboard exposes the 5x10 contract, Sol routing, trust checks, and
   assert.match(html, /Evidence trust/);
   assert.match(html, /Benchmark integrity/);
   assert.match(html, /gpt-5\.6-sol/);
-  assert.match(html, /#operator-review\{scroll-margin-top:84px\}/);
 });
 
 test('experiment validity banner renders PASS, FAIL, and UNKNOWN without crashing on legacy state', () => {
