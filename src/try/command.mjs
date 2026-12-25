@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { AGENTS, installedAgents, whoPays } from './agents.mjs';
-import { answerFrom } from './answer.mjs';
+import { answerFrom, named } from './answer.mjs';
 import { fingerprint, loadJobs, ownFolder } from './jobs.mjs';
 import { makePlan, planHash, roundUp, soundPlan } from './plan.mjs';
 import { runPlan, savePlan, STOP_FILE } from './session.mjs';
@@ -338,13 +338,14 @@ export function report(say, { plan, runs, ended, folder, page, cases = 'shipped'
   if (!result.counted) say('  No run finished, so there is nothing to show.\n');
   else if (ENDINGS[ended]) say(`  ${ENDINGS[ended]}\n`);
   if (result.counted) {
+    const { it, short, nothing } = named(plan);
     for (const answer of result.answers) {
       if (result.answers.length > 1) say(`  ${titled(answer.line)}`);
       say(`  ${ink.bold(answer.headline)}`);
       say(`  ${answer.because}`);
       if (answer.likely) say(`  ${answer.likely}`);
       const share = (rate) => `${String(Math.round(rate * 100)).padStart(3)}%`;
-      say(`  ${ink.dim(`without ${share(answer.rates.without)}   placebo ${share(answer.rates.placebo)}   with the line ${share(answer.rates.line)}`)}\n`);
+      say(`  ${ink.dim(`${nothing.replace(' it', '')} ${share(answer.rates.without)}   placebo ${share(answer.rates.placebo)}   with ${plan.question === 'trim' ? short : it} ${share(answer.rates.line)}`)}\n`);
     }
     if (plan.question === 'trim') sayTrim(say, { plan, folder, answer: result.answers[0] });
     say(`  The page: ${pathToFileURL(resolve(page)).href}`);

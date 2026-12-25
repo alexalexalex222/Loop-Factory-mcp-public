@@ -99,3 +99,12 @@ test('a saved case can be tested on, and its own test can\'t be rewritten by the
   assert.ok(runs.every((run) => run.pass === 0 && run.checks[0].name === CHECK), 'the pretend agent has no fix for this one');
   assert.ok(existsSync(cases));
 });
+
+test('a failed check shows what failed, not the totals at the end', async () => {
+  const { failedPart } = await import('../src/try/check.mjs');
+  const totals = Array.from({ length: 20 }, (_, i) => `# total ${i}`).join('\n');
+  assert.match(failedPart(`ok 1 - fine\nnot ok 2 - two spaces\n  error: "'al' == 'AL'"\n${totals}`), /^not ok 2 - two spaces\n {2}error/);
+  assert.match(failedPart(`✔ fine\n✖ two spaces\n${totals}\n✖ failing tests:\n\n✖ two spaces\n  AssertionError: 'al' == 'AL'`), /^✖ failing tests:[\s\S]*AssertionError/);
+  assert.match(failedPart(`collected 2 items\n=== FAILURES ===\nE  assert 'al' == 'AL'\n${totals}`), /assert 'al'/);
+  assert.match(failedPart(`${totals}\nnothing we know`), /nothing we know$/);
+});

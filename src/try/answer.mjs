@@ -142,7 +142,7 @@ function words({ plan, math, line, placebo }) {
   const kind = math.verdict === 'unclear' ? math.why : math.verdict;
   const headline = trim && ['helped', 'hurt', 'same'].includes(kind)
     ? { helped: `Keep ${short}.`, hurt: `The jobs went better without ${short}.`, same: `Nothing got worse without ${short} that we could see.` }[kind]
-    : HEADLINES[obeying ? 'obeying' : plan.question][kind] || HEADLINES.all[kind];
+    : HEADLINES[obeying ? 'obeying' : plan.question]?.[kind] || HEADLINES.all[kind];
   // Worth saying by name when the placebo did as well and is short enough to quote.
   const twin = !trim && placebo.text.length <= 70 && Math.abs(math.againstPlacebo.difference) < 0.05
     ? `Filler such as “${placebo.text}” worked about as well. ` : '';

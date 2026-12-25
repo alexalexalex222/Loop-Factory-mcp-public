@@ -76,7 +76,7 @@ test('every fix that came with a test becomes a case, and nothing else does', (t
   assert.equal(readFileSync(join(free, 'hidden/test/shop.test.mjs'), 'utf8'), TEST_2);
   assert.equal(existsSync(join(free, 'start/CLAUDE.md')), false, 'the rules under test go there instead');
   assert.equal(existsSync(join(free, 'start/.git')), false, 'the agent can\'t look up the fix');
-  assert.equal(JSON.parse(readFileSync(join(free, 'job.json'), 'utf8')).task, 'Ship orders over 100 for free.\n\nPeople expect it.');
+  assert.equal(JSON.parse(readFileSync(join(free, 'job.json'), 'utf8')).task, 'Make this change to the project in this folder: Ship orders over 100 for free.\n\nPeople expect it.');
 
   const wrap = JSON.parse(readFileSync(join(cases, 'let-people-pay-to-have-a-present-wrapped/job.json'), 'utf8'));
   assert.match(wrap.task, /Use these names: giftWrap\.$/, 'a name only the test knows has to be in the task');

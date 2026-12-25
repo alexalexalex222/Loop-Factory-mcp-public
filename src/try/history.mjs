@@ -93,5 +93,6 @@ export function withNames({ task, start, fixed, changed, hidden }) {
     ...(files.length ? [`New files go in ${files.join(', ')}.`] : []),
     ...(names.length ? [`Use these names: ${names.join(', ')}.`] : [])
   ];
-  return told.length ? `${task}\n\n${told.join(' ')}` : task;
+  // On its own, a title such as "An order of 50 ships free." reads like a question about ships.
+  return [`Make this change to the project in this folder: ${task}`, ...(told.length ? [told.join(' ')] : [])].join('\n\n');
 }

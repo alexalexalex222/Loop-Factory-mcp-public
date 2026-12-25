@@ -107,3 +107,46 @@ test('a rule the work depends on is kept', (t) => {
   assert.doesNotMatch(text, /shorter/);
   assert.ok(!readdirSync(join(results, 'trim-claude')).some((name) => /shorter/.test(name)));
 });
+
+test('every answer has words, whatever was asked and however it came out', async () => {
+  const { answerFrom } = await import('../src/try/answer.mjs');
+  const jobs = Array.from({ length: 12 }, (_, i) => ({ id: `job-${i}`, title: `Job ${i}`, set: 'shipped' }));
+  const outcomes = {
+    helped: () => ({ without: [0, 0], placebo: [0, 0], line: [1, 1] }),
+    hurt: () => ({ without: [1, 1], placebo: [1, 1], line: [0, 0] }),
+    same: (i) => { const list = Array(9).fill(i % 2); return { without: list, placebo: list, line: list }; },
+    'too-easy': () => ({ without: [1, 1], placebo: [1, 1], line: [1, 1] }),
+    'too-hard': () => ({ without: [0, 0], placebo: [0, 0], line: [0, 0] }),
+    'too-few': (i) => (i < 3 ? { without: [1], placebo: [0], line: [1] } : {}),
+    'one-control-only': () => ({ without: [0, 0], placebo: [1, 1], line: [1, 1] }),
+    'too-wide': (i) => ({ without: [i % 2], placebo: [Number(i % 3 === 0)], line: [Number(i % 4 < 2)] })
+  };
+  for (const question of ['line', 'rewrite', 'trim']) {
+    for (const cut of question === 'trim' ? [1, 2] : [0]) {
+      for (const [name, passes] of Object.entries(outcomes)) {
+        const plan = {
+          question, agent: 'codex', model: 'm', measure: { kind: 'done-right' }, jobs, runsPerJob: 2,
+          ...(cut ? { cut: Array.from({ length: cut }, (_, i) => ({ n: i + 1, text: `Rule ${i + 1}.` })), file: 'CLAUDE.md' } : {}),
+          groups: [{ id: 'without', kind: 'without' }, { id: 'placebo', kind: 'placebo', text: 'Filler.' }, { id: 'line', kind: 'line', placebo: 'placebo', text: 'A line.' }]
+        };
+        const runs = jobs.flatMap((job, i) => Object.entries(passes(i)).flatMap(([group, list]) => list.map((pass, n) => ({
+          key: `${job.id}/${group}/${n}`, job: job.id, group, pass, counted: true, seconds: 5, at: `2026-01-01T00:00:${String(i).padStart(2, '0')}Z`, steps: [], changes: [], checks: []
+        }))));
+        const [answer] = answerFrom(plan, runs).answers;
+        assert.equal(answer.kind, name);
+        for (const part of ['headline', 'because', 'range']) assert.ok(answer[part] && !/undefined|null/.test(answer[part]), `${question} ${name} ${part}: ${answer[part]}`);
+      }
+    }
+  }
+});
+
+test('a trim that can\'t tell still ends with a page', (t) => {
+  const { trim, results } = desk(t, { chance: 0.5 });
+  const three = readdirSync(new URL('../cases/', import.meta.url), { withFileTypes: true }).filter((entry) => entry.isDirectory() && existsSync(new URL(`../cases/${entry.name}/job.json`, import.meta.url))).slice(0, 3).map((entry) => entry.name).join(',');
+  const { code, text } = trim('--cut', '1,2', '--yes', '--runs', '1', '--jobs', three);
+  assert.equal(code, 0, text);
+  assert.match(text, /This test couldn’t tell\./);
+  assert.match(text, /with them/);
+  assert.doesNotMatch(text, /with the line/);
+  assert.ok(existsSync(join(results, 'trim-claude', 'result.html')));
+});

@@ -43,7 +43,7 @@ export async function runCheck(job, work, { scratch, env = process.env, signal }
 /** A person's own saved job brings its own command. Passing means it exits with 0. */
 async function ownCheck(job, work, { env, signal }) {
   const out = await runCommand(job.check, work, env, signal);
-  const why = out.timedOut ? 'It never finished.' : lastWords(`${out.text}\n${out.errors}`);
+  const why = out.timedOut ? 'It never finished.' : failedPart(`${out.text}\n${out.errors}`);
   return { pass: out.code === 0, checks: [{ name: job.check, ok: out.code === 0, ...(out.code === 0 ? {} : { why }) }], code: out.code };
 }
 
@@ -59,3 +59,15 @@ export function runCommand(command, cwd, env = process.env, signal = undefined) 
 }
 
 const lastWords = (text) => text.trim().split('\n').slice(-14).join('\n').slice(-1200);
+
+/** Test runners end with their totals. What went wrong stands where the first failure is. */
+const FAILURES = [/failing tests:|^=+ FAILURES =+/i, /^\s*(not ok\b|✖|✗|×|FAIL\b|--- FAIL)/, /\b\w*(Error|Exception)\b.*:|^panic:/];
+
+export function failedPart(text) {
+  const lines = text.trim().split('\n');
+  for (const mark of FAILURES) {
+    const at = lines.findIndex((line) => mark.test(line));
+    if (at >= 0) return lines.slice(at, at + 14).join('\n').slice(0, 1200);
+  }
+  return lastWords(text);
+}
