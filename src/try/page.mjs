@@ -72,7 +72,8 @@ function speaker(plan) {
   const trim = plan.question === 'trim';
   const lines = plan.groups.filter((group) => group.kind === 'line');
   const only = lines[0];
-  const { it, short } = named(plan);
+  const { it, short, nothing } = named(plan);
+  const several = short === 'them';
   const place = `with neutral words in ${short === 'them' ? 'their' : 'its'} place`;
   return {
     obeying,
@@ -80,6 +81,8 @@ function speaker(plan) {
     trim,
     tested: rewrite ? `${plan.names[0]} against ${plan.names[1]}` : trim ? `Could ${plan.name} do without ${it}?` : only.from || only.text.trim(),
     it,
+    nothing,
+    several,
     right: obeying ? 'did it' : 'right',
     yes: obeying ? 'Did it' : 'Came out right',
     no: obeying ? 'Did not do it' : 'Came out wrong',
@@ -278,7 +281,7 @@ function jobSection(context, answer, index, level = 2) {
   const id = index ? `jobs-${index + 1}` : 'jobs';
   return `<section aria-labelledby="${id}"><div class="wrap">
   ${h(level, 'Job by job', ` id="${id}"`)}
-  <p class="lead">${count(differs('without', 'line'), 'job')} came out differently with ${say.it} than without it. ${count(differs('without', 'placebo'), 'job')} came out differently with the placebo, where there is nothing real to find. That second number is how much luck there is.</p>
+  <p class="lead">${count(differs('without', 'line'), 'job')} came out differently with ${say.it} than ${say.nothing}. ${count(differs('without', 'placebo'), 'job')} came out differently with the placebo, where there is nothing real to find. That second number is how much luck there is.</p>
   ${heldBack(plan, answer, say)}
   <p class="legend"><span class="t-without" style="--t:var(--none)"><i></i>without</span><span style="--t:var(--placebo)"><i></i>placebo</span><span style="--t:var(--line)"><i></i>${say.it}</span><span><i></i>${say.obeying ? 'did not do it' : 'came out wrong'}</span></p>
   ${list(`Better with ${say.it}: ${better.length}`, better, true)}
@@ -294,7 +297,7 @@ function heldBack(plan, answer, say) {
   const held = of('held');
   if (held.length < 3 || !of('tuned').length) return '';
   const n = hundred(mean(held.map((job) => job.moved)));
-  return `<p class="lead">${held.length} of the jobs were held back and never used while the test was being built. On those alone ${say.it} was ${n === 0 ? 'level with the other two groups' : `${Math.abs(n)} in 100 ${n > 0 ? 'better' : 'worse'}`}.</p>`;
+  return `<p class="lead">${held.length} of the jobs were held back and never used while the test was being built. On those alone ${say.it} ${say.several ? 'were' : 'was'} ${n === 0 ? 'level with the other two groups' : `${Math.abs(n)} in 100 ${n > 0 ? 'better' : 'worse'}`}.</p>`;
 }
 
 function jobRow(context, answer, job, index, open) {
@@ -403,11 +406,11 @@ function limitSection({ plan, result, say }, ended) {
   const agent = AGENTS[plan.agent]?.name || plan.agent;
   const tuned = plan.jobs.filter((job) => job.set !== 'own').length;
   const limits = [
-    `Whether ${say.it} matters on your own work. ${tuned ? `These were ${tuned === plan.jobs.length ? '' : 'mostly '}small jobs of ten minutes or less, written for this test.` : 'These were jobs you saved, so this is as close as it gets, but it is still only these.'} Save jobs from your own project with <code>save-case</code> and run it again on those.`,
+    `Whether ${say.it} ${say.several ? 'matter' : 'matters'} on your own work. ${tuned ? `These were ${tuned === plan.jobs.length ? '' : 'mostly '}small jobs of ten minutes or less, written for this test.` : 'These were jobs you saved, so this is as close as it gets, but it is still only these.'} Save jobs from your own project with <code>save-case</code> and run it again on those.`,
     `What a different model would do. This was ${esc(result.model)} in ${esc(agent)}, on ${day(plan.made)}.`,
-    `Anything smaller than about ${esc(plan.canNotice)} jobs in 100. A test this size was never going to see it.`,
-    ...(say.trim ? [`Whether ${say.it} ${plan.cut.length > 1 ? 'guard' : 'guards'} against something rare. Nothing rare happens in ${plan.jobs.length} small jobs.`] : []),
-    `Whether the code is nice to read, or how ${say.it} behaves in a long talk with you. A program checked ${say.obeying ? `for the text “${esc(plan.measure.text)}”` : 'whether the work does what was asked'} and nothing else.`,
+    `Anything smaller than ${plan.canNotice >= 50 ? 'a landslide' : `about ${esc(plan.canNotice)} jobs in 100`}. A test this size was never going to see it.`,
+    ...(say.trim ? [`Whether ${say.it} ${say.several ? 'guard' : 'guards'} against something rare. Nothing rare happens in ${plan.jobs.length} small jobs.`] : []),
+    `Whether the code is nice to read, or how ${say.it} ${say.several ? 'behave' : 'behaves'} in a long talk with you. A program checked ${say.obeying ? `for the text “${esc(plan.measure.text)}”` : 'whether the work does what was asked'} and nothing else.`,
     ...(plan.alsoReads ? [`${esc(agent)} always reads your own ${esc(plan.alsoReads.file)} as well (${esc(plan.alsoReads.words)} words). It was there in every group, so the comparison is fair, but someone without that file could see something else.`] : []),
     ...(result.setAside.length ? [`${count(result.setAside.length, 'run')} never finished because of the agent or the plan, not ${say.it}. ${result.setAside.length === 1 ? 'It is' : 'They are'} left out.`] : []),
     ...(ended !== 'finished' && ended !== 'too-easy' && result.counted < plan.runs ? [`The test stopped before it was done. ${result.counted} of ${plan.runs} runs are in here, and stopping early makes the range less trustworthy than it says.`] : [])
@@ -425,7 +428,7 @@ function decidedSection({ plan, say }) {
   const command = say.trim ? `npx github:alexalexalex222/Loop-Factory-mcp-public trim ${shell(plan.name)} --cut ${plan.cut.map((part) => part.n).join(',')}` : say.rewrite ? `npx github:alexalexalex222/Loop-Factory-mcp-public try ${plan.names.map(shell).join(' ')}`
     : `npx github:alexalexalex222/Loop-Factory-mcp-public try ${lines.map((line) => shell(line.from || line.text)).join(' ')}${say.obeying ? ` --look-for ${shell(plan.measure.text)}` : ''}`;
   const facts = [
-    ...placebos.map((placebo) => [placebos.length > 1 ? `Placebo of ${words(placebo.text)} words` : 'The placebo', `${wordings(placebo)}${words(placebo.text) > 60 ? ` (${words(placebo.text)} words each)` : ''}. The jobs take turns with these, so no result hangs on one odd sentence.`]),
+    ...placebos.map((placebo) => [placebos.length > 1 ? `Placebo of ${words(placebo.text)} words` : 'The placebo', `${wordings(placebo)}${words(placebo.text) > 60 ? ` (${words(placebo.text)} words each)` : ''}${/[.!?]$/.test(wordings(placebo)) ? '' : '.'}${placebo.versions?.length > 1 ? ' The jobs take turns with these, so no result hangs on one odd sentence.' : ''}`]),
     ['Counts as helped', esc(plan.counts.helped)],
     ['Counts as hurt', esc(plan.counts.hurt)],
     ['Counts as no difference', esc(plan.counts.same)],

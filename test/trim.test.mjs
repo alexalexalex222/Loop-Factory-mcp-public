@@ -150,3 +150,14 @@ test('a trim that can\'t tell still ends with a page', (t) => {
   assert.doesNotMatch(text, /with the line/);
   assert.ok(existsSync(join(results, 'trim-claude', 'result.html')));
 });
+
+test('a page about several rules speaks of them as several', (t) => {
+  const { trim, results } = desk(t, { chance: 0.5 });
+  const two = trim('--cut', '1,2', '--yes', '--runs', '1', '--jobs', readdirSync(new URL('../cases/', import.meta.url), { withFileTypes: true }).filter((entry) => existsSync(new URL(`../cases/${entry.name}/job.json`, import.meta.url))).slice(0, 2).map((entry) => entry.name).join(','));
+  assert.equal(two.code, 0, two.text);
+  const page = readFileSync(join(results, 'trim-claude', 'result.html'), 'utf8');
+  assert.doesNotMatch(page, /these rules (was|matters|guards|behaves|does)\b/);
+  assert.doesNotMatch(page, /than without it\b/);
+  assert.doesNotMatch(page, /\w\.\. /);
+  assert.doesNotMatch(page, /100 jobs in 100/);
+});
