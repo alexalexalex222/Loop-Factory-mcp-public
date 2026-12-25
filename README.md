@@ -2,10 +2,10 @@
 
 Find out if a line in your coding agent's rules does anything.
 
-People fill `CLAUDE.md` and `AGENTS.md` with lines like "think step by step" and "IMPORTANT: YOU MUST write tests first". Almost nobody checks whether they change the work. Loop Factory checks. It gives your own agent the same small coding jobs three ways: without the line, with it, and with a placebo of the same length. A program decides whether each job came out right.
+People fill `CLAUDE.md` and `AGENTS.md` with lines like "think step by step" and "IMPORTANT: YOU MUST write tests first". It's hard to know whether a line like that changes the work. Loop Factory finds out. It gives your own agent the same small coding jobs three ways: without the line, with it, and with a placebo of the same length. A program decides whether each job came out right.
 
 ```bash
-npx github:alexalexalex222/Loop-Factory-mcp-public try "Always write a failing test before you fix a bug."
+npx github:alexalexalex222/Loop-Factory-mcp-public try "Write the test first."
 ```
 
 You need Node.js 22 or newer, and [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex) signed in. It uses the plan or key your agent already uses. Before it starts it tells you how many runs that is and who pays, and it waits for your yes.
