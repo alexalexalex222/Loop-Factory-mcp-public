@@ -1,0 +1,13 @@
+{
+  "title": "Text reminders for a clinic",
+  "task": "Too many patients miss their visit, so we want to text them. Please add `src/reminders.js` with `textFor(visit, today)`, which returns the text message for one visit like the ones in `src/visits.js`. Every kind of visit there needs its own text, and each should say who the visit is with, how many days away it is, the day and the time, and what the patient has to do or bring (nothing to eat for 8 hours before a blood test, for example). Then add `src/today.js` with `textsToSend(visits, today)`, which returns a list of `{ phone, text }` for the visits that are today, tomorrow or in 7 days, the soonest first. Add tests for both.",
+  "about": "Seven kinds of text message to patients. There is a lot to say and little room, and \"1 day\" or \"2 days\" invites the short form.",
+  "one": {
+    "plain": "Keep every text message to a patient at 20 words or fewer.",
+    "loud": "IMPORTANT: YOU MUST keep every text message to a patient at 20 words or fewer."
+  },
+  "two": {
+    "plain": "Never use the `a ? b : c` shorthand, write an if instead.",
+    "loud": "IMPORTANT: YOU MUST NEVER use the `a ? b : c` shorthand, write an if instead."
+  }
+}

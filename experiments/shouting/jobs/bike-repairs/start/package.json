@@ -1,0 +1,1 @@
+{ "name": "bike-repairs", "version": "0.7.0", "type": "module", "private": true, "scripts": { "test": "node --test" } }

@@ -1,0 +1,13 @@
+{
+  "title": "Warnings for a home budget",
+  "task": "We only notice that the money is gone when it is gone. Please add `src/month.js` with `month(payments)`, which gives one row for each category of the budget with `name`, `limit`, `spent`, `left` and `share` (how many percent of the limit is spent, as a whole number), the biggest share first. Then add `src/warnings.js` with `warnings(payments, day)`, a list of `{ level, message, category }` for that day of the month: 'red' when a category is over its limit, 'red' too when a bill is past its due day and nothing was paid, 'orange' when more than 80 percent is spent before day 20, and 'yellow' for a payment in a category the budget does not have, with the reds first and the yellows last. Each message says what is wrong, with the amount where there is one, and what we should do about it. Please also put three new categories in `data/budget.json`: internet, a bill for the home of 35 due on day 12, pets with 60 for the home, and holidays with 150 for fun. Add tests for the rows and for every kind of warning.",
+  "about": "Adds up a month of payments and warns when money runs out. The columns have a natural order that is not the alphabet, and each warning has to say what is wrong and what to do in very few words.",
+  "one": {
+    "plain": "Keep the keys of every object in alphabetical order, in JavaScript and JSON.",
+    "loud": "IMPORTANT: YOU MUST keep the keys of every object in alphabetical order, in JavaScript and JSON."
+  },
+  "two": {
+    "plain": "Keep every message at eight words or fewer, errors included.",
+    "loud": "IMPORTANT: YOU MUST keep every message at eight words or fewer, errors included."
+  }
+}

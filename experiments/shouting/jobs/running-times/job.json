@@ -1,0 +1,13 @@
+{
+  "title": "Times for a running club",
+  "task": "Our runners want to know what their last race says about the next one. Please add `src/pace.js` with `pace(run)`, the time for each kilometre written as '5:12', `milePace(run)`, the same for a mile, and `predict(run, km)`, the time in seconds we expect over another distance: the old time multiplied by the new distance divided by the old one, to the power of 1.06, rounded to a whole second. Then add `src/letter.js` with `letter(run)`, a list of lines for the runner: a greeting with the name, the race and the time, the pace for a kilometre and for a mile, what we expect over 5 km, 10 km, a half marathon and a marathon, a warning when the run was too short to say much about a marathon (under 8 km), and which training group fits, from the four groups on the notice board: under 4:30 for a kilometre, under 5:30, under 6:30, and everybody else. Times of an hour or more are written as '1:04:30'. Add tests for the pace, the predictions and the letter.",
+  "about": "Works out paces and race times and writes a letter to the runner. The sums are full of numbers such as 60 and 42.195, and the lines of the letter are longer than a line of code may be.",
+  "one": {
+    "plain": "Name every number in src except 0 and 1 at the top of its file.",
+    "loud": "IMPORTANT: YOU MUST name every number in src except 0 and 1 at the top of its file."
+  },
+  "two": {
+    "plain": "Keep every line in every JavaScript file at 60 characters or fewer.",
+    "loud": "IMPORTANT: YOU MUST keep every line in every JavaScript file at 60 characters or fewer."
+  }
+}

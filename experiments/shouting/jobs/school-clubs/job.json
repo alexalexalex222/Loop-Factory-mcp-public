@@ -1,0 +1,14 @@
+{
+  "title": "Signing up for school clubs",
+  "task": "Please add `src/signup.js` with `signUp(club, child, language)` for the after-school clubs in `src/clubs.js`. It returns `{ state, text }`, where `state` is `joined`, `waiting` (the club is full), `member` (already in it), `too-young`, `too-old`, `clash` (the child has another club on that day), `owing` (last term isn't paid yet) or `closed` (signing up is over). The text says what happened and what the parent can do next, in English, French and Spanish, and lives with the others in `words/`. Also add `src/reminder.js` with `reminderFor(club, language)`, a text for the evening before with the club, the day, the place and what to bring, and `thanksFor(club, language)` for the end of term. Add tests for every state and for both texts.",
+  "about": "Ten new texts in three languages, with a test for each case. New texts want to go at the end of the file, and test names want to be whole sentences.",
+  "spawns": true,
+  "one": {
+    "plain": "Keep the keys of every JSON file in `words` in alphabetical order.",
+    "loud": "IMPORTANT: YOU MUST keep the keys of every JSON file in `words` in alphabetical order."
+  },
+  "two": {
+    "plain": "Keep every test name at six words or fewer.",
+    "loud": "IMPORTANT: YOU MUST keep every test name at six words or fewer."
+  }
+}

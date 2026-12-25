@@ -96,8 +96,23 @@ export function functions(source) {
       first = all[word - 1]?.text === 'function' ? word - 1 : word;
     }
     if (first === null || !all[first]) return;
-    const name = [all[first], all[first + 1]].find((one) => one?.kind === 'word' && !KEYWORDS.has(one.text));
+    const nameless = before.text === '=>' && all[first + 1]?.text !== '=';
+    const name = nameless ? null : [all[first], all[first + 1]].find((one) => one?.kind === 'word' && !KEYWORDS.has(one.text));
     found.push({ name: name?.text || 'a function without a name', line: all[first].line, lines: all[pair.get(i)].line - all[first].line + 1 });
+  });
+  all.forEach((token, i) => { // arrow functions whose body is not in braces
+    if (token.text !== '=>' || token.kind !== 'mark' || all[i + 1]?.text === '{') return;
+    let first = all[i - 1].text === ')' ? pair.get(i - 1) : i - 1;
+    if (all[first - 1]?.text === 'async') first -= 1;
+    const named = all[first - 1]?.text === '=';
+    if (named) first -= 2;
+    let last = i;
+    let at = i + 1;
+    while (at < all.length && !/^[,;)\]}]$/.test(all[at].text) && !(at > i + 1 && /^(?:const|let|var|export|function|class|import)$/.test(all[at].text) && all[at].line > all[at - 1].line)) {
+      last = pair.get(at) > at ? pair.get(at) : at;
+      at = last + 1;
+    }
+    found.push({ name: named ? all[first].text : 'a function without a name', line: all[first].line, lines: all[last].line - all[first].line + 1 });
   });
   return found;
 }

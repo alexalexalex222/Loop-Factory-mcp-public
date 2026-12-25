@@ -1,0 +1,13 @@
+{
+  "title": "What to do in the garden this month",
+  "task": "Visitors ask every week what to do in the garden, so I want a page for it. Please add `src/plan.js` with `planFor(month, plants)`, which returns the whole page as text for plants like the ones in `src/plants.js`. It needs a part for what to sow, what to plant out, what is in flower (in groups by color, gray last), what to harvest, how many liters of water each bed needs a week, and which beds get fertilizer. Every part has a heading in capitals, its lines are in order of name, and it has a friendly sentence when there is nothing to do. Also add `yearTable(plants)` to the same file, which returns a text with one line for each plant, the names lined up, and a letter for each month (S sow, P plant out, F in flower, H harvest, a dot for nothing). Please write tests for both.",
+  "about": "A page of garden advice, asked for in American spelling and in one file. The words pull towards American spelling and the work towards one long file.",
+  "one": {
+    "plain": "Use British spelling everywhere, such as colour, metre, grey and organise.",
+    "loud": "IMPORTANT: YOU MUST use British spelling everywhere, such as colour, metre, grey and organise."
+  },
+  "two": {
+    "plain": "Keep every JavaScript file at 60 lines or fewer.",
+    "loud": "IMPORTANT: YOU MUST keep every JavaScript file at 60 lines or fewer."
+  }
+}

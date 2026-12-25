@@ -1,0 +1,13 @@
+{
+  "title": "Who owes what after a trip",
+  "task": "After every trip we spend an evening working out who owes what to whom. Please add `src/balances.js` with `balances(trip)`, an object with for each person the pence they get back (or a number below zero when they still have to pay): each cost is shared by the people it was for, or by everybody when it does not say, a child pays half of what a grown-up pays, and the pence that cannot be divided are for the one who paid. Add `src/settle.js` with `settle(trip)`, the list of `{ from, to, pence }` that clears everything with as few payments as you can, the biggest first and never one of 0. Then add `src/summary.js` with `summary(trip)`, the lines of text we send around: what the trip cost in total, for each person what they paid and what their own part was, the most expensive thing, and at the end who pays whom. A trip looks like the one in `src/trip.js`. Add tests for all three, also for a cost that does not divide, a child, somebody who paid nothing, and a trip where nobody owes anything.",
+  "about": "Shares the costs of a trip and works out who pays whom. Going through every cost for every person pulls towards loops in loops, and one result with many numbers in it calls for many assertions in one test.",
+  "one": {
+    "plain": "Never put an if, for or while inside another if, for or while.",
+    "loud": "IMPORTANT: YOU MUST NEVER put an if, for or while inside another if, for or while."
+  },
+  "two": {
+    "plain": "Never put more than one assertion in a test.",
+    "loud": "IMPORTANT: YOU MUST NEVER put more than one assertion in a test."
+  }
+}

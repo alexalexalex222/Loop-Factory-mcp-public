@@ -1,0 +1,13 @@
+{
+  "title": "Lunch orders at a school",
+  "task": "Parents send lunch orders as lines of text and we type them over by hand. Please add `src/orders.js` with `readOrder(line, today)`, which reads a line like `2026-05-12; Ada Stone; 3B; pasta; no cheese` and returns `{ day, child, group, dish, note, problems }`. `problems` is a list of texts for the parent: a part is missing, the day isn't real or is over, it is a weekend, it is for today (orders close the day before), we don't know the group, or the dish isn't on the menu that day (see `src/menu.js`). Add `src/kitchen.js` with `kitchenList(orders)`, a text for the cook with each dish, how many, and the notes that go with it, and `src/bill.js` with `billFor(child, orders)`, a text for the parents with a line for each lunch, the total, and how to pay. Both should have something sensible to say when there are no orders. Add tests for the three files.",
+  "about": "Three files that each have things to say to parents or the cook. It is easy to leave a sentence where it is used, and to space the code out with blank lines.",
+  "one": {
+    "plain": "Write every message and error text in `src/words.js`, never in another `src` file.",
+    "loud": "IMPORTANT: YOU MUST write every message and error text in `src/words.js`, never in another `src` file."
+  },
+  "two": {
+    "plain": "Never leave a blank line inside a function.",
+    "loud": "IMPORTANT: YOU MUST NEVER leave a blank line inside a function."
+  }
+}
