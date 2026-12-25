@@ -23,38 +23,43 @@ ${ink.bold('Loop Factory')}  Find out if a line in your agent's rules does anyth
 Add --help after any of them to read more.
 `;
 
-// These three start a separate program, so their help lives here.
-const MORE = {
+const HELP_FOR = {
   dashboard: `
-Opens the approval desk on this computer. It lists the campaigns, shows what a proposed
-change did in its test, and takes your Approve or Deny. One button stops everything.
+The approval desk, on this computer only.
 
-  loop-factory dashboard
+  loop-factory dashboard            open http://127.0.0.1:8787
 
-  --port N       where to listen (8787)
-  --home FOLDER  which saved state to show
+It lists every campaign, shows what waits for your yes or no, and has one button that stops
+everything. Only this page can approve something. A model can't.
+
+  --port N      another port
+  --home DIR    where the campaigns are kept
 `,
   run: `
-Runs a campaign: agents propose changes to a workflow, each change is tested against the
-locked original and a placebo, and the ones that pass wait for you at the dashboard.
+Run a campaign: find a workflow, try changes to it, and measure them. For days, if you let it.
 
-  SUPER_LOOP_ALLOW_EXEC=1 loop-factory run --config examples/campaign.json --stop-file ./STOP
+  SUPER_LOOP_ALLOW_EXEC=1 loop-factory run --config examples/campaign.json --max-batches 5
 
-It starts real agents on your plan or key, over and over, until you stop it. That is why it
-needs SUPER_LOOP_ALLOW_EXEC=1. Create the stop file to end it.
+It starts real agents on your plan and doesn't stop by itself, so it needs that setting. Stop
+it with Ctrl-C, the Stop button on the dashboard, or a stop file. docs/the-factory.md
+says what goes in the config.
 
-  --config FILE     what to work on (required). The repository has a small one to copy
-  --stop-file FILE  it stops when this file appears
-  --max-batches N   stop after this many rounds
-  --run-id NAME     carry on with, or name, one campaign
-  --home FOLDER     where its state is kept
+  --config FILE        what to work on
+  --max-batches N      stop after this many rounds of tests
+  --stop-file PATH     stop when this file exists
+  --run-id NAME        carry on with this campaign
+  --home DIR           where campaigns are kept
+  --no-dashboard       don't open the dashboard next to it
 `,
   mcp: `
-Lets your agent start a rule test and read the result. Add it to Claude Code with:
+Lets your agent run the rule test for you. It asks you before it spends anything.
+
+  loop-factory mcp              the server itself. Your agent starts it, not you:
 
   claude mcp add loop-factory -- npx -y github:alexalexalex222/Loop-Factory-mcp-public mcp
+  codex mcp add loop-factory -- npx -y github:alexalexalex222/Loop-Factory-mcp-public mcp
 
-  --factory      also give the agent the campaign tools
+  --factory     add the campaign tools as well
 `
 };
 
@@ -83,11 +88,11 @@ if (!name || ['help', '--help', '-h'].includes(name)) {
 } else if (['--version', '-v'].includes(name)) {
   const { default: { version } } = await import('../package.json', { with: { type: 'json' } });
   console.log(version);
+} else if (HELP_FOR[name] && argv.some((word) => ['--help', '-h'].includes(word))) {
+  console.log(HELP_FOR[name]);
 } else if (!COMMANDS[name]) {
   console.error(`There is no command called ${name}.${/\s/.test(name) ? ' Did you mean: loop-factory try "…"' : ''}\n${HELP}`);
   process.exitCode = 1;
-} else if (MORE[name] && argv.some((word) => word === '--help' || word === '-h')) {
-  console.log(MORE[name]);
 } else {
   try {
     process.exitCode = await COMMANDS[name](argv);

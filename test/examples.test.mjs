@@ -45,7 +45,7 @@ test('every examples/mcp/*.json is valid JSON, points at the server, and sets th
   assert.ok(files.length >= 4, `>=4 mcp snippets, got ${files.length}`);
   for (const f of files) {
     const blob = JSON.stringify(loadJson(join(dir, f)));
-    assert.match(blob, /src\/server\.mjs/, `${f} references the server entry`);
+    assert.match(blob, /Loop-Factory-mcp-public","mcp"/, `${f} starts the server through npx`);
     assert.match(blob, /SUPER_LOOP_HOST/, `${f} sets SUPER_LOOP_HOST`);
   }
 });

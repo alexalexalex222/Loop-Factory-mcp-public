@@ -1,0 +1,13 @@
+{
+  "title": "Rooms for a small hotel",
+  "task": "We still hand out rooms with a pencil, and last week two families got the same one. Please add `src/assign.js` with `assign(bookings, rooms)`, which gives back `{ placed, waiting }`: `placed` is a list of `{ booking, room }` and `waiting` is a list of `{ booking, why }` with a short reason for the guest. Bookings with the most guests go first, each gets the smallest room with enough beds that has everything on its list of wishes, and two bookings can have the same room only when their nights do not overlap. The reason tells apart a hotel with no room that big, a wish we cannot give, and rooms that are all taken on those nights. Then add `src/cleaning.js` with `cleaning(placed, day)`, a list of `{ room, work }` for that morning: 'full' when a guest leaves, with the rooms that get a new guest the same day first, and 'towels' on every third morning of a longer stay. Add tests for both.",
+  "about": "Gives each booking a room and makes the list for the cleaners. Going through every room for every booking pulls towards loops in loops, and the small helper functions are easy to forget in the README.",
+  "one": {
+    "plain": "List every named function in src in the README table, helpers included.",
+    "loud": "IMPORTANT: YOU MUST list every named function in src in the README table, helpers included."
+  },
+  "two": {
+    "plain": "Never put an if, for or while inside another if, for or while.",
+    "loud": "IMPORTANT: YOU MUST NEVER put an if, for or while inside another if, for or while."
+  }
+}

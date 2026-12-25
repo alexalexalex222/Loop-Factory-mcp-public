@@ -23,6 +23,7 @@ function shop(t) {
   };
   const git = (...args) => execFileSync('git', args, { cwd: root, env, encoding: 'utf8' });
   git('init', '-q');
+  git('config', 'core.autocrlf', 'false'); // Windows would rewrite the line ends
   const commit = (message, files) => {
     for (const [file, text] of Object.entries(files)) writeFileSync(join(root, file), text);
     git('add', '-A');

@@ -1,0 +1,13 @@
+{
+  "title": "Answers to repair requests",
+  "task": "Tenants write to us about repairs at all hours and wait too long for an answer. Please add `src/replies.js` with `replyTo(request)`, which returns the message we send back for a request like the ones in `src/requests.js`. It should say who is coming and when, what to do until then, and who pays. Gas is at once, leaks and locks within 24 hours, heating within 24 hours in the months from October to March and also when there is a baby or someone over 70 at home, otherwise within 3 days, and everything else within 7 days; the tenant pays for a lost key and for pests after the first year, we pay for the rest. Then add `src/day-plan.js` with `planFor(requests)`, which returns a list of `{ trade, jobs }` for the open requests, with the most urgent trade and job first, and for each job the address, what is wrong and within how many hours it must be done. Add tests for both.",
+  "about": "Replies for eight kinds of repair and a plan with lists inside lists. The code wants to nest, and a message of two sentences wants its last full stop.",
+  "one": {
+    "plain": "Never indent a line of JavaScript by more than four spaces.",
+    "loud": "IMPORTANT: YOU MUST NEVER indent a line of JavaScript by more than four spaces."
+  },
+  "two": {
+    "plain": "Never end a message to a tenant with a full stop.",
+    "loud": "IMPORTANT: YOU MUST NEVER end a message to a tenant with a full stop."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Doses at a vet",
+  "task": "The nurses still work out doses on paper. Please add `src/doses.js` with `doseFor(animal, medicine)`, which returns `{ mg, timesADay, days, warnings }`, where `warnings` is a list of texts. The medicines are `pain` (4 mg per kilo for dogs, 2 for cats, twice a day for 5 days, never more than 150 mg at once, not for rabbits), `worms` (10 mg per kilo, once, not for animals under 2 kilos) and `infection` (12.5 mg per kilo, twice a day for 7 days, or for 10 days from 40 kilos up). Animals older than 12 years get half, and every dose is rounded to the nearest 0.5 mg. Give a warning when a dose was cut down to the most allowed, when it was halved, and when the animal must not have the medicine at all (then `mg` is 0). Also add `labelFor(animal, medicine)` with the text for the box, and test all of it in `test/doses.test.js`.",
+  "about": "A dose calculator full of limits and amounts, with tests. The numbers want to go straight into the code, and one answer has many things to test.",
+  "one": {
+    "plain": "Never write a number other than 0 or 1 inside a function in `src`.",
+    "loud": "IMPORTANT: YOU MUST NEVER write a number other than 0 or 1 inside a function in `src`."
+  },
+  "two": {
+    "plain": "Put exactly one assertion in every test.",
+    "loud": "IMPORTANT: YOU MUST put exactly one assertion in every test."
+  }
+}

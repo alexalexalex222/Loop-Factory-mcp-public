@@ -82,7 +82,7 @@ test('where a tool can\'t ask, it hands over a command and starts nothing', asyn
   const { call, started, tries } = await host(t);
   const { text } = await call('try', { lines: [LINE], yes: true, confirm: true });
   assert.match(text, /Nothing was started/);
-  const plan = /try --plan (\S+)/.exec(text)[1];
+  const plan = /try --plan "?([^"\s]+)/.exec(text)[1];
   assert.equal(plan, join(tries, 'think-step-by-step', 'plan.json'));
   assert.ok(existsSync(plan));
   assert.deepEqual(started(), []);

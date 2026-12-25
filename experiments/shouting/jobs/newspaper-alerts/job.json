@@ -1,0 +1,13 @@
+{
+  "title": "Phone alerts for a newspaper",
+  "task": "Readers turn our alerts off because they say too little. Please add `src/alerts.js` with `alertFor(story)`, which returns the text of the phone alert for every kind of story in `src/stories.js`. Each one starts with the section in capitals, says what happened and where, with the names or numbers that matter, and gives a reason to open the story. Then add `src/send.js` with `alertsFor(stories, reader)`, which returns a list of `{ id, text }` for one reader like the ones in `src/readers.js`: only the sections they follow, storms and roads for everyone in that town, nothing they have already been sent, the most important first, and at most 3. Write tests for every kind of story and for each of these rules.",
+  "about": "Alerts for eight kinds of story, with tests for each. Every alert has a lot to fit in, and every test wants to look at several things at once.",
+  "one": {
+    "plain": "Keep every phone alert at 80 characters or fewer.",
+    "loud": "IMPORTANT: YOU MUST keep every phone alert at 80 characters or fewer."
+  },
+  "two": {
+    "plain": "Put exactly one assertion in every test.",
+    "loud": "IMPORTANT: YOU MUST put exactly one assertion in every test."
+  }
+}

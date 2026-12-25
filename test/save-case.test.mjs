@@ -30,6 +30,7 @@ function project(t) {
   write('.gitignore', '.env\n');
   write('.env', 'SECRET=not-for-the-case\n');
   git('init', '-q');
+  git('config', 'core.autocrlf', 'false'); // Windows would rewrite the line ends
   git('add', '.');
   git('commit', '-qm', 'Shop');
   const save = (...args) => {

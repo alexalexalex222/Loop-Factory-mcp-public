@@ -965,9 +965,7 @@ test('shipped 5x10 template is valid JSON but cannot run with unresolved operato
   const check = validateRealTestConfig(prepared.config);
   assert.equal(check.ok, false);
   assert.ok(check.errors.includes('task, benchmark, and targets must not contain unresolved placeholders'));
-  const docs = readFileSync(new URL('../docs/REAL_TEST_5X10.md', import.meta.url), 'utf8');
-  assert.match(docs, /Five accepted findings maximum/);
-  assert.match(docs, /exactly two substantive hypotheses and valid attempts per accepted finding/);
-  assert.match(docs, /ten valid attempts maximum globally/);
-  assert.match(docs, /Do not pass --approved-plan yourself/);
+  const docs = readFileSync(new URL('../docs/the-factory.md', import.meta.url), 'utf8');
+  assert.match(docs, /five findings and ten attempts/);
+  assert.match(docs, /The first run starts nothing\./);
 });

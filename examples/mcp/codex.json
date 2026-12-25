@@ -1,11 +1,18 @@
 {
-  "_note": "Codex's MCP config is TOML at ~/.codex/config.toml under [mcp_servers.super-loop], not JSON. This file shows the equivalent fields plus the TOML to paste. Codex's continuous driver is /goal. Replace /path/to with the absolute path to this package.",
-  "_toml": "[mcp_servers.super-loop]\ncommand = \"node\"\nargs = [\"/path/to/super-loop-mcp/src/server.mjs\"]\nenv = { SUPER_LOOP_HOST = \"codex\" }",
+  "_note": "Codex keeps its servers in ~/.codex/config.toml, so paste the lines in _toml there. Easier: codex mcp add loop-factory -- npx -y github:alexalexalex222/Loop-Factory-mcp-public mcp --factory. Leave out --factory to get only the rule test.",
+  "_toml": "[mcp_servers.loop-factory]\ncommand = \"npx\"\nargs = [\"-y\", \"github:alexalexalex222/Loop-Factory-mcp-public\", \"mcp\", \"--factory\"]\nenv = { SUPER_LOOP_HOST = \"codex\" }",
   "mcpServers": {
-    "super-loop": {
-      "command": "node",
-      "args": ["/path/to/super-loop-mcp/src/server.mjs"],
-      "env": { "SUPER_LOOP_HOST": "codex" }
+    "loop-factory": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:alexalexalex222/Loop-Factory-mcp-public",
+        "mcp",
+        "--factory"
+      ],
+      "env": {
+        "SUPER_LOOP_HOST": "codex"
+      }
     }
   }
 }

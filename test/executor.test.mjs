@@ -110,13 +110,11 @@ test('Claude execution pins Fable 5 explicitly instead of trusting the ambient d
   const dir = mkdtempSync(join(tmpdir(), 'superloop-fakeclaude-'));
   const argvPath = join(dir, 'argv.txt');
   const stdinPath = join(dir, 'stdin.txt');
-  const bin = join(dir, 'claude');
-  writeFileSync(bin, `#!/bin/sh
-printf '%s\\n' "$@" > "$ARGV_OUT"
-cat > "$STDIN_OUT"
-printf '%s\\n' '{"type":"result","result":"verified Fable output","model":"claude-fable-5-2","usage":{"input_tokens":10,"output_tokens":5}}'
-`);
-  chmodSync(bin, 0o755);
+  createFakeCli(dir, 'claude', {
+    captureArgvEnv: 'ARGV_OUT',
+    captureStdinEnv: 'STDIN_OUT',
+    stdout: '{"type":"result","result":"verified Fable output","model":"claude-fable-5-2","usage":{"input_tokens":10,"output_tokens":5}}\n'
+  });
   const prompt = 'Fable prompt stays on stdin';
   try {
     const res = runWorker({
@@ -298,12 +296,13 @@ test('explicit Codex binary override is absolute, basename-locked, and used with
     const resolved = resolveWorkerBinary('gpt-6.2-sol', { SUPER_LOOP_CODEX_BIN: bin });
     assert.equal(resolved.bin, 'codex');
     assert.equal(resolved.binPath, bin);
+    // codex.real is a name only the Mac and Linux installs use.
     const realBin = join(dir, 'codex.real');
     writeFileSync(realBin, readFileSync(bin));
     chmodSync(realBin, 0o755);
     assert.equal(
       resolveWorkerBinary('gpt-6.2-sol', { SUPER_LOOP_CODEX_BIN: realBin }).binPath,
-      realBin
+      process.platform === 'win32' ? null : realBin
     );
     const result = runWorker({
       model: 'gpt-6.2-sol',

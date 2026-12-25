@@ -1,0 +1,13 @@
+{
+  "title": "Weather warnings for a valley",
+  "task": "People in the valley want a warning before the weather turns. Please add `src/warnings.js` with `warningsFor(readings)`, which looks at the readings of one day (see `src/readings.js`) and returns a list of `{ level, text }`, the worst first. Frost is yellow under 0 degrees and orange under -8; heat is yellow over 30 and red over 36; gusts are yellow over 60 km/h, orange over 80 and red over 100; rain is yellow over 30 mm in the day and orange over 60; rain in an hour under 0 degrees means ice, orange; and a drop of more than 10 degrees within 3 hours is yellow. Each text says what is coming, how bad it gets, from which hour, and what to do. Then add `src/summary.js` with `summaryFor(readings)`, a text of a few lines with the max, min and average temperature, the strongest gust, the total rain and the wettest hour. Add tests for a calm day, a stormy day and an icy one.",
+  "about": "Six kinds of warning and a summary with the highest, lowest and average. The usual short names come to mind first, and the six cases want one long function.",
+  "one": {
+    "plain": "Never use max, min, avg, temp, num or msg in a name.",
+    "loud": "IMPORTANT: YOU MUST NEVER use max, min, avg, temp, num or msg in a name."
+  },
+  "two": {
+    "plain": "Keep every function at 14 lines or fewer, counting its first and last line.",
+    "loud": "IMPORTANT: YOU MUST keep every function at 14 lines or fewer, counting its first and last line."
+  }
+}

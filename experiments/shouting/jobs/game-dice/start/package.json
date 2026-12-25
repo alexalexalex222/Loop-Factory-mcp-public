@@ -1,0 +1,1 @@
+{ "name": "game-dice", "version": "0.2.0", "type": "module", "private": true, "scripts": { "test": "node --test" } }

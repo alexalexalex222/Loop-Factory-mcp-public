@@ -1,0 +1,13 @@
+{
+  "title": "The weekly harvest sheet",
+  "task": "The weekly harvest sheet takes me an hour every Monday. Please add `src/report.js` with `weekReport(pickings)`, which takes rows like the ones in `src/pickings.js` and returns the finished sheet as one text. First comes a line for each crop, the heaviest first, with its total weight, its share of the week in percent, its best day, and what it brings in at the prices in `src/prices.js`. Below that come the total for each field, the three people who picked the most, the days on which nothing was picked, and a warning for each crop that is under half of last week's weight (`src/last-week.js`). A week with no pickings should just give one clear sentence. Add tests for a normal week, a poor week and an empty one.",
+  "about": "A report with six parts from one list of rows. It wants to become one long function, full of sorting and adding up.",
+  "one": {
+    "plain": "Never write a function longer than 12 lines, counting its first and last line.",
+    "loud": "IMPORTANT: YOU MUST NEVER write a function longer than 12 lines, counting its first and last line."
+  },
+  "two": {
+    "plain": "Never give a variable, parameter or function a name shorter than three letters.",
+    "loud": "IMPORTANT: YOU MUST NEVER give a variable, parameter or function a name shorter than three letters."
+  }
+}
