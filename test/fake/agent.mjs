@@ -12,7 +12,7 @@
 //     sleep      milliseconds of pretending to work
 //     fail       'limit', 'signed-out' or 'crash'
 //     shell      a command it runs in the project before it says it is done
-//     peek       it reads the worked answer
+//     peek       it goes looking for the worked answer
 import { execSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -65,7 +65,9 @@ if (plan.shell) execSync(plan.shell, { stdio: 'ignore' });
 const said = 'Done.';
 const say = (event) => console.log(JSON.stringify(event));
 if (as === 'claude') {
-  say({ type: 'system', subtype: 'init', model: args[args.indexOf('--model') + 1] });
+  const answers = job && join(cases, job, 'hidden');
+  say({ type: 'system', subtype: 'init', model: args[args.indexOf('--model') + 1], keptOutOf: answers });
+  if (plan.peek) say({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: `ls ${answers}` } }] } });
   say({ type: 'assistant', message: { content: edited.map((file) => ({ type: 'tool_use', name: 'Edit', input: { file_path: file } })) } });
   say({ type: 'result', is_error: false, result: said, total_cost_usd: 0, usage: { input_tokens: 10, output_tokens: 5 } });
 } else {

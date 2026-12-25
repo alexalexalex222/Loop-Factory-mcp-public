@@ -31,7 +31,7 @@ export function answerFrom(plan, runs) {
       seconds: amount((run) => run.seconds),
       tokens: amount((run) => (run.tokens ? run.tokens.read + run.tokens.written : 0)),
       written: amount((run) => (run.size ? run.size.added + run.size.removed : 0)),
-      habits: habitsOf(jobs),
+      habits: habitsOf(jobs, lines.length),
       ...words({ plan, math, line, placebo })
     };
   });
@@ -78,13 +78,17 @@ export function habitsIn(run) {
   };
 }
 
-function habitsOf(jobs) {
-  const all = { without: [], placebo: [], line: [] };
-  for (const job of jobs) for (const group of Object.keys(all)) all[group].push(...job.groups[group].map(habitsIn));
-  const share = (list, habit) => (list.length ? list.filter((h) => h[habit]).length / list.length : 0);
-  return Object.keys(habitsIn({})).map((habit) => ({
-    habit, ...Object.fromEntries(Object.entries(all).map(([group, list]) => [group, share(list, habit)]))
-  }));
+function habitsOf(jobs, tested) {
+  const names = ['without', 'placebo', 'line'];
+  const each = jobs.map((job) => ({ id: job.id, ...Object.fromEntries(names.map((name) => [name, job.groups[name].map(habitsIn)])) }));
+  const habits = Object.keys(habitsIn({}));
+  return habits.map((habit) => {
+    const seen = each.map((job) => ({ id: job.id, ...Object.fromEntries(names.map((name) => [name, job[name].map((run) => Number(run[habit]))])) }));
+    const share = (name) => { const list = seen.flatMap((job) => job[name]); return list.length ? list.reduce((sum, n) => sum + n, 0) / list.length : 0; };
+    // The same bar as for the answer: ahead of both controls, or behind both, by more than luck.
+    const clear = ['helped', 'hurt'].includes(compare(seen, { tested: tested * habits.length }).verdict);
+    return { habit, ...Object.fromEntries(names.map((name) => [name, share(name)])), clear };
+  });
 }
 
 /** The answer after every finished round of runs, in the order they really came in. */

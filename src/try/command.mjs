@@ -349,6 +349,7 @@ export function report(say, { plan, runs, ended, folder, page, cases = 'shipped'
     }
     if (plan.question === 'trim') sayTrim(say, { plan, folder, answer: result.answers[0] });
     say(`  The page: ${pathToFileURL(resolve(page)).href}`);
+    say(`  ${ink.dim('It quotes the agent, and an agent can mention what it saw on your computer. Read it before you share it.')}`);
   }
   if (!['finished', 'too-easy'].includes(ended)) say(`  To carry on later: loop-factory try --resume ${nice(folder)}${['shipped', 'mine', 'all'].includes(cases) ? '' : ` --cases ${nice(resolve(cases))}`}`);
 }

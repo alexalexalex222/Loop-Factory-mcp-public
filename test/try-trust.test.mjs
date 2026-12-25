@@ -180,6 +180,12 @@ test('a run in which Codex found the answers is set aside', async (t) => {
   assert.deepEqual([run.counted, run.problem], [false, 'peeked']);
 });
 
+test('a run in which Claude went looking for the answers is set aside, being told where they are is not enough', async (t) => {
+  const nosy = await box(t, { chance: 1, peek: true }).once(loadJobs()[0]);
+  assert.deepEqual([nosy.counted, nosy.problem], [false, 'peeked']);
+  assert.equal((await box(t, { chance: 1 }).once(loadJobs()[0])).counted, true);
+});
+
 test('--look-for only looks at what the agent wrote', () => {
   const wrote = { file: 'src/a.js', was: null, now: 'go();\n// checked\n' };
   assert.equal(look('// checked', [wrote, { file: 'logo.png', was: null, now: '[a binary file of 90 bytes]' }], '').pass, true);

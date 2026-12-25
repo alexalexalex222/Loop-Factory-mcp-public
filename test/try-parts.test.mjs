@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { maskSecrets, maskText } from '../src/mask.mjs';
 import { AGENTS, agentEnv, problemIn } from '../src/try/agents.mjs';
-import { habitsIn, rangeInWords } from '../src/try/answer.mjs';
+import { answerFrom, habitsIn, rangeInWords } from '../src/try/answer.mjs';
 import { lineDiff } from '../src/try/changes.mjs';
 import { look } from '../src/try/once.mjs';
+import { pageFor } from '../src/try/page.mjs';
 import { makePlan, planHash, schedule } from '../src/try/plan.mjs';
 import { placeboFor } from '../src/try/placebo.mjs';
 import { loadJobs } from '../src/try/jobs.mjs';
@@ -130,6 +131,21 @@ test('a test written before the fix is noticed, and one written after is not', (
   assert.equal(run(['test/a.test.mjs', 'src/a.mjs'])['wrote a test before the fix'], true);
   assert.equal(run(['src/a.mjs', 'test/a.test.mjs'])['wrote a test before the fix'], false);
   assert.equal(run([])['ended with a question'], true);
+});
+
+test('a line that is obeyed but changes no result is told as exactly that', () => {
+  const two = plan({ lines: [{ text: 'Write the test first.' }, { text: 'Be kind to the reader.' }], runsPerJob: 2 });
+  const [obeyed] = two.groups.filter((group) => group.kind === 'line');
+  const runs = two.jobs.flatMap((job, i) => two.groups.flatMap((group) => [0, 1].map((round) => ({
+    key: `${job.id}/${group.id}/${round}`, job: job.id, group: group.id, round, at: two.made, counted: true, pass: (i + round) % 2, checks: [], seconds: 30, said: 'Done.',
+    changes: [], steps: (group === obeyed ? ['test/a.test.mjs', 'src/a.mjs'] : ['src/a.mjs', 'test/a.test.mjs']).map((what) => ({ did: 'edited', what }))
+  }))));
+  const [first, second] = answerFrom(two, runs).answers;
+  assert.deepEqual(first.habits.filter((habit) => habit.clear).map((habit) => habit.habit), ['wrote a test before the fix']);
+  assert.deepEqual(second.habits.filter((habit) => habit.clear), []);
+  const page = pageFor({ plan: two, runs, jobs: loadJobs() });
+  assert.match(page, /With the line it wrote a test before the fix in 100% of runs, against 0% without it and 0% with the placebo, and that gap is wider than luck\./);
+  assert.match(page, /Neither of them clearly helped or hurt\./);
 });
 
 test('ranges read like a sentence', () => {
