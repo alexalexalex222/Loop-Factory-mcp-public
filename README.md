@@ -22,7 +22,7 @@ Claude Code uses those to box in the commands it runs. If something is missing, 
 
 ![A finished test. The line “IMPORTANT: YOU MUST always write a failing test before you fix a bug” got 13 of 21 jobs right. No rules at all also got 13, and a placebo got 12. The answer is: this test couldn't tell.](docs/result.png)
 
-That is a real run from December 25, 2026: 21 jobs, 63 runs, on `claude-haiku-5-5`. The shouted rule did no better than having no rules. The test was also too small to say it does nothing, so the answer is "couldn't tell".
+That is a real run from December 25, 2026: 21 jobs, 63 runs, on `claude-haiku-5-5`. The shouted rule did no better than having no rules. The test was also too small to say it does nothing, so the answer is "couldn't tell". One job was missing a file in that run. All three groups failed it, and it has been fixed since.
 
 The other answers are: it helped, it hurt, or it made no real difference. Before you say yes, it shows how small a change each size of test could notice. The page has every run on it, with what the agent was asked, what it changed and which check failed.
 
