@@ -18,7 +18,7 @@ That is 300 runs of Claude Code with `claude-haiku-5-5` at low effort, on 25 Dec
 
 ## How it works
 
-Every run gets a small project, something to add to it, and a rules file with the same nineteen rules in a shuffled order. In each job one rule is watched. Between the groups only that rule changes:
+Every run gets a small project, something to add to it, and a rules file with the same nineteen rules in a shuffled order. In each job one rule is watched. Between the groups only that rule changes. Over the 25 jobs, eleven different rules were watched. With one of them it looks like this:
 
 | Group | The watched rule |
 |---|---|

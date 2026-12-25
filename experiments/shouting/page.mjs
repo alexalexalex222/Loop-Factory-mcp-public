@@ -54,7 +54,7 @@ const agree = ['watched', 'quiet'].every((question) => answer[question].verdict 
 
 // ---- pieces ------------------------------------------------------------------------------
 
-const example = rules.get('line-length');
+const example = rules.get('short-answer'); // one of the watched rules, and one this model really breaks
 const loud = shouted(example).replace(/^IMPORTANT: YOU MUST( NEVER)?/, '<b>$&</b>');
 const byEase = [...jobs].sort((a, b) => mean(Object.values(b.watched).flat()) - mean(Object.values(a.watched).flat()) || a.id.localeCompare(b.id));
 
@@ -189,7 +189,7 @@ const page = `<!doctype html>
 <main>
 <section aria-labelledby="quiet"><div class="wrap">
   <h2 id="quiet">What happened to the quiet rules</h2>
-  <p class="lead">Each run had the same nineteen rules, in a shuffled order. One was watched, and only that one was ever shouted. These are the other eighteen: how many of them an average run broke.</p>
+  <p class="lead">Each run had the same nineteen rules, in a shuffled order. One was watched, and only that one was ever shouted: ${new Set(plan.jobs.map((job) => job.target)).size} different rules over the ${plan.jobs.length} jobs. These are the other eighteen: how many of them an average run broke.</p>
   ${quietTable()}
 </div>
 <div class="night night--band"><div class="wrap">${ruler(answer.quiet, 0.05, `Out of 100 quiet rules, expect ${esc(rangeInWords(answer.quiet, 'kept'))} when the rule next to them is shouted.`)}</div></div>

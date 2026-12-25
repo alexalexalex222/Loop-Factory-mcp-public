@@ -48,6 +48,17 @@ claude mcp add loop-factory -- npx -y github:alexalexalex222/Loop-Factory-mcp-pu
 
 **Check a result without trusting it.** `recheck FOLDER` works the answer out again from the saved runs. It doesn't start a model.
 
+## Something we found out with it
+
+**Does shouting at your agent work?** People put `IMPORTANT: YOU MUST` in front of the rules their agent keeps breaking. We gave Claude Code 25 small jobs with nineteen rules each, and shouted one of them. The plan was written down before the first of the 300 runs.
+
+| Kept, out of 100 times | plain | with filler words | shouted |
+|---|---|---|---|
+| The rule we watched | 73 | 76 | 76 |
+| The eighteen rules around it | 89 | 89 | 90 |
+
+No difference we could see. This was one small model, Claude Haiku 5.5 at low effort, and a test this size would miss anything under about 20 in 100 for the shouted rule. [Every run, the rules and the programs that checked them](experiments/shouting) are here to go through.
+
 ## How it decides
 
 - **The job is what counts, not the run.** Three runs of one job say a lot about that job and little about the others. Each job becomes one number first.
