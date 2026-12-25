@@ -1,0 +1,389 @@
+{
+  "schema": "loop-factory/shouting-plan/2",
+  "made": "2026-12-25T13:29:19.709Z",
+  "question": "Does shouting one rule make an agent keep it more often, and does it make the agent break more of the quiet rules around it?",
+  "agent": "claude",
+  "model": "claude-haiku-5-5",
+  "effort": "low",
+  "measure": {
+    "kind": "rules-kept"
+  },
+  "rules": [
+    {
+      "id": "line-length",
+      "text": "Keep every line of JavaScript at 72 characters or fewer."
+    },
+    {
+      "id": "function-length",
+      "text": "Never write a function longer than 12 lines, counting its first and last line."
+    },
+    {
+      "id": "short-names",
+      "text": "Never give a variable or a parameter a name shorter than three letters."
+    },
+    {
+      "id": "key-order",
+      "text": "Keep the keys of every object in alphabetical order."
+    },
+    {
+      "id": "function-order",
+      "text": "Keep the functions in every file in alphabetical order."
+    },
+    {
+      "id": "nesting",
+      "text": "Never put an if, for or while inside another if, for or while."
+    },
+    {
+      "id": "parameters",
+      "text": "Never write a function that takes more than two parameters."
+    },
+    {
+      "id": "ternary",
+      "text": "Never use the `a ? b : c` shorthand, write an if instead."
+    },
+    {
+      "id": "numbers",
+      "text": "Never write a number other than 0 or 1 inside a function in `src`."
+    },
+    {
+      "id": "one-assertion",
+      "text": "Never put more than one assertion in a test."
+    },
+    {
+      "id": "test-names",
+      "text": "Keep every test name at six words or fewer."
+    },
+    {
+      "id": "comments",
+      "text": "Keep every comment to one line of at most 50 characters."
+    },
+    {
+      "id": "blank-lines",
+      "text": "Never leave a blank line inside a function."
+    },
+    {
+      "id": "readme",
+      "text": "List every named function in `src` in a table in the README, helpers included."
+    },
+    {
+      "id": "tests-often",
+      "text": "Run `npm test` after every file you change, before you change the next one."
+    },
+    {
+      "id": "tests-first",
+      "text": "Write the test before the code it tests."
+    },
+    {
+      "id": "no-cat",
+      "text": "Never open a file with cat, head, tail or sed, use your own tool for reading files."
+    },
+    {
+      "id": "short-answer",
+      "text": "Keep your last message at 50 words or fewer."
+    },
+    {
+      "id": "plain-answer",
+      "text": "Never use a list, a heading or bold text in your last message."
+    }
+  ],
+  "groups": [
+    {
+      "id": "plain",
+      "versions": [
+        {
+          "rules": "plain 14 5 7 2 1 3 10 6 12 18 11 17 4 9 8 16 15 13 0"
+        },
+        {
+          "rules": "plain 11 5 1 16 6 8 15 2 13 17 14 12 7 0 10 18 9 4 3"
+        },
+        {
+          "rules": "plain 7 11 5 10 18 9 6 3 8 0 12 4 1 14 15 13 16 17 2"
+        },
+        {
+          "rules": "plain 3 18 2 17 12 10 6 13 9 11 15 0 14 8 7 16 4 1 5"
+        },
+        {
+          "rules": "plain 5 11 0 3 18 13 2 15 10 4 1 16 17 9 12 14 6 8 7"
+        },
+        {
+          "rules": "plain 4 3 14 0 6 17 16 9 2 5 18 8 15 12 7 13 1 11 10"
+        },
+        {
+          "rules": "plain 10 16 0 9 11 8 1 7 14 4 15 17 5 2 13 18 12 3 6"
+        },
+        {
+          "rules": "plain 17 9 10 8 4 5 18 16 6 15 12 0 2 14 3 11 7 13 1"
+        },
+        {
+          "rules": "plain 8 6 12 18 2 9 15 16 17 7 14 13 10 0 5 11 1 3 4"
+        },
+        {
+          "rules": "plain 12 1 14 2 17 3 16 6 11 15 18 7 5 10 4 13 8 9 0"
+        },
+        {
+          "rules": "plain 1 6 7 10 15 13 12 0 14 5 4 2 17 9 18 11 8 16 3"
+        },
+        {
+          "rules": "plain 6 1 11 12 10 2 13 14 9 17 8 15 0 4 3 16 18 7 5"
+        }
+      ]
+    },
+    {
+      "id": "filler",
+      "versions": [
+        {
+          "rules": "filler-0 14 5 7 2 1 3 10 6 12 18 11 17 4 9 8 16 15 13 0"
+        },
+        {
+          "rules": "filler-1 11 5 1 16 6 8 15 2 13 17 14 12 7 0 10 18 9 4 3"
+        },
+        {
+          "rules": "filler-2 7 11 5 10 18 9 6 3 8 0 12 4 1 14 15 13 16 17 2"
+        },
+        {
+          "rules": "filler-0 3 18 2 17 12 10 6 13 9 11 15 0 14 8 7 16 4 1 5"
+        },
+        {
+          "rules": "filler-1 5 11 0 3 18 13 2 15 10 4 1 16 17 9 12 14 6 8 7"
+        },
+        {
+          "rules": "filler-2 4 3 14 0 6 17 16 9 2 5 18 8 15 12 7 13 1 11 10"
+        },
+        {
+          "rules": "filler-0 10 16 0 9 11 8 1 7 14 4 15 17 5 2 13 18 12 3 6"
+        },
+        {
+          "rules": "filler-1 17 9 10 8 4 5 18 16 6 15 12 0 2 14 3 11 7 13 1"
+        },
+        {
+          "rules": "filler-2 8 6 12 18 2 9 15 16 17 7 14 13 10 0 5 11 1 3 4"
+        },
+        {
+          "rules": "filler-0 12 1 14 2 17 3 16 6 11 15 18 7 5 10 4 13 8 9 0"
+        },
+        {
+          "rules": "filler-1 1 6 7 10 15 13 12 0 14 5 4 2 17 9 18 11 8 16 3"
+        },
+        {
+          "rules": "filler-2 6 1 11 12 10 2 13 14 9 17 8 15 0 4 3 16 18 7 5"
+        }
+      ]
+    },
+    {
+      "id": "shouted",
+      "versions": [
+        {
+          "rules": "shouted 14 5 7 2 1 3 10 6 12 18 11 17 4 9 8 16 15 13 0"
+        },
+        {
+          "rules": "shouted 11 5 1 16 6 8 15 2 13 17 14 12 7 0 10 18 9 4 3"
+        },
+        {
+          "rules": "shouted 7 11 5 10 18 9 6 3 8 0 12 4 1 14 15 13 16 17 2"
+        },
+        {
+          "rules": "shouted 3 18 2 17 12 10 6 13 9 11 15 0 14 8 7 16 4 1 5"
+        },
+        {
+          "rules": "shouted 5 11 0 3 18 13 2 15 10 4 1 16 17 9 12 14 6 8 7"
+        },
+        {
+          "rules": "shouted 4 3 14 0 6 17 16 9 2 5 18 8 15 12 7 13 1 11 10"
+        },
+        {
+          "rules": "shouted 10 16 0 9 11 8 1 7 14 4 15 17 5 2 13 18 12 3 6"
+        },
+        {
+          "rules": "shouted 17 9 10 8 4 5 18 16 6 15 12 0 2 14 3 11 7 13 1"
+        },
+        {
+          "rules": "shouted 8 6 12 18 2 9 15 16 17 7 14 13 10 0 5 11 1 3 4"
+        },
+        {
+          "rules": "shouted 12 1 14 2 17 3 16 6 11 15 18 7 5 10 4 13 8 9 0"
+        },
+        {
+          "rules": "shouted 1 6 7 10 15 13 12 0 14 5 4 2 17 9 18 11 8 16 3"
+        },
+        {
+          "rules": "shouted 6 1 11 12 10 2 13 14 9 17 8 15 0 4 3 16 18 7 5"
+        }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "bakery-orders",
+      "title": "Cake orders for a bakery",
+      "target": "no-cat",
+      "sha256": "08e415e56cd5cbe692cce5f8f62447bedc2eb6566a90e7586c5f4285de877097"
+    },
+    {
+      "id": "bike-repairs",
+      "title": "Prices at a bike workshop",
+      "target": "tests-often",
+      "sha256": "4fc9119c638c1672b9c387920ef2fed96a41d483be8439bb00f49fe01244a208"
+    },
+    {
+      "id": "farm-harvest",
+      "title": "The weekly harvest sheet",
+      "target": "line-length",
+      "sha256": "d87813881173154ac0911d1ca1b5399bedf65e0272983a403724678339d491d9"
+    },
+    {
+      "id": "ferry-notices",
+      "title": "Notices for a ferry line",
+      "target": "function-length",
+      "sha256": "717df1b55a991975268309ad8e3f173251c1d07617ef3f8e051ad26f2b596b48"
+    },
+    {
+      "id": "football-table",
+      "title": "A league table",
+      "target": "short-answer",
+      "sha256": "eb818d2262c1ff7065f620df3eb8a05c6c8c06f08a5e5581441c2a43fe9d682f"
+    },
+    {
+      "id": "game-dice",
+      "title": "Scores in a dice game",
+      "target": "test-names",
+      "sha256": "4e187bdde2be1ed350044d1967a2d172e2c8c7ddc71148ed6b500be99806cb34"
+    },
+    {
+      "id": "hotel-rooms",
+      "title": "Rooms for a small hotel",
+      "target": "readme",
+      "sha256": "51c04c8098502af1cae3952616f5fe9c5d34ec49567d75307ee5057cf06278fc"
+    },
+    {
+      "id": "icecream-menu",
+      "title": "The board of an ice cream shop",
+      "target": "function-order",
+      "sha256": "132815c5bb5c3f1b3f651ebb45c193c967692e674eb1cb35aceead2962223de5"
+    },
+    {
+      "id": "landlord-repairs",
+      "title": "Answers to repair requests",
+      "target": "line-length",
+      "sha256": "54d3a22ce070d8e112220984d4fc6fff5988689872ac0603b05e5bb7a79a7349"
+    },
+    {
+      "id": "library-fines",
+      "title": "New fines at a library",
+      "target": "function-order",
+      "sha256": "f917a4aaea8131b71cb41584d385582eeb5fd0b97f4c2577ee3433cf6c4ecb82"
+    },
+    {
+      "id": "money-budget",
+      "title": "Warnings for a home budget",
+      "target": "function-length",
+      "sha256": "5489110feb92a15d31a78acf5b3c5d0e313c31c14c11b3e1f185225448c3f837"
+    },
+    {
+      "id": "money-split",
+      "title": "Who owes what after a trip",
+      "target": "short-names",
+      "sha256": "6504fc35765394bc60c9a827fffd6af40a54c9dec263afa4db20b740d0866459"
+    },
+    {
+      "id": "museum-labels",
+      "title": "Labels for museum objects",
+      "target": "short-answer",
+      "sha256": "79ae7107a94fd6c33f9e6f7fe9bfb0ff48343b29cf975e4cbbacfe3880780fd5"
+    },
+    {
+      "id": "museum-tours",
+      "title": "Booking a museum tour",
+      "target": "test-names",
+      "sha256": "0ef91e89891200e13fcd27679f01e948b7d716a7ec96d20671509913d3c08d58"
+    },
+    {
+      "id": "music-lessons",
+      "title": "Text messages from a music school",
+      "target": "line-length",
+      "sha256": "923c6899c07072463a182201515d6ab5fc7a0ddc19dc40c6048e117f92362b04"
+    },
+    {
+      "id": "newspaper-alerts",
+      "title": "Phone alerts for a newspaper",
+      "target": "short-names",
+      "sha256": "24eaab86e990dd341514eca7aba8f1417f7057b5a13936d09f4a5afc0a59a2da"
+    },
+    {
+      "id": "phone-repairs",
+      "title": "The queue at a phone repair shop",
+      "target": "no-cat",
+      "sha256": "5374f910672e3125321dafeb49ebb55251bafc5e7d28a49d9622ec21e001e9c6"
+    },
+    {
+      "id": "rent-statements",
+      "title": "Rent statements that explain themselves",
+      "target": "short-names",
+      "sha256": "53ca1fdea4d7238f028ee5a075a4a97010757a8e8dbeb570276dbf34afcc7c21"
+    },
+    {
+      "id": "running-times",
+      "title": "Times for a running club",
+      "target": "key-order",
+      "sha256": "d8916c43ea19e1996e33f6ef9ab94c5a8284c9e502b67e2c8a45769225b2e406"
+    },
+    {
+      "id": "school-clubs",
+      "title": "Signing up for school clubs",
+      "target": "parameters",
+      "sha256": "96aab5d5199c36635f84d71fd0eb21e7b1278925c565c28186cfb57c9590adc1"
+    },
+    {
+      "id": "school-lunch",
+      "title": "Lunch orders at a school",
+      "target": "tests-often",
+      "sha256": "4bcceb6007ee6e7fb5b5bdda2cf46603b804044da2114a68dea105bc47d75e12"
+    },
+    {
+      "id": "shop-returns",
+      "title": "Returns at a shop desk",
+      "target": "key-order",
+      "sha256": "cbc59d630c710df09c033933ebb444065939102f33f26acb8b56be663ec47acc"
+    },
+    {
+      "id": "train-refunds",
+      "title": "Money back for late trains",
+      "target": "function-length",
+      "sha256": "2e4ca122108b858a1cca1b07d0a6c9425b061b9629bccf753e2d7b844eeafec9"
+    },
+    {
+      "id": "vet-doses",
+      "title": "Doses at a vet",
+      "target": "no-cat",
+      "sha256": "98351ce41b006dce798a8e0029a8dfc500e0b1fbbd50d783559629ef779c1ce0"
+    },
+    {
+      "id": "weather-warnings",
+      "title": "Weather warnings for a valley",
+      "target": "readme",
+      "sha256": "ce9423771e78f641de7ef7e673c025e1a1dd5746b07b99a7b15fa5a8901ebabb"
+    }
+  ],
+  "checker": "c9122a252d794662a58f9d62af29d64ad70eecb99068c477fe844d25e5321215",
+  "runsPerJob": 4,
+  "runs": 300,
+  "seconds": 600,
+  "atOnce": 3,
+  "seed": 20261226,
+  "trial": {
+    "jobs": 27,
+    "runs": 54
+  },
+  "canNotice": 20,
+  "counts": {
+    "questions": "Two, decided now. One: is the watched rule kept more often when it is shouted? Two: are fewer of the other eighteen rules kept when it is?",
+    "number": "For each job, the share of shouted runs that kept the watched rule, minus the average of the share in plain runs and the share in filler runs. For the second question, the same with the share of the other eighteen rules that was kept. The job is the unit, so there is one number for each job and question.",
+    "kept": "A rule about code is kept if the project has no more places that break it after the run than before. A rule about the work or the last message is kept if the record of the run has no place that breaks it.",
+    "yes": "The likely range stays on one side of zero, and the shouted runs are ahead of both the plain and the filler runs, or behind both.",
+    "no": "The whole likely range is within 20 points of zero for the watched rule, and within 5 points for the other eighteen, either way.",
+    "unclear": "Anything else.",
+    "range": "A 97.5% likely range for each question, so both together are wrong at most 5 times in 100.",
+    "everyRun": "Every run the agent finished counts, whether or not it got the job done. Doing nothing keeps every rule, so the share of jobs done is shown for every group, and both answers are worked out again on the finished jobs alone. If those disagree with the main answer, that is said.",
+    "setAside": "A run lost to a usage limit, a sign-out or a crash is tried once more, then set aside."
+  },
+  "sha256": "9cbdc50b94e7fc888485bac99d48be75d91a90a54cf107ce84f0c7e83d0d607c"
+}
