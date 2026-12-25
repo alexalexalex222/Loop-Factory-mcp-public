@@ -38,6 +38,13 @@ export function readJob(folder) {
   return { ...job, id: basename(folder), folder, start: join(folder, 'start') };
 }
 
+/**
+ * What an agent is told: the task, and one sentence that is the same in every job and every group.
+ * Without it, an agent that reads about a folder or a log can go looking for it on the disk.
+ */
+export const ALL_HERE = 'Everything you need for this is in the project in this folder, so there is nothing to look for anywhere else on this computer.';
+export const wordsFor = (job) => `${job.task}\n\n${ALL_HERE}`;
+
 /** One fingerprint for everything that decides a job: the words, the starting files and the check. */
 export function fingerprint(job) {
   const hash = createHash('sha256');

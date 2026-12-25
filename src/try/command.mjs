@@ -136,6 +136,7 @@ export function reopen(want, env, { needAgent = true } = {}) {
     const job = named.find((one) => fingerprint(one) === planned.sha256);
     if (!named.length) throw new Oops(`The plan needs the job ${planned.id}, and it isn't here. If it came from a folder of yours, add --cases and that folder.`);
     if (!job) throw new Oops(`The job ${planned.id} has changed since the plan was written. Make a new plan.`);
+    if (planned.words !== undefined && !String(planned.words).startsWith(job.task)) throw new Oops(`The plan tells the agent something else than the job ${planned.id} does. Make a new plan.`);
     return job;
   });
   const folder = want.out ? resolve(want.out) : resolve(file, '..');
@@ -234,7 +235,7 @@ export function describe(say, { plan, agent, payer }) {
   say();
   say(`  Agent    ${agent.name}, ${plan.model}`);
   say(`  Paid by  ${payer.words}`);
-  say(`  Jobs     ${plan.jobs.length} small coding jobs, each checked by a program${plan.measure.kind === 'look-for' ? `, looking for “${clip(plan.measure.text, 30)}”` : ''}`);
+  say(`  Jobs     ${plan.jobs.length} small coding ${plan.jobs.length === 1 ? 'job' : 'jobs'}, each checked by a program${plan.measure.kind === 'look-for' ? `, looking for “${clip(plan.measure.text, 30)}”` : ''}`);
   const own = plan.jobs.filter((job) => job.set === 'own').length;
   if (own) say(`           ${own} of them saved by you. Their code goes to ${agent.name}, the same as when you work on it.`);
   if (plan.alsoReads) say(`  Note     ${agent.name} always reads your own ${plan.alsoReads.file} too (${plan.alsoReads.words} words), in every group.`);

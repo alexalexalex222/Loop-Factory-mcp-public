@@ -2,7 +2,7 @@
 import { createHash, randomInt } from 'node:crypto';
 import { RULES, smallestEffect } from './math.mjs';
 import { placeboFor } from './placebo.mjs';
-import { fingerprint } from './jobs.mjs';
+import { fingerprint, wordsFor } from './jobs.mjs';
 import { lineDiff } from './changes.mjs';
 import { without } from './parts.mjs';
 
@@ -35,7 +35,7 @@ export function makePlan({
     ...(alsoReads ? { alsoReads } : {}),
     measure: lookFor ? { kind: 'look-for', text: lookFor } : { kind: 'jobs-done' },
     groups,
-    jobs: jobs.map((job) => ({ id: job.id, title: job.title, set: job.set || 'own', sha256: fingerprint(job) })),
+    jobs: jobs.map((job) => ({ id: job.id, title: job.title, set: job.set || 'own', sha256: fingerprint(job), words: wordsFor(job) })),
     runsPerJob,
     runs: groups.length * jobs.length * runsPerJob,
     seconds,

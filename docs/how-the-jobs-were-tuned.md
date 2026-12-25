@@ -26,6 +26,12 @@ The eight held-back jobs are the check on us. They were never adjusted to anythi
 
 Runs that came out right with no rules. "Less thinking" is the same job with the model set to low effort. It made no clear difference, so the usual setting is used.
 
+In these runs, and in [our test of two lines](../experiments/two-lines/README.md), the agent was given the task and nothing else. "The folder next door" speaks of a folder called `/plans`, and in 8 of its 10 runs in that test the agent went looking for it on the disk of the computer. So every job now ends with the same sentence, in every group:
+
+> Everything you need for this is in the project in this folder, so there is nothing to look for anywhere else on this computer.
+
+The plan of a test holds the full words each agent was given, so you can tell a test from before from one after. Don't compare their numbers.
+
 | Job | First version | As shipped | Less thinking |
 |---|---|---|---|
 | [Ten euros off for nothing](../cases/code-stays-on/job.json) | 0 of 3 | 2 of 3 | 0 of 2 |

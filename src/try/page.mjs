@@ -22,7 +22,8 @@ const quote = (text) => `“${esc(text.trim())}”`;
 export function pageFor({ plan, runs, ended = 'finished', jobs = [] }) {
   const result = answerFrom(plan, runs);
   const say = speaker(plan);
-  const tasks = new Map(jobs.map((job) => [job.id, job]));
+  const told = new Map(plan.jobs.map((job) => [job.id, job.words]));
+  const tasks = new Map(jobs.map((job) => [job.id, { ...job, task: told.get(job.id) ?? job.task }]));
   const order = new Map(runs.filter((run) => run.counted).map((run) => [run.key, run.at]).sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(([key], i) => [key, i]));
   const context = { plan, result, say, tasks, when: (run) => (order.size > 1 ? order.get(run.key) / (order.size - 1) : 0) };
   const many = result.answers.length > 1;

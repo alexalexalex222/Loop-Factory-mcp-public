@@ -30,7 +30,9 @@ export async function runPlan({ plan, jobs, agent, path, folder, signal, onProgr
   if (existsSync(log) && !readFileSync(log, 'utf8').endsWith('\n')) appendFileSync(log, '\n'); // the last line was cut off by a crash
   const done = new Set(runs.filter((run) => run.counted).map((run) => run.key));
   const queue = schedule(plan).filter((run) => !done.has(run.key));
-  const byId = new Map(jobs.map((job) => [job.id, job]));
+  // The agent gets the words in the plan. Older plans have none: there it was the bare task.
+  const words = new Map(plan.jobs.map((job) => [job.id, job.words]));
+  const byId = new Map(jobs.map((job) => [job.id, { ...job, task: words.get(job.id) ?? job.task }]));
   const groups = new Map(plan.groups.map((group) => [group.id, group]));
   const stop = new AbortController();
   const tries = new Map();

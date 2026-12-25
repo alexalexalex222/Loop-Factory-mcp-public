@@ -13,6 +13,7 @@
 //     fail       'limit', 'signed-out' or 'crash'
 //     shell      a command it runs in the project before it says it is done
 //     peek       it goes looking for the worked answer
+//     hears      a file it adds everything it was told to
 import { execSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -33,8 +34,10 @@ const rules = existsSync(rulesFile) ? readFileSync(rulesFile, 'utf8') : '';
 const cases = process.env.FAKE_CASES || fileURLToPath(new URL('../../cases/', import.meta.url));
 const job = readdirSync(cases).find((name) => {
   const file = join(cases, name, 'job.json');
-  return existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).task === task;
+  return existsSync(file) && `${task}\n\n`.startsWith(`${JSON.parse(readFileSync(file, 'utf8')).task}\n\n`);
 });
+
+if (plan.hears) appendFileSync(plan.hears, `${JSON.stringify({ job, task, rules })}\n`);
 
 const dice = (text) => parseInt(createHash('sha256').update(text).digest('hex').slice(0, 12), 16) / 2 ** 48;
 if (plan.sleep) await new Promise((done) => setTimeout(done, plan.sleep));
