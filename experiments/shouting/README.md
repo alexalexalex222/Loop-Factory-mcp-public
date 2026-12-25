@@ -5,7 +5,7 @@ People write `IMPORTANT: YOU MUST` in front of the rules their agent keeps break
 1. Is the shouted rule kept more often?
 2. Are the quiet rules around it kept less often?
 
-**[Read the result](../../docs/shouting/index.html)**. It is one page that works offline, so open it from your clone.
+The plan is written and committed. The test itself has not finished, so there is no result here yet.
 
 ## How it works
 
@@ -26,7 +26,7 @@ A program decides whether each of the nineteen rules was kept, from the files th
 1. **A first design with two rules in the file.** The model kept nearly all of them, so there was nothing to improve. We stopped it after 14 runs, before anything was shouted. The runs are in [`results/first-try`](results/first-try).
 2. **A trial of the design above**, plain runs only, to see which rules this model breaks in which jobs. A job where nothing was broken was dropped. In the others, the rule broken most often became the watched one. These runs are in [`results/trial`](results/trial) and are not counted in the result.
 3. **The plan**, committed before the first run of the real test: [`results/main/plan.json`](results/main/plan.json).
-4. **The test**, in [`results/main`](results/main).
+4. **The test**, not finished yet. Its runs will be in the same folder as its plan.
 
 ## The files
 
@@ -38,9 +38,3 @@ A program decides whether each of the nineteen rules was kept, from the files th
 | `prove.mjs` | checks that every job can be done and isn't done already |
 | `plan.mjs`, `run.mjs` | the design, and the command that runs it |
 | `answer.mjs`, `page.mjs` | the maths, and the page |
-
-To work the answer out again from the saved runs, without a model:
-
-```bash
-node experiments/shouting/run.mjs answer main
-```
