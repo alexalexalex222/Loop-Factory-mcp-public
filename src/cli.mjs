@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+// loop-factory: one door to everything in this repository.
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { ink } from './terminal.mjs';
+import { Oops } from './try/oops.mjs';
+
+const HELP = `
+${ink.bold('Loop Factory')}  Find out if a line in your agent's rules does anything.
+
+  loop-factory try "Think step by step."    test a line, or a whole rules file
+  loop-factory save-case "what you asked"   keep a job from your own project to test on
+  loop-factory cases                        list the test jobs
+  loop-factory recheck FOLDER               check a finished test again, without a model
+
+  loop-factory dashboard                    the approval desk for longer campaigns
+  loop-factory run --config FILE            run a campaign
+  loop-factory mcp                          the rule test for your agent, over MCP
+                                            (--factory adds the campaign tools)
+
+Add --help after any of them to read more.
+`;
+
+const COMMANDS = {
+  try: async (argv) => (await import('./try/command.mjs')).tryCommand(argv),
+  'save-case': async (argv) => (await import('./try/save-case.mjs')).saveCase(argv),
+  cases: async (argv) => (await import('./try/cases.mjs')).listCases(argv),
+  recheck: async (argv) => (await import('./try/recheck.mjs')).recheckCommand(argv),
+  dashboard: (argv) => program('../scripts/dashboard-server.mjs', argv),
+  run: (argv) => program('../scripts/run-campaign.mjs', argv),
+  mcp: (argv) => program('./server.mjs', argv.includes('--factory') ? [] : ['--try-only'])
+};
+
+function program(file, argv) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [fileURLToPath(new URL(file, import.meta.url)), ...argv], { stdio: 'inherit' });
+    for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(name, () => child.kill(name));
+    child.on('close', (code) => resolve(code ?? 1));
+  });
+}
+
+const [name, ...argv] = process.argv.slice(2);
+if (!name || ['help', '--help', '-h'].includes(name)) {
+  console.log(HELP);
+} else if (['--version', '-v'].includes(name)) {
+  const { default: { version } } = await import('../package.json', { with: { type: 'json' } });
+  console.log(version);
+} else if (!COMMANDS[name]) {
+  console.error(`There is no command called ${name}.${/\s/.test(name) ? ' Did you mean: loop-factory try "…"' : ''}\n${HELP}`);
+  process.exitCode = 1;
+} else {
+  try {
+    process.exitCode = await COMMANDS[name](argv);
+  } catch (error) {
+    if (!(error instanceof Oops)) throw error;
+    console.error(`\n  ${error.message}\n`);
+    process.exitCode = 1;
+  }
+}

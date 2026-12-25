@@ -10,7 +10,7 @@ const rpc = (method, params, id = 1) => ({ jsonrpc: '2.0', id, method, params })
 test('initialize handshake echoes protocol + serverInfo', () => {
   const { engine } = freshEngine();
   const out = handleMessage(engine, rpc('initialize', { protocolVersion: '2025-06-18' }));
-  assert.equal(out.result.serverInfo.name, 'super-loop');
+  assert.equal(out.result.serverInfo.name, 'loop-factory');
   assert.equal(out.result.protocolVersion, '2025-06-18');
   assert.ok(out.result.capabilities.tools);
 });

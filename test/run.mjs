@@ -12,9 +12,11 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const box = mkdtempSync(join(tmpdir(), 'loop-factory-tests-'));
 const bin = join(box, 'bin');
 const home = join(box, 'home');
+const scratch = join(box, 'tmp');
 const tripped = join(box, 'tripped');
 mkdirSync(bin);
 mkdirSync(home);
+mkdirSync(scratch);
 writeFileSync(tripped, '');
 for (const name of ['claude', 'codex', 'gemini', 'agy', 'opencode', 'mmx', 'mcode', 'grok']) {
   const windows = process.platform === 'win32';
@@ -31,6 +33,7 @@ const child = spawn(process.execPath, ['--test', '--test-concurrency=4', ...file
   stdio: 'inherit',
   env: {
     ...process.env, HOME: home, USERPROFILE: home, LOOP_FACTORY_PATH_ONLY: '1',
+    TMPDIR: scratch, TEMP: scratch, TMP: scratch, // so whatever a test leaves behind goes when this does
     PATH: [bin, dirname(process.execPath), process.env.PATH].join(delimiter)
   }
 });

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Stands in for Claude Code or Codex in the tests. It thinks nothing and costs nothing.
 // It speaks each agent's own output format, does a job right or wrong by a fixed rule,
-// and writes one line to FAKE_LOG every time it is started.
+// and writes one line to FAKE_LOG, with its process id at the end, every time it is started.
 //
 //   FAKE_PLAN  JSON: { chance, seed, spread, whenRules, obey, sleep, fail }
 //     chance     how often it does a job right, from 0 to 1
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const as = process.env.FAKE_AS || 'claude';
 const args = process.argv.slice(2);
 const plan = JSON.parse(process.env.FAKE_PLAN || '{}');
-if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, `${as} ${args.slice(0, 2).join(' ')}\n`);
+if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, `${as} ${args.slice(0, 2).join(' ')} ${process.pid}\n`);
 
 if (args[0] === 'auth') { console.log(JSON.stringify({ loggedIn: true, subscriptionType: 'test' })); process.exit(0); }
 if (args[0] === 'login') { console.log('Logged in using ChatGPT'); process.exit(0); }

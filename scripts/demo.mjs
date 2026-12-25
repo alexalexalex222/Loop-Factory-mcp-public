@@ -7,7 +7,7 @@
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { buildMeasuredContent, DEFAULT_QUALITY_ORACLE } from '../src/measure.mjs';
 import { createStore } from '../src/store.mjs';
@@ -78,8 +78,8 @@ async function main() {
   const tools = await request('tools/list');
   const toolNames = tools.result.tools.map((t) => t.name);
   log('tools:', toolNames.join(', '));
-  expect('server lists all 29 tools incl. autonomous driver + supervisor lanes + live executor + loop library + skill fetch + host detect',
-    tools.result.tools.length === 29 && ['run_campaign', 'report_saturation', 'campaign_status', 'execute_full_test', 'continue_run', 'loop_register', 'loop_library', 'skill_fetch', 'host_capability_preflight', 'host_runtime_detect'].every((n) => toolNames.includes(n)));
+  expect('server lists all 31 tools: the rule test and the factory',
+    tools.result.tools.length === 31 && ['try', 'try_result', 'run_campaign', 'report_saturation', 'campaign_status', 'execute_full_test', 'continue_run', 'loop_register', 'loop_library', 'skill_fetch', 'host_capability_preflight', 'host_runtime_detect'].every((n) => toolNames.includes(n)));
 
   log('\n=== 2. Ask-once (vague task → questions) ===');
   const vague = await call('initialize_loop_run', { runId: RUN, task: 'make my loop better', userMessages: ['make my loop better', 'use the FULL strip miner and loop-de-loop'] });
@@ -321,7 +321,7 @@ async function main() {
     queued.status === 'BLOCKED' && queued.code === 'PROMOTION_NEEDS_APPROVAL' && !!queued.queuedReviewId);
 
   log('\n=== 8b. Operator step: Approve the queued review out-of-band via apply-decisions.mjs ===');
-  const decisionsPath = join(ROOT, 'proof', 'demo-decisions.json');
+  const decisionsPath = join(DEMO_HOME, 'demo-decisions.json');
   const demoStore = createStore(DEMO_HOME);
   const demoState = demoStore.load(RUN);
   const demoReview = demoState.humanReviews.find((review) => review.id === queued.queuedReviewId);

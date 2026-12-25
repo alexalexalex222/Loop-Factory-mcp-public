@@ -30,6 +30,7 @@ import {
   STRICT_CODEX_DISABLED_FEATURES, extractResult, inspectWorkerIsolation, isExecEnabled,
   normalizeStructuredWorkerOutput, parseTokenUsage, runWorker, execBinaryForRoute, executorWorker
 } from './executor.mjs';
+import { maskSecrets } from './mask.mjs';
 import { runSupervisedCampaign } from './supervisor.mjs';
 import {
   appendCampaignSchedulerCheckpoint,
@@ -437,9 +438,12 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
       return { error: e.message };
     }
   }
+  // Secrets are blanked out here, before a tool sees them, so every hash the factory
+  // takes is a hash of what is really on the disk.
   function wrapToolHandler(toolName, fn) {
-    if (HEARTBEAT_SKIP_TOOLS.has(toolName)) return fn;
-    return (args = {}) => {
+    if (HEARTBEAT_SKIP_TOOLS.has(toolName)) return (args = {}) => fn(maskSecrets(args));
+    return (given = {}) => {
+      const args = maskSecrets(given);
       const result = fn(args);
       const rid = resolveHeartbeatRunId(toolName, args, result);
       if (rid && isSafeId(rid) && store.exists(rid)) recordTrajectory(rid, toolName, args, result);
@@ -3712,8 +3716,8 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
   api.operator = {
     adoptLoop,
     rollbackLoop,
-    recordSupervisorEvent,
-    recordCampaignProgress,
+    recordSupervisorEvent: (args) => recordSupervisorEvent(maskSecrets(args)),
+    recordCampaignProgress: (args) => recordCampaignProgress(maskSecrets(args)),
     applyDashboardDecisions,
     applyInboxDecisions,
     loadCampaignSchedulerCheckpoint,
@@ -3722,17 +3726,22 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
   // The autonomous supervisor: one call drives the whole campaign (intake → mine →
   // improve targets → bank Stones → advance/retire → re-mine) with the executor as
   // the real worker, validating every worker output through the enforcement boundary.
-  // Bounded by maxBatches inside the MCP call (a safety cap, not completion); the
-  // standalone CLI runs it until the operator stop-file. Requires the exec opt-in.
+  // One call runs three batches at most, unless the person who started the server says
+  // otherwise. A model can't name the stop file or the limit.
   api.run_campaign = (args = {}) => {
     if (!isExecEnabled()) {
       return blocked(BLOCK.EXEC_DISABLED, 'The autonomous supervisor must run real workers; set SUPER_LOOP_ALLOW_EXEC=1. (Without it, drive the MCP tools from a host agent, or use mock workers via the supervisor API in tests.)', { allowEnv: 'SUPER_LOOP_ALLOW_EXEC=1' });
     }
-    let stopFile = args.stopFile || null;
+    const setByCaller = ['stopFile', 'maxBatches', 'maxRounds'].filter((name) => args[name] !== undefined || args.config?.[name] !== undefined);
+    if (setByCaller.length) {
+      return blocked(BLOCK.OPERATOR_IS_STOP, `${setByCaller.join(' and ')} can't be set by a tool call. Only the person decides when a campaign stops: they start the server with SUPER_LOOP_STOP_FILE or SUPER_LOOP_MAX_BATCHES set.`);
+    }
+    const stopFile = env.SUPER_LOOP_STOP_FILE || null;
+    const limit = Number(env.SUPER_LOOP_MAX_BATCHES);
     return runSupervisedCampaign(api, { ...(args.config || {}), runId: args.runId }, {
       worker: executorWorker,
-      maxBatches: Number.isFinite(args.maxBatches) ? args.maxBatches : (Number.isFinite(args.maxRounds) ? args.maxRounds : 3),
-      stopCheck: stopFile ? () => { try { return existsSync(stopFile); } catch { return false; } } : () => false
+      maxBatches: Number.isInteger(limit) && limit > 0 ? limit : 3,
+      stopCheck: () => stopFile !== null && existsSync(stopFile)
     });
   };
   return api;

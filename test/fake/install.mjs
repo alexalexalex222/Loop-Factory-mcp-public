@@ -1,6 +1,6 @@
 // Puts pretend `claude` and `codex` commands in a folder, for a PATH that has nothing else.
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
-import { delimiter, dirname, join } from 'node:path';
+import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const AGENT = fileURLToPath(new URL('./agent.mjs', import.meta.url));
@@ -15,14 +15,17 @@ export function fakeAgents(folder, names = ['claude', 'codex']) {
       chmodSync(join(folder, name), 0o755);
     }
   }
+  // Node on its own, not the folder it is in: a real agent may be installed right next to it.
+  if (process.platform === 'win32') writeFileSync(join(folder, 'node.cmd'), `@"${process.execPath}" %*\r\n`);
+  else symlinkSync(process.execPath, join(folder, 'node'));
   return folder;
 }
 
-/** The environment for a test: only the pretend agents, node itself and the system's own tools. */
+/** The environment for a test: only the pretend agents, node and the system's own tools. */
 export function fakeEnv({ bin, home, plan = {}, log }) {
   const system = process.platform === 'win32' ? [join(process.env.SystemRoot || 'C:\\Windows', 'System32')] : ['/usr/bin', '/bin'];
   return {
-    PATH: [bin, dirname(process.execPath), ...system].join(delimiter),
+    PATH: [bin, ...system].join(delimiter),
     HOME: home, USERPROFILE: home, TMPDIR: process.env.TMPDIR || '/tmp',
     ...(process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, PATHEXT: process.env.PATHEXT } : {}),
     LOOP_FACTORY_PATH_ONLY: '1', FAKE_PLAN: JSON.stringify(plan), ...(log ? { FAKE_LOG: log } : {})

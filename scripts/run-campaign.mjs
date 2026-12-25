@@ -45,6 +45,10 @@ const configPath = arg('--config');
 if (!configPath) { process.stderr.write('error: --config <campaign.json> is required\n'); process.exit(2); }
 
 let config = JSON.parse(readFileSync(configPath, 'utf8'));
+if (config.stopFile !== undefined) {
+  delete config.stopFile;
+  process.stderr.write('stopFile in the config file is ignored. Name it yourself with --stop-file or SUPER_LOOP_STOP_FILE.\n');
+}
 const realTestMode = process.argv.includes('--real-test');
 if (realTestMode) {
   const approvedPlan = arg('--approved-plan');
@@ -81,7 +85,7 @@ if (realTestMode) {
 }
 if (!isExecEnabled()) { process.stderr.write('error: set SUPER_LOOP_ALLOW_EXEC=1 - the autonomous harness must run real workers\n'); process.exit(3); }
 const runId = arg('--run-id', config.runId || `run-${Math.abs([...configPath].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)).toString(16)}`);
-const stopFile = arg('--stop-file', config.stopFile || null);
+const stopFile = arg('--stop-file', process.env.SUPER_LOOP_STOP_FILE || null);
 const maxBatchesArg = arg('--max-batches');
 const maxBatches = realTestMode
   ? REAL_TEST_LIMITS.maxImprovementAttempts

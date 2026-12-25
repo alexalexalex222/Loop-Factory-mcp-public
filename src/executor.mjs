@@ -18,11 +18,12 @@
 //   - PATH resolution by filesystem stat (reused from host.mjs); a missing binary is
 //     refused, not guessed.
 //   - hard timeout + kill, bounded output buffer.
-import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { findCommand } from './find-command.mjs';
+import { maskText } from './mask.mjs';
 import { resolveOnPath } from './host.mjs';
 import { buildProcessLaunch, executeProcessSync } from './process-launch.mjs';
 import { sha256 } from './util.mjs';
@@ -705,6 +706,7 @@ export function runWorker({
   try {
     launch = buildProcessLaunch({ binPath, args, env });
   } catch (error) {
+    if (strictIsolation) rmSync(workspaceRoot, { recursive: true, force: true });
     return {
       ok: false, model, bin, binPath, reason: 'EXEC_ADAPTER_REFUSED',
       message: `worker launch adapter refused the resolved binary: ${error.message}`
@@ -757,7 +759,7 @@ export function runWorker({
       encoding: 'utf8'
     });
     const durationMs = Number((process.hrtime.bigint() - startNs) / 1000000n);
-    const stdoutText = String(stdout);
+    const stdoutText = maskText(stdout);
     const resultText = extractResult(bin, stdoutText);
     const reportedModel = parseReportedModel(bin, stdoutText);
     const tokenUsage = parseTokenUsage(stdoutText);
@@ -787,8 +789,8 @@ export function runWorker({
       || (!launch.requiresTreeTermination && e && (e.code === 'ETIMEDOUT' || e.signal === 'SIGKILL' || e.killed === true));
     const cleanupFailed = e?.loopFactoryCleanupFailed === true;
     const outputLimit = e?.loopFactoryOutputLimit === true;
-    const stdoutText = e && e.stdout ? String(e.stdout) : '';
-    const stderrText = e && e.stderr ? String(e.stderr) : '';
+    const stdoutText = e && e.stdout ? maskText(e.stdout) : '';
+    const stderrText = e && e.stderr ? maskText(e.stderr) : '';
     const exitCode = e && typeof e.status === 'number' ? e.status : null;
     const processErrorCode = e && typeof e.code === 'string' ? e.code : null;
     const reportedModel = parseReportedModel(bin, stdoutText);
@@ -832,5 +834,8 @@ export function runWorker({
         isolation
       }
     };
+  } finally {
+    // The empty folder a worker was shut in. Nothing in it is evidence.
+    if (strictIsolation) rmSync(workspaceRoot, { recursive: true, force: true });
   }
 }
