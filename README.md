@@ -10,6 +10,14 @@ npx github:alexalexalex222/Loop-Factory-mcp-public try "Write the test first."
 
 You need Node.js 22 or newer, and [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex) signed in. It uses the plan or key your agent already uses. Before it starts it tells you how many runs that is and who pays, and it waits for your yes.
 
+| It also needs | with Claude Code | with Codex |
+|---|---|---|
+| macOS | nothing | nothing |
+| Linux | `bubblewrap` and `socat` | nothing |
+| Windows | WSL2 | nothing |
+
+Claude Code uses those to box in the commands it runs. If something is missing, the tool says so and starts nothing. It has been run with real agents on macOS. On Linux and Windows only its tests have been run, with pretend agents.
+
 ## What you get back
 
 ![A finished test. The line “IMPORTANT: YOU MUST always write a failing test before you fix a bug” got 13 of 21 jobs right. No rules at all also got 13, and a placebo got 12. The answer is: this test couldn't tell.](docs/result.png)
@@ -46,8 +54,9 @@ claude mcp add loop-factory -- npx -y github:alexalexalex222/Loop-Factory-mcp-pu
 - **A line has to beat both controls,** no line and the placebo. Any extra sentence can shift what a model does, so beating nothing isn't enough.
 - **The plan is written before the first run,** and the score stays hidden until the end. Stopping when it looks good is how people fool themselves.
 - **Testing several lines at once raises the bar** for each of them.
+- **It has been tested on itself.** With a pretend agent, a line that does nothing was wrongly called a change in 2 of 20 tests, and in about 4 of 100 over 2,000 tests of the arithmetic alone. A line that always works was found in 20 of 20. `node scripts/prove-try.mjs` runs it again.
 
-How the jobs were chosen, with every measurement, is in [how the jobs were tuned](docs/how-the-jobs-were-tuned.md). Each agent starts clean in its own temporary folder, with no plugins, no other tools, and no network for the commands it runs.
+How the jobs were chosen, with every measurement, is in [how the jobs were tuned](docs/how-the-jobs-were-tuned.md). Each agent starts clean in its own temporary folder, with no plugins, no other tools, and no network for the commands it runs. Claude Code is kept out of the folder with the answers. Codex can't always be, so a run in which it came across them is set aside.
 
 ## What it can't tell you
 
