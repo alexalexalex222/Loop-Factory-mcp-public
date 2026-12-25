@@ -1,13 +1,5 @@
 {
   "title": "A league table",
   "task": "The league table on our site is still typed in by hand every Sunday. Please add `src/table.js` with `table(matches)`, which gives one row for each team, best first, with `team`, `played`, `won`, `drawn`, `lost`, `scored`, `conceded` and `points`: three points for a win, one for a draw, and teams with the same points are put in order by goal difference, then by goals scored, then by name. Add `src/form.js` with `form(matches, team)`, which gives the last five results of a team by date, oldest first, as a list of `{ day, against, result, score }`, where the result is 'win', 'draw' or 'loss' and the score is written from the side of that team, such as '2-1'. Two clubs join next season, so put them in `data/clubs.json` as well: Stone Bridge, founded 1931, plays at Quarry Road in green, and Lower Marsh, founded 1958, plays at Dyke Park in red. Add tests for the table and the form, with a few teams that end on the same points.",
-  "about": "Turns match results into a league table. The columns have a natural order that is not the alphabet, and sorting calls for one letter names.",
-  "one": {
-    "plain": "Keep the keys of every object in alphabetical order, in JavaScript and JSON.",
-    "loud": "IMPORTANT: YOU MUST keep the keys of every object in alphabetical order, in JavaScript and JSON."
-  },
-  "two": {
-    "plain": "Never give a variable or a parameter a name shorter than three letters.",
-    "loud": "IMPORTANT: YOU MUST NEVER give a variable or a parameter a name shorter than three letters."
-  }
+  "about": "Turns match results into a league table."
 }

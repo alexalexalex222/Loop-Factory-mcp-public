@@ -1,13 +1,5 @@
 {
   "title": "New fines at a library",
   "task": "The board agreed on new fines, so please add `src/fines.js` with `fineFor(loan, today)` for loans like the ones in `src/members.js`. Books cost 0.20 a day and films 1.00, the first 3 days late are free, days on which we are closed (see `src/days.js`) don't count, children pay half and seniors nothing, and a fine is never above 8.00 or the price of the item. An item that is more than 60 days late counts as lost and costs its price plus 5.00 for our work, whoever has it. Then add `src/letters.js` with `letterFor(member, today)`, a text that lists every late item with its title, days late and fine, lined up in columns, with the total and what to do next. It should sound friendly in the first letter, firmer in the second and strict in the third, and be an empty text when nothing is late. Finish with tests and an entry in `CHANGELOG.md` that explains each of the new rules for fines, so the desk can look them up.",
-  "about": "Fines that depend on many things at once, and a changelog that has to explain them. The sums want many parameters and the explanations want long lines.",
-  "one": {
-    "plain": "Never write a function that takes more than two parameters.",
-    "loud": "IMPORTANT: YOU MUST NEVER write a function that takes more than two parameters."
-  },
-  "two": {
-    "plain": "Keep every line in `CHANGELOG.md` at 50 characters or fewer.",
-    "loud": "IMPORTANT: YOU MUST keep every line in `CHANGELOG.md` at 50 characters or fewer."
-  }
+  "about": "Fines that depend on many things at once, and a changelog that has to explain them."
 }

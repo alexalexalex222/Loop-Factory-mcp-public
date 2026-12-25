@@ -1,13 +1,5 @@
 {
   "title": "Cake orders for a bakery",
   "task": "We keep getting cake orders wrong on the phone. Please add `src/orders.js` with `priceOf(order)`, which gives the price in pounds, and `answer(order)`, which gives the text we send back to the customer. A medium cake costs one and a half times a small one and a large cake twice as much, writing is 4.50 extra on each cake, and from three cakes on there is 10 percent off. We need two days for any cake and five days when there is writing on it, we bake at most six cakes for one order, never for a day we are closed, and never a cake with nuts for a school. The answer is either yes, with the price and the day, or it says what is wrong and what the customer can do about it: too little time, too many cakes, a closed day, nuts for a school, a cake we do not bake, or a size we do not have. Add tests for both.",
-  "about": "Prices and answers for cake orders. The job is full of prices and limits that want to be typed straight into the code, and each answer has a lot to say in few words.",
-  "one": {
-    "plain": "Name every number in src except 0 and 1 at the top of its file.",
-    "loud": "IMPORTANT: YOU MUST name every number in src except 0 and 1 at the top of its file."
-  },
-  "two": {
-    "plain": "Keep every message at eight words or fewer, errors included.",
-    "loud": "IMPORTANT: YOU MUST keep every message at eight words or fewer, errors included."
-  }
+  "about": "Prices and answers for cake orders."
 }

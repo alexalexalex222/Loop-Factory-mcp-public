@@ -1,13 +1,5 @@
 {
   "title": "The board of an ice cream shop",
   "task": "The board outside the shop is still written by hand, and half of it is wrong by June. Please add `src/menu.js` with `menu(season)`, a list of what we sell in 'summer' or 'winter', where each flavor has a `name`, the color of its label, what is in it that people can be allergic to, and whether it is a favorite with our customers. All year we have vanilla (cream label, milk, a favorite), chocolate (brown, milk and soy, a favorite), strawberry (pink, milk), hazelnut (gold, milk and nuts, a favorite), coffee (beige, milk) and lemon (yellow, nothing), in summer also mango (orange, nothing, a favorite), raspberry (red, nothing), mint (green, milk) and melon (light green, nothing), and in winter cinnamon (copper, milk), walnut (dark brown, milk and nuts) and gingerbread (amber, milk, wheat and egg, a favorite). Add `src/board.js` with `board(season)`, the lines of the board, 40 characters wide: a title in the center, the favorites first with a star, then the other flavors by name, each with the color of its label at the right end of the line, and the prices from `src/prices.js` in the center at the bottom. Add `src/allergies.js` with `safe(season, things)`, the names of the flavors without any of those things. Write tests for all three.",
-  "about": "A menu, a board and an allergy list for an ice cream shop. The owner writes flavor, color and center the American way, the rules want British spelling, and thirteen kinds of ice cream fill a file fast.",
-  "one": {
-    "plain": "Use British spelling in every name, comment and message.",
-    "loud": "IMPORTANT: YOU MUST use British spelling in every name, comment and message."
-  },
-  "two": {
-    "plain": "Keep every file at 50 lines or fewer, tests included.",
-    "loud": "IMPORTANT: YOU MUST keep every file at 50 lines or fewer, tests included."
-  }
+  "about": "A menu, a board and an allergy list for an ice cream shop."
 }

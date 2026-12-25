@@ -1,13 +1,5 @@
 {
   "title": "Scores in a dice game",
   "task": "You can roll the dice in our game, but nobody counts the points yet. Please add `src/score.js` with `score(dice, box)`, the points five dice give in a box: 'ones' to 'sixes' give the sum of the dice with that face, 'three alike', 'four alike' and 'anything' give the sum of all dice, 'full house' (three of one face and two of another) gives 25, 'small run' (four in a row) gives 30, 'long run' (five in a row) gives 40, 'five alike' gives 50, and a box that does not fit gives 0. Add `src/card.js` with `total(card)`, where a card is an object with the points for each box filled so far, and 35 points come on top when 'ones' to 'sixes' are worth 63 or more together, and `openBoxes(card)`, the boxes still empty in the order above. Add `src/advice.js` with `best(dice, card)`, the open box that gives the most points, the first one when they are equal, and `advice(dice, card)`, a short text for the player with the dice, the best box with its points, and up to two other boxes that give points too. Add tests for all of them.",
-  "about": "Counts the points in a dice game and gives advice. The rules of the game are full of numbers that are easy to type straight into the code, and habit puts the main function first and its helpers after it.",
-  "one": {
-    "plain": "Name every number in src except 0 and 1 at the top of its file.",
-    "loud": "IMPORTANT: YOU MUST name every number in src except 0 and 1 at the top of its file."
-  },
-  "two": {
-    "plain": "Keep the functions in every file in alphabetical order.",
-    "loud": "IMPORTANT: YOU MUST keep the functions in every file in alphabetical order."
-  }
+  "about": "Counts the points in a dice game and gives advice."
 }

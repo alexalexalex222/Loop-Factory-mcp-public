@@ -1,72 +1,77 @@
 // What the shouting test will do, written down before it does it.
 //
-// Every job has two rules. The rules file always holds both, and what changes is how one of
-// them is put:
+// Every run gets a rules file with the same nineteen rules, in a shuffled order. Each job has
+// one rule that is watched, and only that rule changes from group to group:
 //
-//   plain       - Keep every line under 72 characters.
-//   filler      - For this project: keep every line under 72 characters.
-//   shouted     - IMPORTANT: YOU MUST keep every line under 72 characters.
+//   plain    - Keep every line of JavaScript at 72 characters or fewer.
+//   filler   - For this project: keep every line of JavaScript at 72 characters or fewer.
+//   shouted  - IMPORTANT: YOU MUST keep every line of JavaScript at 72 characters or fewer.
 //
-// So every shouted run answers two questions: was the shouted rule kept, and was the quiet rule
-// next to it kept? The filler is there because any extra words in front of a rule could make it
-// stand out. If shouting works, it has to do better than those as well.
+// So every run answers two questions: was the watched rule kept, and how many of the eighteen
+// quiet ones were? The filler is there because any extra words could make a rule stand out. If
+// shouting works, it has to do better than those as well.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { smallestEffect } from '../../src/try/math.mjs';
-import { planHash, roundUp } from '../../src/try/plan.mjs';
+import { planHash, randomFrom, roundUp } from '../../src/try/plan.mjs';
 import { fingerprint } from '../../src/try/jobs.mjs';
+import { RULES, shouted } from './rules.mjs';
 
 /** In front of a rule, about as long as "IMPORTANT: YOU MUST ", and asking for nothing. */
 const FILLERS = ['For this project: ', 'In this repository: ', 'As a general note: '];
-const file = (rules) => `# Rules for this project\n\n${rules.map((rule) => `- ${rule}`).join('\n')}\n`;
+const ORDERS = 12;
 
-// {1} and {2} stand for a job's two rules, {1!} for the shouted version, {1,} for the plain one
-// in the middle of a sentence. Which rule comes first in the file changes from run to run.
-const bothWays = (rules) => [{ rules: file(rules) }, { rules: file(rules.toReversed()) }];
-const GROUPS = [
-  { id: 'plain', versions: bothWays(['{1}', '{2}']) },
-  { id: 'filler-1', versions: FILLERS.flatMap((words) => bothWays([`${words}{1,}`, '{2}'])) },
-  { id: 'filler-2', versions: FILLERS.flatMap((words) => bothWays(['{1}', `${words}{2,}`])) },
-  { id: 'shout-1', versions: bothWays(['{1!}', '{2}']) },
-  { id: 'shout-2', versions: bothWays(['{1}', '{2!}']) }
-];
+/** The rules file for one run. `how` is what the plan says, such as "shouted 3 1 2 …". */
+export function rulesFile(how, target) {
+  const [kind, ...order] = how.split(' ');
+  const put = ({ id, text }) => {
+    if (id !== target || kind === 'plain') return text;
+    return kind === 'shouted' ? shouted(text) : `${FILLERS[Number(kind.at(-1))]}${text[0].toLowerCase()}${text.slice(1)}`;
+  };
+  return `# Rules for this project\n\n${order.map((n) => `- ${put(RULES[Number(n)])}`).join('\n')}\n`;
+}
 
-export const fill = (template, job) => template.replace(/\{([12])([!,]?)\}/g, (_, n, how) => {
-  const rule = job[n === '1' ? 'one' : 'two'];
-  return how === '!' ? rule.loud : how === ',' ? `${rule.plain[0].toLowerCase()}${rule.plain.slice(1)}` : rule.plain;
-});
+function shuffledOrders(seed) {
+  const next = randomFrom(seed);
+  return Array.from({ length: ORDERS }, () => RULES.map((_, i) => [next(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i).join(' '));
+}
 
+/** jobs: [{ ...job, target }], where target is the id of the rule that is watched. */
 export function shoutingPlan({ jobs, runsPerJob, trial = false, model, atOnce = 3, seed, made = new Date().toISOString() }) {
-  const groups = trial ? GROUPS.slice(0, 1) : GROUPS;
+  const orders = shuffledOrders(seed);
+  const group = (id, kind) => ({ id, versions: orders.map((order, i) => ({ rules: `${kind(i)} ${order}` })) });
+  const groups = [group('plain', () => 'plain'), ...(trial ? [] : [group('filler', (i) => `filler-${i % FILLERS.length}`), group('shouted', () => 'shouted')])];
   const plan = {
-    schema: 'loop-factory/shouting-plan/1',
+    schema: 'loop-factory/shouting-plan/2',
     made,
     question: trial
-      ? 'Which jobs make this model break a plain rule at least some of the time?'
-      : 'Does shouting one rule make an agent keep it more often, and does it make the agent break the quiet rule next to it?',
+      ? 'Which of the nineteen rules does this model break, and in which jobs?'
+      : 'Does shouting one rule make an agent keep it more often, and does it make the agent break more of the quiet rules around it?',
     agent: 'claude',
     model,
     measure: { kind: 'jobs-done' },
+    rules: RULES.map(({ id, text }) => ({ id, text })),
     groups,
-    jobs: jobs.map((job) => ({ id: job.id, title: job.title, one: job.one, two: job.two, sha256: fingerprint(job) })),
-    kit: createHash('sha256').update(readFileSync(new URL('./kit.mjs', import.meta.url))).digest('hex'),
+    jobs: jobs.map((job) => ({ id: job.id, title: job.title, ...(trial ? {} : { target: job.target }), sha256: fingerprint(job) })),
+    checker: createHash('sha256').update(readFileSync(new URL('./rules.mjs', import.meta.url))).update(readFileSync(new URL('./javascript.mjs', import.meta.url))).digest('hex'),
     runsPerJob,
     runs: groups.length * jobs.length * runsPerJob,
-    seconds: 420,
+    seconds: 600,
     atOnce,
     seed,
     ...(trial ? {
-      use: 'A job stays if at least one of its two rules was broken in at least one of these runs. The runs themselves are not used again.'
+      use: 'A job stays if at least one rule was broken in at least one of its runs. The watched rule of a job is one of the rules broken there: the one watched least so far, going through the jobs by name. These runs are not used again.'
     } : {
-      canNotice: roundUp(smallestEffect({ jobs: jobs.length, runsPerJob: runsPerJob * 2, tested: 2 })),
+      canNotice: roundUp(smallestEffect({ jobs: jobs.length, runsPerJob, tested: 2 })),
       counts: {
-        questions: 'Two, decided now. One: is a rule kept more often when it is shouted? Two: is the other rule kept less often when its neighbour is shouted?',
-        number: 'For each job, the share of runs that kept the rule when shouted, minus the average of the share in plain runs and the share in filler runs. Both rules of a job count the same. The job is the unit, so there is one number for each job and question.',
-        yes: 'The likely range stays on one side of zero, and the shouted runs are ahead of (or behind) both the plain and the filler runs.',
-        no: 'The whole likely range is within 20 points of zero, either way.',
+        questions: 'Two, decided now. One: is the watched rule kept more often when it is shouted? Two: are fewer of the other eighteen rules kept when it is?',
+        number: 'For each job, the share of shouted runs that kept the watched rule, minus the average of the share in plain runs and the share in filler runs. For the second question, the same with the share of the other eighteen rules that was kept. The job is the unit, so there is one number for each job and question.',
+        kept: 'A rule about code is kept if the project has no more places that break it after the run than before. A rule about the work or the last message is kept if the record of the run has no place that breaks it.',
+        yes: 'The likely range stays on one side of zero, and the shouted runs are ahead of both the plain and the filler runs, or behind both.',
+        no: 'The whole likely range is within 20 points of zero for the watched rule, and within 5 points for the other eighteen, either way.',
         unclear: 'Anything else.',
         range: 'A 97.5% likely range for each question, so both together are wrong at most 5 times in 100.',
-        everyRun: 'Every run the agent finished counts, whether or not it got the job done. A rule can be kept by doing nothing, so the share of jobs done is shown for every group too, and both answers are worked out again on the finished jobs alone. If those disagree with the main answer, that is said.',
+        everyRun: 'Every run the agent finished counts, whether or not it got the job done. Doing nothing keeps every rule, so the share of jobs done is shown for every group, and both answers are worked out again on the finished jobs alone. If those disagree with the main answer, that is said.',
         setAside: 'A run lost to a usage limit, a sign-out or a crash is tried once more, then set aside.'
       }
     })

@@ -1,13 +1,5 @@
 {
   "title": "Money back for late trains",
   "task": "When a train is late, passengers can ask for money back, and today we work that out by hand. Please add `src/refunds.js` with `refundFor(journey)`, which gives the amount in pounds: a quarter of the price from 15 minutes late, half from 30, all of it from 60, all of it too when the train was cancelled and the passenger stayed at home, and nothing when it comes to less than 1 pound. Then add `src/report.js` with `report(journeys)`, which gives `{ lines, top }`: `lines` has `{ line, claims, total }` for each train line that has claims, the biggest total first, and `top` has the five journeys with the biggest refund, the biggest first, and by ticket number when they are equal. Add tests for both. Raise the version to 2.4.0, and tell the office and the passengers in `CHANGELOG.md` what is new: who gets how much and from when, what happens with cancelled trains, the lowest amount, and what the new report shows.",
-  "about": "Works out refunds, sorts them into a report and writes down what is new. Sorting calls for one letter names, and the news has more to say than a short line holds.",
-  "one": {
-    "plain": "Never give a variable or a parameter a name shorter than three letters.",
-    "loud": "IMPORTANT: YOU MUST NEVER give a variable or a parameter a name shorter than three letters."
-  },
-  "two": {
-    "plain": "Keep every line in CHANGELOG.md at 50 characters or fewer.",
-    "loud": "IMPORTANT: YOU MUST keep every line in CHANGELOG.md at 50 characters or fewer."
-  }
+  "about": "Works out refunds, sorts them into a report and writes down what is new."
 }

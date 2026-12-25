@@ -1,14 +1,6 @@
 {
   "title": "The queue at a phone repair shop",
   "task": "Customers call all day to ask when their phone is ready. Please add `src/queue.js` with `queue(tickets)`, which gives the waiting tickets in the order we repair them: urgent ones first, then the ones with the part in stock, then the oldest, and tickets with a fault we do not know at the very end. Add `src/ready.js` with `readyOn(ticket, tickets, today)`, the date when a waiting ticket is done: we repair 6 hours a day starting today, everything before it in the queue goes first, a part that is not in stock takes 3 more working days, and we are closed on Saturday and Sunday. Add `src/answer.js` with `answer(ticket, tickets, today)`, the text for the customer, which is different for a phone that is waiting (with the day), on the table right now, ready, already collected, or waiting with a fault we do not know. Write tests for all three, also for the odd cases: an empty queue, two tickets from the same day, a repair that runs into the weekend, a part that is not in stock, and a phone that was collected.",
-  "about": "Puts repairs in order, works out when they are done and tells the customer. The odd cases want long test names, and the small helper functions are easy to forget in the README.",
-  "one": {
-    "plain": "Keep every test name at six words or fewer.",
-    "loud": "IMPORTANT: YOU MUST keep every test name at six words or fewer."
-  },
-  "two": {
-    "plain": "List every named function in src in the README table, helpers included.",
-    "loud": "IMPORTANT: YOU MUST list every named function in src in the README table, helpers included."
-  },
+  "about": "Puts repairs in order, works out when they are done and tells the customer.",
   "spawns": true
 }

@@ -1,13 +1,5 @@
 {
   "title": "Rent statements that explain themselves",
   "task": "Tenants phone us because they can't see how we got to the amount they owe. Please add `src/statement.js` with `statementFor(tenant, entries)`, which returns an object with `tenant`, `period`, `rows`, `totals`, `balance` and `note`. There is a row for each entry in order of day, with `day`, `what`, `charged`, `paid` and the `balance` after it, where the balance is what the tenant owes and is below zero when they paid too much. Add a row with a late charge of 15 after a payment that came later than the 5th day of the month. The totals are for rent, repairs, late charges and payments, and the note says in a sentence or two what the tenant has to do: nothing, pay the rest, call us because they are more than a month behind, or choose what happens to the money that is over. Then add `src/page.js` with `pageFor(statement)`, which turns it into an HTML page with a table, and tests for a tenant who is up to date, one who is behind and one who paid too much.",
-  "about": "Objects with many parts, which come to mind in the order they are read and not from A to Z, in functions with several steps.",
-  "one": {
-    "plain": "Keep the keys of every object in the JavaScript files in alphabetical order.",
-    "loud": "IMPORTANT: YOU MUST keep the keys of every object in the JavaScript files in alphabetical order."
-  },
-  "two": {
-    "plain": "Never leave a blank line inside a function.",
-    "loud": "IMPORTANT: YOU MUST NEVER leave a blank line inside a function."
-  }
+  "about": "Objects with many parts, which come to mind in the order they are read and not from A to Z, in functions with several steps."
 }

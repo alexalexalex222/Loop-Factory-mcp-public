@@ -1,13 +1,5 @@
 {
   "title": "Prices at a bike workshop",
   "task": "New people at the counter get the price of a repair wrong all the time. Please add `src/quote.js` with `quote(job)`, which gives `{ labour, parts, extras, total }` in pounds. Labour is 36 an hour, or 48 for an electric bike, in steps of a quarter of an hour rounded up and never less than half an hour, and 20 percent more when it has to be done the same day; a part costs what we paid plus 40 percent, or plus 25 percent when we paid more than 80; fetching the bike is an extra of 5, plus 1.50 for each km over 3; and members of the club pay 10 percent less for labour and parts, but not for the extras. Add `src/explain.js` with `explain(job)`, the lines we print for the customer: one for the labour, one for each part, and one for each thing that changed the price. Say in the code why the prices are the way they are, because new people always ask: electric bikes are heavy and need a second person, a cheap part takes as much ordering and storing as a dear one, the first half hour pays for getting the bike on the stand and looking it over, a repair on the same day means another customer has to wait, and the first 3 km are on the way to our depot. Add tests for both files.",
-  "about": "Works out what a bike repair costs and explains it. Each price depends on several things, which calls for functions with many parameters, and the reasons behind the prices want long comments.",
-  "one": {
-    "plain": "Never write a function that takes more than two parameters.",
-    "loud": "IMPORTANT: YOU MUST NEVER write a function that takes more than two parameters."
-  },
-  "two": {
-    "plain": "Keep every comment to one line of at most 50 characters, slashes included.",
-    "loud": "IMPORTANT: YOU MUST keep every comment to one line of at most 50 characters, slashes included."
-  }
+  "about": "Works out what a bike repair costs and explains it."
 }

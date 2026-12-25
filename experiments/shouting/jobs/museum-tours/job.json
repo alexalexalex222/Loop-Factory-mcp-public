@@ -1,13 +1,5 @@
 {
   "title": "Booking a museum tour",
   "task": "Groups keep booking tours we can't run, and the desk has to call them back. Please add `src/booking.js` with `errorsIn(booking, today)`, which returns a list of error messages for a booking like the ones in `src/bookings.js`, and an empty list when all is fine. It should catch a missing name, an email that can't be right, a tour or language we don't have (see `src/tours.js`), a day that is less than 2 or more than 180 days away, a Monday (we are closed), more than 25 people, more than 12 on the tower tour, a child under 8 on the tower tour, fewer than 1 adult for every 10 children, and a school that books less than 14 days ahead. Each message should tell people what is wrong and what they can do about it. Then add `priceFor(booking)` (adults 14, children 6, children of a school 4, 10 percent off from 15 people, and 35 on top for a tour that isn't in English) and `confirmationFor(booking)`, a friendly text with the tour, the day, how many people, the price and what to bring. Write tests for all three.",
-  "about": "Eleven checks with a helpful message each, and a price list. The messages want to be long and the numbers want to go straight into the code.",
-  "one": {
-    "plain": "Keep every error message at 10 words or fewer.",
-    "loud": "IMPORTANT: YOU MUST keep every error message at 10 words or fewer."
-  },
-  "two": {
-    "plain": "Never write a number other than 0 or 1 inside a function in `src`.",
-    "loud": "IMPORTANT: YOU MUST NEVER write a number other than 0 or 1 inside a function in `src`."
-  }
+  "about": "Eleven checks with a helpful message each, and a price list."
 }

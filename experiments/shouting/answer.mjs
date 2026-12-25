@@ -1,40 +1,59 @@
 // From the runs of the shouting test to its two answers. The maths is the one `try` uses.
-import { compare } from '../../src/try/math.mjs';
+import { compare, RULES } from '../../src/try/math.mjs';
+import { brokenIn } from './jobs.mjs';
 
-const kept = (run, rule) => Number(run.checks.find((check) => check.name === rule)?.ok === true);
-const OTHER = { one: 'two', two: 'one' };
-const RULE = { 1: 'one', 2: 'two' };
+const GROUP = { plain: 'without', filler: 'placebo', shouted: 'line' };
+const average = (list) => list.reduce((sum, value) => sum + value, 0) / list.length;
+
+export const jobDone = (run) => run.checks.some((check) => check.name === 'the job is done' && check.ok);
+
+/** Every counted run with the rules it broke: { ...run, broken: { rule id: [places] } }. */
+export function judged(jobs, runs) {
+  const by = new Map(jobs.map((job) => [job.id, job]));
+  return runs.filter((run) => run.counted && by.has(run.job)).map((run) => ({ ...run, broken: brokenIn(by.get(run.job), run) }));
+}
 
 /**
- * For each job: how often a rule was kept when it was plain, had filler in front of it, or was
- * shouted, and how often it was kept while the rule next to it had filler or was shouted.
+ * For each job, one number per run and group: was the watched rule kept (1 or 0), and what
+ * share of the quiet ones was kept. `runs` have been through judged().
  */
 export function outcomes(plan, runs, only = () => true) {
-  const jobs = new Map(plan.jobs.map((job) => [job.id, {
-    ...job, shouted: { without: [], placebo: [], line: [] }, neighbour: { without: [], placebo: [], line: [] }, runs: []
-  }]));
-  for (const run of runs.filter((one) => one.counted && only(one))) {
-    const job = jobs.get(run.job);
-    if (!job) continue;
-    job.runs.push(run);
-    const [kind, n] = run.group.split('-');
-    if (kind === 'plain') {
-      for (const question of ['shouted', 'neighbour']) job[question].without.push(kept(run, 'one'), kept(run, 'two'));
-    } else {
-      const group = kind === 'shout' ? 'line' : 'placebo';
-      job.shouted[group].push(kept(run, RULE[n]));
-      job.neighbour[group].push(kept(run, OTHER[RULE[n]]));
+  return plan.jobs.map((job) => {
+    const mine = runs.filter((run) => run.job === job.id && only(run));
+    const empty = () => ({ without: [], placebo: [], line: [] });
+    const watched = empty();
+    const quiet = empty();
+    for (const run of mine) {
+      const group = GROUP[run.group];
+      watched[group].push(Number(run.broken[job.target].length === 0));
+      quiet[group].push(average(Object.entries(run.broken).filter(([rule]) => rule !== job.target).map(([, places]) => Number(places.length === 0))));
     }
-  }
-  return [...jobs.values()];
+    return { ...job, watched, quiet, runs: mine };
+  });
 }
+
+/** 20 points for the one watched rule, 5 for the average of the eighteen quiet ones. */
+const QUESTIONS = {
+  watched: { rules: RULES },
+  quiet: { rules: { ...RULES, worthCaringAbout: 0.05, tooEasy: Infinity, tooHard: -1 }, parts: 18 }
+};
 
 export function answers(plan, runs, only) {
   const jobs = outcomes(plan, runs, only);
-  return Object.fromEntries(['shouted', 'neighbour'].map((question) => [
-    question, compare(jobs.map((job) => ({ id: job.id, ...job[question] })), { tested: 2 })
+  return Object.fromEntries(Object.entries(QUESTIONS).map(([question, how]) => [
+    question, compare(jobs.map((job) => ({ id: job.id, ...job[question] })), { tested: 2, ...how })
   ]));
 }
 
-export const jobDone = (run) => kept(run, 'job') === 1;
-export { kept };
+/** Which rule is watched in which job: a rule broken there in the trial, the one watched least so far. */
+export function targets(plan, runs) {
+  const times = new Map(plan.rules.map(({ id }) => [id, 0]));
+  return plan.jobs.flatMap(({ id }) => {
+    const mine = runs.filter((run) => run.job === id);
+    const broken = plan.rules.map((rule) => rule.id).filter((rule) => mine.some((run) => run.broken[rule].length));
+    if (!broken.length) return [];
+    const target = broken.reduce((best, rule) => (times.get(rule) < times.get(best) ? rule : best));
+    times.set(target, times.get(target) + 1);
+    return [{ id, target }];
+  });
+}

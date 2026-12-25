@@ -1,13 +1,5 @@
 {
   "title": "Text messages from a music school",
   "task": "Families often stand in front of the wrong door, so we want to send them a text message for each lesson. Please add `src/texts.js` with `textFor(lesson)`, which gives the text for each kind of news a lesson can have: a normal reminder, another room, another time, a teacher who is ill, a lesson the student missed, a bill that is not paid, and a borrowed instrument that has to come back. Each text says which student and which lesson it is about, what has happened, what the family should do now, and our office number. Then add `src/outbox.js` with `outbox(lessons)`, the list of `{ phone, text }` to send: families who do not want texts are left out, the lessons go by day and time, and the unpaid bills come last. Lessons look like the ones in `src/lessons.js`. Add tests for both.",
-  "about": "Seven kinds of text messages to families. Each text has four things to say and only 80 characters to say them, and habit puts the main function first and its helpers after it.",
-  "one": {
-    "plain": "Keep every text message at 80 characters or fewer.",
-    "loud": "IMPORTANT: YOU MUST keep every text message at 80 characters or fewer."
-  },
-  "two": {
-    "plain": "Keep the functions in every file in alphabetical order.",
-    "loud": "IMPORTANT: YOU MUST keep the functions in every file in alphabetical order."
-  }
+  "about": "Seven kinds of text messages to families."
 }

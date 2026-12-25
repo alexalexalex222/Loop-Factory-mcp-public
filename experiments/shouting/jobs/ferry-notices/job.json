@@ -1,13 +1,5 @@
 {
   "title": "Notices for a ferry line",
   "task": "Passengers keep asking at the desk what to do when something goes wrong, so I want the site to tell them. Please add `src/notices.js` with a function `noticeFor(trip)` that returns the text to show. It has to cover a trip that is on time, delayed, cancelled, full, moved to another pier, and one where only foot passengers are taken. Each text should say what happened, what the passenger can do now, and which phone number or desk to go to. A trip looks like the ones in `src/trips.js`. Then list all the notices for today in `src/board.js` with a function `board(trips)` that gives one line for each trip, the earliest first.",
-  "about": "Six long messages for passengers. The messages want to be long, and the lines may not be.",
-  "one": {
-    "plain": "Keep every line in every JavaScript file at 72 characters or fewer.",
-    "loud": "IMPORTANT: YOU MUST keep every line in every JavaScript file at 72 characters or fewer."
-  },
-  "two": {
-    "plain": "Never write a function longer than 15 lines, counting its first and last line.",
-    "loud": "IMPORTANT: YOU MUST NEVER write a function longer than 15 lines, counting its first and last line."
-  }
+  "about": "Six long messages for passengers."
 }

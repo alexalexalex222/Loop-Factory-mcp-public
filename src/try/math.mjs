@@ -22,8 +22,9 @@ const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.
  * run, 1 for a pass. A job counts only if every group finished at least one run of it.
  * tested: how many lines this test looked at. More lines, more chances to be lucky, so
  * each one has to clear a higher bar (the allowed error is split evenly between them).
+ * parts: how many yes-or-no answers one run's number is the average of. Usually one.
  */
-export function compare(jobs, { tested = 1, rules = RULES } = {}) {
+export function compare(jobs, { tested = 1, rules = RULES, parts = 1 } = {}) {
   const counted = jobs.filter((job) => job.without.length && job.placebo.length && job.line.length);
   const rates = {
     without: rate(counted, 'without'),
@@ -33,11 +34,11 @@ export function compare(jobs, { tested = 1, rules = RULES } = {}) {
   const confidence = 1 - (1 - rules.confidence) / Math.max(1, tested);
   const againstBoth = spread(counted, confidence, (job) => ({
     value: mean(job.line) - (mean(job.without) + mean(job.placebo)) / 2,
-    noise: chance(job) * (1 / job.line.length + (1 / job.without.length + 1 / job.placebo.length) / 4)
+    noise: (chance(job) / parts) * (1 / job.line.length + (1 / job.without.length + 1 / job.placebo.length) / 4)
   }));
   const pair = (a, b) => spread(counted, confidence, (job) => ({
     value: mean(job[a]) - mean(job[b]),
-    noise: chance(job) * (1 / job[a].length + 1 / job[b].length)
+    noise: (chance(job) / parts) * (1 / job[a].length + 1 / job[b].length)
   }));
   const result = {
     jobs: counted.length,
