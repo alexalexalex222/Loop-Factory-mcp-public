@@ -12,7 +12,7 @@ const files = (folder) => filesIn(join(root, folder)).map((file) => join(folder,
 test('src/README.md names every file in src, and no other', () => {
   const text = readFileSync(join(root, 'src/README.md'), 'utf8');
   const named = new Set([...text.matchAll(/`([\w./-]+(?:\.mjs|\/))`/g)].map(([, name]) => name));
-  const real = files('src').map((file) => file.slice(4)).filter((file) => file !== 'README.md');
+  const real = files('src').map((file) => file.slice(4).replaceAll('\\', '/')).filter((file) => file !== 'README.md');
   assert.deepEqual(real.filter((file) => !named.has(file) && ![...named].some((name) => name.endsWith('/') && name !== 'try/' && file.startsWith(name))), []);
   assert.deepEqual([...named].filter((name) => !existsSync(join(root, 'src', name))), []);
 });

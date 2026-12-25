@@ -23,6 +23,7 @@ const CLI = fileURLToPath(new URL('../src/cli.mjs', import.meta.url));
 const SEVEN = loadJobs().slice(0, 7).map((job) => job.id).join(',');
 const LINE = 'Think step by step.';
 const posix = { skip: process.platform === 'win32' && 'uses links or a Unix shell' };
+const PROGRAM = process.platform === 'win32' ? '.cmd' : ''; // how a program's file name ends
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
@@ -40,7 +41,7 @@ function box(t, plan = { chance: 0.5 }) {
     for (const pipe of [child.stdout, child.stderr]) pipe.on('data', (part) => { text += part; });
     child.on('close', (code) => done({ code, text }));
   });
-  const once = (job, more = {}) => runOnce({ job, rules: null, agent: AGENTS.claude, path: join(bin, 'claude'), model: 'x', env, ...more });
+  const once = (job, more = {}) => runOnce({ job, rules: null, agent: AGENTS.claude, path: join(bin, `claude${PROGRAM}`), model: 'x', env, ...more });
   return { folder, env, run, once, agentRuns, out: join(folder, 'out') };
 }
 
@@ -175,7 +176,7 @@ test('the agent is kept away from the answers, and Codex reads long rules to the
 
 test('a run in which Codex found the answers is set aside', async (t) => {
   const { folder, env } = box(t, { chance: 1, peek: true });
-  const run = await runOnce({ job: loadJobs()[0], rules: null, agent: AGENTS.codex, path: join(folder, 'bin', 'codex'), model: 'x', env });
+  const run = await runOnce({ job: loadJobs()[0], rules: null, agent: AGENTS.codex, path: join(folder, 'bin', `codex${PROGRAM}`), model: 'x', env });
   assert.deepEqual([run.counted, run.problem], [false, 'peeked']);
 });
 
