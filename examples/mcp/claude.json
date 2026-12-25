@@ -1,10 +1,17 @@
 {
-  "_note": "Claude Code MCP config. Add this block to ~/.claude.json (merge into an existing mcpServers map). Replace /path/to with the absolute path to this package. Claude Code's continuous driver is /goal (progress-driven) — see https://code.claude.com/docs/en/goal.",
+  "_note": "Claude Code. Easier: claude mcp add loop-factory -- npx -y github:alexalexalex222/Loop-Factory-mcp-public mcp --factory. By hand, merge this into ~/.claude.json. Leave out --factory to get only the rule test.",
   "mcpServers": {
-    "super-loop": {
-      "command": "node",
-      "args": ["/path/to/super-loop-mcp/src/server.mjs"],
-      "env": { "SUPER_LOOP_HOST": "claude" }
+    "loop-factory": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:alexalexalex222/Loop-Factory-mcp-public",
+        "mcp",
+        "--factory"
+      ],
+      "env": {
+        "SUPER_LOOP_HOST": "claude"
+      }
     }
   }
 }

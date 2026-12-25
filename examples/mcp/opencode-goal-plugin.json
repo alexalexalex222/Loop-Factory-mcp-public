@@ -1,11 +1,18 @@
 {
-  "_note": "OpenCode (registry verified:false). Tier-1 continuous /goal REQUIRES an OpenCode goal plugin. Without the plugin, OpenCode is tier 2 — drive it with examples/rules/super-loop-continuation.md, or use the super-loop-run CLI. Confirm OpenCode's MCP config format/path in your build. Replace /path/to with the absolute path to this package.",
-  "_requires": "an OpenCode goal plugin (e.g. opencode-goal) for the /goal driver",
+  "_note": "OpenCode. Not tried by us, so check the format against its docs. It only keeps going by itself with a goal plugin. Without one, use examples/rules/super-loop-continuation.md or the campaign command. Leave out --factory to get only the rule test.",
   "mcp": {
-    "super-loop": {
+    "loop-factory": {
       "type": "local",
-      "command": ["node", "/path/to/super-loop-mcp/src/server.mjs"],
-      "environment": { "SUPER_LOOP_HOST": "opencode" },
+      "command": [
+        "npx",
+        "-y",
+        "github:alexalexalex222/Loop-Factory-mcp-public",
+        "mcp",
+        "--factory"
+      ],
+      "environment": {
+        "SUPER_LOOP_HOST": "opencode"
+      },
       "enabled": true
     }
   }
