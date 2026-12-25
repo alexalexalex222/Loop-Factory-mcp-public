@@ -2,8 +2,17 @@
 import { loadJobs, ownFolder } from './jobs.mjs';
 import { ink } from '../terminal.mjs';
 
+const HELP = `
+The jobs a rule is tested on.
+
+  loop-factory cases            list them all
+  loop-factory cases shipped    only the ones that came with Loop Factory
+  loop-factory cases mine       only yours, from loop-factory save-case
+`;
+
 export function listCases(argv, { out = process.stdout, env = process.env } = {}) {
   const say = (text = '') => out.write(`${text}\n`);
+  if (argv.includes('--help') || argv.includes('-h')) { say(HELP); return 0; }
   const which = argv.find((word) => !word.startsWith('-')) || 'all';
   const jobs = loadJobs(which, env);
   const show = (title, list) => {
