@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { AGENTS, installedAgents, whoPays } from './agents.mjs';
-import { answerFrom, rangeInWords } from './answer.mjs';
+import { answerFrom } from './answer.mjs';
 import { fingerprint, loadJobs, ownFolder } from './jobs.mjs';
 import { makePlan, planHash, roundUp } from './plan.mjs';
 import { runPlan, STOP_FILE } from './session.mjs';
@@ -338,7 +338,7 @@ export function report(say, { plan, runs, ended, folder, page }) {
       if (result.answers.length > 1) say(`  ${titled(answer.line)}`);
       say(`  ${ink.bold(answer.headline)}`);
       say(`  ${answer.because}`);
-      if (answer.why !== 'too-few') say(`  Likely range: ${rangeInWords(answer, answer.measured)} in every 100.`);
+      if (answer.likely) say(`  ${answer.likely}`);
       const share = (rate) => `${String(Math.round(rate * 100)).padStart(3)}%`;
       say(`  ${ink.dim(`without ${share(answer.rates.without)}   placebo ${share(answer.rates.placebo)}   with the line ${share(answer.rates.line)}`)}\n`);
     }

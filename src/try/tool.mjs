@@ -5,7 +5,7 @@ import { closeSync, existsSync, openSync, readFileSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { whoPays } from './agents.mjs';
-import { answerFrom, rangeInWords } from './answer.mjs';
+import { answerFrom } from './answer.mjs';
 import { describe, prepare, reopen, savePlan, sizeInWords } from './command.mjs';
 import { Oops } from './oops.mjs';
 import { readRuns, STOP_FILE } from './session.mjs';
@@ -127,7 +127,7 @@ function resultOf(folder, isRunning, env) {
     finished < plan.runs ? `Ended after ${progress}, so this is from the runs that finished.` : `Finished: ${progress}, ${plan.model}.`,
     ...answers.flatMap((one) => [
       '', ...(answers.length > 1 ? [`"${one.lineText.trim().slice(0, 200)}"`] : []),
-      one.headline, one.because, `Likely range: ${rangeInWords(one, one.measured)} in every 100.`
+      one.headline, one.because, ...(one.likely ? [one.likely] : [])
     ]),
     '', existsSync(page) ? `The page, with every job and the actual work side by side: ${resolve(page)}` : ''
   ].join('\n').trim();

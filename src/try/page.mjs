@@ -154,7 +154,7 @@ function tray({ plan, say, when }, answer) {
 }
 
 function ruler({ plan, say }, answer) {
-  if (answer.jobs < 2) return '';
+  if (!answer.likely) return ''; // too few jobs for a range
   const most = Math.min(1, Math.max(0.3, Math.ceil(Math.max(Math.abs(answer.low), Math.abs(answer.high)) * 10) / 10));
   return `<div class="ruler">
   <p class="ruler__say">${esc(answer.range)}${answer.verdict === 'unclear' && answer.kind === 'too-wide' ? ` Before it started, this test said the smallest change it could notice was ${plan.canNotice} in 100.` : ''}</p>

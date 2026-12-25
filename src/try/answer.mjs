@@ -147,7 +147,8 @@ function words({ plan, math, line, placebo }) {
   const twin = !trim && placebo.text.length <= 70 && Math.abs(math.againstPlacebo.difference) < 0.05
     ? `Filler such as “${placebo.text}” worked about as well. ` : '';
   const measured = obeying ? 'doing it' : 'done right';
-  const range = `On 100 jobs like these, expect ${rangeInWords(math, measured)} ${trim ? `with ${short} than without` : 'than without it'}.`;
+  const few = kind === 'too-few';
+  const range = few ? 'That is too few to give a range.' : `On 100 jobs like these, expect ${rangeInWords(math, measured)} ${trim ? `with ${short} than without` : 'than without it'}.`;
   const came = obeying ? 'did it' : 'came out right';
   const placeboWords = trim ? `with neutral words in ${many ? 'their' : 'its'} place` : 'with a placebo';
   const because = {
@@ -162,6 +163,7 @@ function words({ plan, math, line, placebo }) {
   }[kind];
   return {
     headline: headline || 'This test couldn’t tell.', because, range, measured, kind,
+    likely: few ? '' : `Likely range: ${rangeInWords(math, measured)} in every 100.`,
     placeboText: placebo.text, lineText: line.text, ...(trim ? { careful: carefulBefore(plan, kind) } : {})
   };
 }
