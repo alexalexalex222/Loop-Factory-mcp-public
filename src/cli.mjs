@@ -9,7 +9,9 @@ const HELP = `
 ${ink.bold('Loop Factory')}  Find out if a line in your agent's rules does anything.
 
   loop-factory try "Think step by step."    test a line, or a whole rules file
+  loop-factory trim CLAUDE.md               find out which of your rules could go
   loop-factory save-case "what you asked"   keep a job from your own project to test on
+                                            (--from-history makes them from old fixes)
   loop-factory cases                        list the test jobs
   loop-factory recheck FOLDER               check a finished test again, without a model
 
@@ -23,6 +25,7 @@ Add --help after any of them to read more.
 
 const COMMANDS = {
   try: async (argv) => (await import('./try/command.mjs')).tryCommand(argv),
+  trim: async (argv) => (await import('./try/trim.mjs')).trimCommand(argv),
   'save-case': async (argv) => (await import('./try/save-case.mjs')).saveCase(argv),
   cases: async (argv) => (await import('./try/cases.mjs')).listCases(argv),
   recheck: async (argv) => (await import('./try/recheck.mjs')).recheckCommand(argv),

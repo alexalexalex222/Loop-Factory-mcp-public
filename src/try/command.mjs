@@ -9,7 +9,8 @@ import { answerFrom, rangeInWords } from './answer.mjs';
 import { fingerprint, loadJobs, ownFolder } from './jobs.mjs';
 import { makePlan, planHash, roundUp } from './plan.mjs';
 import { runPlan, STOP_FILE } from './session.mjs';
-import { smallestEffect } from './math.mjs';
+import { chanceToRuleOut, smallestEffect } from './math.mjs';
+import { without } from './parts.mjs';
 import { pageFor } from './page.mjs';
 import { Oops } from './oops.mjs';
 import { ink } from '../terminal.mjs';
@@ -57,7 +58,11 @@ export async function tryCommand(argv, { out = process.stdout, input = process.s
   }
   const { values: want, positionals } = parsed;
   if (want.help || (!positionals.length && !want.plan && !want.resume)) { say(TRY_HELP); return 0; }
+  return startTest(want, positionals, { say, out, input, env });
+}
 
+/** Shows what it would do and what it costs, waits for the yes, and runs it. */
+export async function startTest(want, positionals, { say, out, input, env }) {
   const ready = await prepare(want, positionals, env);
   let { plan, folder } = ready;
   const { jobs, agent, path } = ready;
@@ -91,10 +96,10 @@ export async function prepare(want, positionals, env = process.env, keepIn = 'lo
       : 'This needs Claude Code or Codex, and neither was found on this computer.');
   }
   const jobs = pickJobs(want, env);
-  const asked = readQuestion(positionals, want.rules);
+  const asked = want.trim ? { trim: want.trim } : readQuestion(positionals, want.rules);
   const options = {
     ...asked, agent: found.agent, model: want.model || found.agent.model, jobs,
-    runsPerJob: wholeNumber(want.runs, '--runs', want.yes ? 2 : 1), lookFor: want['look-for'] || null,
+    runsPerJob: wholeNumber(want.runs, '--runs', want.yes ? sizesFor(asked.trim)[1] : sizesFor(asked.trim)[0]), lookFor: want['look-for'] || null,
     alsoReads: found.agent.alsoReads(env),
     atOnce: wholeNumber(want['at-once'], '--at-once', 4)
   };
@@ -125,6 +130,9 @@ export function reopen(want, env, { needAgent = true } = {}) {
   const folder = want.out ? resolve(want.out) : resolve(file, '..');
   return { plan, jobs, agent, path: found?.path, folder };
 }
+
+/** Seeing that something changed takes fewer runs than being fairly sure that nothing did. */
+const sizesFor = (trim) => (trim ? [3, 4, 5] : [1, 2, 3]);
 
 function pickJobs(want, env) {
   const all = loadJobs(want.cases, env);
@@ -173,8 +181,8 @@ function wholeNumber(value, name, otherwise) {
   return number;
 }
 
-function freeFolder({ lines, rewrite }, keepIn) {
-  const words = rewrite ? rewrite.names.join(' ') : lines.map((line) => line.from || line.text).join(' ');
+function freeFolder({ lines, rewrite, trim }, keepIn) {
+  const words = trim ? `trim ${trim.name.replace(/\.\w+$/, '')}` : rewrite ? rewrite.names.join(' ') : lines.map((line) => line.from || line.text).join(' ');
   const slug = words.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48).replace(/-+$/, '') || 'test';
   let name = slug;
   for (let i = 2; existsSync(join(keepIn, name)); i += 1) name = `${slug}-${i}`;
@@ -203,9 +211,15 @@ export function describe(say, { plan, agent, payer }) {
   const tests = plan.groups.filter((group) => group.kind === 'line');
   const placebos = plan.groups.filter((group) => group.kind === 'placebo');
   say();
-  if (plan.question === 'rewrite') say(`  ${ink.bold(plan.names.join('  to  '))}`);
-  else for (const test of tests) say(`  ${ink.bold(`“${clip(test.from ? `${test.from}: ${test.text}` : test.text, 90)}”`)}`);
-  say(`  ${ink.dim(`against nothing, and against a placebo of the same length: “${clip(placebos[0].text, 70)}”`)}`);
+  if (plan.question === 'trim') {
+    say(`  ${ink.bold(`Does ${plan.name} need ${plan.cut.length === 1 ? 'this' : `these ${plan.cut.length}`}?`)}`);
+    for (const part of plan.cut) say(`  ${String(part.n).padStart(3)}  ${clip(part.text, 90)}`);
+    say(`  ${ink.dim('The same jobs with the file as it is, without them, and with neutral words in their place.')}`);
+  } else {
+    if (plan.question === 'rewrite') say(`  ${ink.bold(plan.names.join('  to  '))}`);
+    else for (const test of tests) say(`  ${ink.bold(`“${clip(test.from ? `${test.from}: ${test.text}` : test.text, 90)}”`)}`);
+    say(`  ${ink.dim(`against nothing, and against a placebo of the same length: “${clip(placebos[0].text, 70)}”`)}`);
+  }
   say();
   say(`  Agent    ${agent.name}, ${plan.model}`);
   say(`  Paid by  ${payer.words}`);
@@ -221,8 +235,10 @@ const minutes = (runs, atOnce) => Math.max(1, Math.round((runs * 35) / atOnce / 
 export function sizeInWords(plan, times) {
   const runs = plan.groups.length * plan.jobs.length * times;
   const tested = plan.groups.filter((group) => group.kind === 'line').length;
-  const least = roundUp(smallestEffect({ jobs: plan.jobs.length, runsPerJob: times, tested }));
-  return `${runs} runs, about ${minutes(runs, plan.atOnce)} minutes. Notices a change of about ${least} jobs in 100 or more.`;
+  const size = { jobs: plan.jobs.length, runsPerJob: times, tested };
+  const start = `${runs} runs, about ${minutes(runs, plan.atOnce)} minutes.`;
+  if (plan.question === 'trim') return `${start} If they do nothing, it can say so about ${Math.floor(chanceToRuleOut(size) * 10)} times in 10.`;
+  return `${start} Notices a change of about ${roundUp(smallestEffect(size))} jobs in 100 or more.`;
 }
 
 async function askSize({ plan, fixed, input, out }) {
@@ -233,8 +249,8 @@ async function askSize({ plan, fixed, input, out }) {
   if (fixed) {
     out.write(`  ${sizeInWords(plan, plan.runsPerJob)}\n\n  Start? [y/N] `);
   } else {
-    for (const times of [1, 2, 3]) out.write(`  ${ink.bold(times)}  ${sizeInWords(plan, times)}\n`);
-    out.write(`\n  Anything smaller than that, and it will tell you it couldn't tell.\n  Type 1, 2 or 3 to start. Anything else stops here: `);
+    for (const times of sizesFor(plan.cut)) out.write(`  ${ink.bold(times)}  ${sizeInWords(plan, times)}\n`);
+    out.write(`\n  ${plan.cut ? 'The other times' : 'Anything smaller than that, and'} it will tell you it couldn't tell.\n  Type ${sizesFor(plan.cut).join(', ').replace(/, (\d)$/, ' or $1')} to start. Anything else stops here: `);
   }
   const asker = createInterface({ input, output: out });
   try {
@@ -323,7 +339,20 @@ export function report(say, { plan, runs, ended, folder, page }) {
       const share = (rate) => `${String(Math.round(rate * 100)).padStart(3)}%`;
       say(`  ${ink.dim(`without ${share(answer.rates.without)}   placebo ${share(answer.rates.placebo)}   with the line ${share(answer.rates.line)}`)}\n`);
     }
+    if (plan.question === 'trim') sayTrim(say, { plan, folder, answer: result.answers[0] });
     say(`  The page: ${pathToFileURL(resolve(page)).href}`);
   }
   if (!['finished', 'too-easy'].includes(ended)) say(`  To carry on later: loop-factory try --resume ${nice(folder)}`);
+}
+
+/** The shorter file is written next to the result. The person's own file is theirs to change. */
+function sayTrim(say, { plan, folder, answer }) {
+  for (const line of answer.careful) say(`  ${line}`);
+  if (['same', 'hurt'].includes(answer.verdict)) {
+    const shorter = join(folder, plan.name.replace(/(\.\w+)?$/, '.shorter$1'));
+    const whole = plan.groups.find((group) => group.kind === 'line').rules;
+    writeFileSync(shorter, without(whole, plan.cut));
+    say(`\n  Your file was not touched. A copy without ${plan.cut.length === 1 ? 'it' : 'them'} is in ${nice(shorter)}`);
+  }
+  say();
 }

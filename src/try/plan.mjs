@@ -4,25 +4,31 @@ import { RULES, smallestEffect } from './math.mjs';
 import { placeboFor } from './placebo.mjs';
 import { fingerprint } from './jobs.mjs';
 import { lineDiff } from './changes.mjs';
+import { without } from './parts.mjs';
 
 export const PLAN = 'loop-factory/try-plan/1';
+
+/** Every placebo is written this many ways, so no result hangs on one odd sentence. */
+const WORDINGS = 3;
 
 /**
  * lines: [{ text, from? }]            one or more lines to add
  * rewrite: { old, new, names }        or a whole rules file, before and after
+ * trim: { text, cut, name }           or a rules file and the parts of it that may not be needed
  * rules: the rules file the lines are added to, or null for none
  */
 export function makePlan({
-  lines = [], rewrite = null, rules = null, agent, model, jobs, runsPerJob = 1,
+  lines = [], rewrite = null, trim = null, rules = null, agent, model, jobs, runsPerJob = 1,
   lookFor = null, alsoReads = null, seconds = 300, atOnce = 4, seed = randomInt(1, 2 ** 31), made = new Date().toISOString()
 }) {
-  const groups = rewrite ? rewriteGroups(rewrite) : lineGroups(lines, rules);
+  const groups = trim ? trimGroups(trim) : rewrite ? rewriteGroups(rewrite) : lineGroups(lines, rules);
   const tested = groups.filter((group) => group.kind === 'line').length;
   const plan = {
     schema: PLAN,
     made,
-    question: rewrite ? 'rewrite' : 'line',
+    question: trim ? 'trim' : rewrite ? 'rewrite' : 'line',
     ...(rewrite ? { names: rewrite.names } : {}),
+    ...(trim ? { name: trim.name, cut: trim.cut } : {}),
     agent: agent.id,
     model,
     ...(alsoReads ? { alsoReads } : {}),
@@ -46,6 +52,10 @@ export function planHash({ sha256, ...plan }) {
 
 /** A share of 1 as a whole number of 100, rounded up to the next five. */
 export const roundUp = (share) => Math.min(100, Math.ceil(Math.round(share * 1000) / 50) * 5);
+const wordings = (write) => {
+  const versions = Array.from({ length: WORDINGS }, (_, version) => write(version));
+  return { ...versions[0], versions };
+};
 const joined = (rules, text) => (rules?.trim() ? `${rules.trimEnd()}\n\n${text.trim()}\n` : `${text.trim()}\n`);
 
 function lineGroups(lines, rules) {
@@ -63,11 +73,13 @@ function lineGroups(lines, rules) {
   });
   placebos.forEach((placebo, i) => {
     placebo.id = placebos.length > 1 ? `placebo-${i + 1}` : 'placebo';
-    placebo.text = placeboFor(Math.round(placebo.lengths.reduce((a, b) => a + b, 0) / placebo.lengths.length));
+    placebo.size = Math.round(placebo.lengths.reduce((a, b) => a + b, 0) / placebo.lengths.length);
   });
   return [
     { id: 'without', kind: 'without', rules: rules?.trim() ? rules : null },
-    ...placebos.map(({ id, text }) => ({ id, kind: 'placebo', text, rules: joined(rules, text) })),
+    ...placebos.map(({ id, size }) => ({
+      id, kind: 'placebo', ...wordings((version) => ({ text: placeboFor(size, version), rules: joined(rules, placeboFor(size, version)) }))
+    })),
     ...tests.map((test) => ({ ...test, placebo: test.placebo.id, rules: joined(rules, test.text) }))
   ];
 }
@@ -75,11 +87,30 @@ function lineGroups(lines, rules) {
 /** The placebo for a rewrite is the old file plus as much neutral text as the rewrite touched. */
 function rewriteGroups({ old, new: next }) {
   const touched = lineDiff(old, next).filter(([kind]) => kind !== 'same').reduce((sum, [, line]) => sum + line.length + 1, 0);
-  const text = placeboFor(Math.max(20, touched));
+  const size = Math.max(20, touched);
   return [
     { id: 'without', kind: 'without', rules: old },
-    { id: 'placebo', kind: 'placebo', text, rules: joined(old, text) },
+    { id: 'placebo', kind: 'placebo', ...wordings((version) => ({ text: placeboFor(size, version), rules: joined(old, placeboFor(size, version)) })) },
     { id: 'line', kind: 'line', text: next, placebo: 'placebo', rules: next }
+  ];
+}
+
+/**
+ * The opposite question, with the same three groups: the file without the chosen parts, the file
+ * with neutral words in their place, and the file as it is.
+ */
+function trimGroups({ text, cut }) {
+  return [
+    { id: 'without', kind: 'without', rules: without(text, cut) },
+    {
+      id: 'placebo',
+      kind: 'placebo',
+      ...wordings((version) => {
+        const filler = cut.map((part, i) => placeboFor(part.text.length, (version + i) % (WORDINGS + 2)));
+        return { text: filler.join('\n'), rules: without(text, cut, filler) };
+      })
+    },
+    { id: 'line', kind: 'line', text: cut.map((part) => part.text).join('\n'), placebo: 'placebo', rules: text }
   ];
 }
 
@@ -107,8 +138,9 @@ export function schedule(plan) {
   const order = [];
   for (let round = 1; round <= plan.runsPerJob; round += 1) {
     for (const job of shuffle(plan.jobs, next)) {
+      const wording = (plan.jobs.indexOf(job) + round - 1) % WORDINGS;
       for (const group of shuffle(plan.groups, next)) {
-        order.push({ key: `${job.id}/${group.id}/${round}`, job: job.id, group: group.id, round });
+        order.push({ key: `${job.id}/${group.id}/${round}`, job: job.id, group: group.id, round, ...(group.versions ? { wording } : {}) });
       }
     }
   }

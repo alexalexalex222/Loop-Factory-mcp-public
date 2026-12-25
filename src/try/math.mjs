@@ -109,6 +109,14 @@ export function smallestEffect({ jobs, runsPerJob, tested = 1, wobble = 0.18, ru
   return Math.min(1, (bar + tQuantile(0.8, jobs - 1)) * error);
 }
 
+/** If the line really does nothing, how often a test of this size would be able to say so. */
+export function chanceToRuleOut({ jobs, runsPerJob, tested = 1, wobble = 0.18, rules = RULES }) {
+  if (jobs < rules.fewestJobs) return 0;
+  const error = Math.sqrt((wobble * 1.5) / runsPerJob / jobs);
+  const reach = tQuantile(1 - (1 - rules.confidence) / Math.max(1, tested) / 2, jobs - 1) * error;
+  return reach >= rules.worthCaringAbout ? 0 : 2 * tBelow((rules.worthCaringAbout - reach) / error, jobs - 1) - 1;
+}
+
 // ---- Student's t, from the incomplete beta function (Numerical Recipes, 6.4) ----
 
 export function tQuantile(p, df) {

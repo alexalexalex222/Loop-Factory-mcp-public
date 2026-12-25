@@ -46,7 +46,7 @@ export async function runPlan({ plan, jobs, agent, path, folder, signal, onProgr
       const next = queue.shift();
       const group = groups.get(next.group);
       const result = await once({
-        job: byId.get(next.job), rules: group.rules, agent, path, model: plan.model,
+        job: byId.get(next.job), rules: (group.versions?.[next.wording] || group).rules, agent, path, model: plan.model,
         lookFor: plan.measure.kind === 'look-for' ? plan.measure.text : null,
         seconds: plan.seconds, signal: stop.signal, env
       });

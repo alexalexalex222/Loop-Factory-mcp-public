@@ -2,7 +2,7 @@
 // The numbers and the words of the answer come from answer.mjs. This file only lays them out.
 import { readFileSync } from 'node:fs';
 import { AGENTS } from './agents.mjs';
-import { answerFrom, rangeInWords } from './answer.mjs';
+import { answerFrom, named, rangeInWords } from './answer.mjs';
 import { lineDiff } from './changes.mjs';
 import { RULES } from './math.mjs';
 
@@ -69,17 +69,21 @@ ${settleData(context, first, many)}
 function speaker(plan) {
   const obeying = plan.measure.kind === 'look-for';
   const rewrite = plan.question === 'rewrite';
+  const trim = plan.question === 'trim';
   const lines = plan.groups.filter((group) => group.kind === 'line');
   const only = lines[0];
+  const { it, short } = named(plan);
+  const place = `with neutral words in ${short === 'them' ? 'their' : 'its'} place`;
   return {
     obeying,
     rewrite,
-    tested: rewrite ? `${plan.names[0]} against ${plan.names[1]}` : only.from || only.text.trim(),
-    it: rewrite ? 'the new file' : 'the line',
+    trim,
+    tested: rewrite ? `${plan.names[0]} against ${plan.names[1]}` : trim ? `Could ${plan.name} do without ${it}?` : only.from || only.text.trim(),
+    it,
     right: obeying ? 'did it' : 'right',
     yes: obeying ? 'Did it' : 'Came out right',
     no: obeying ? 'Did not do it' : 'Came out wrong',
-    group: {
+    group: trim ? { without: `The file without ${short}`, placebo: `The file ${place}`, line: 'The file as it is' } : {
       without: rewrite ? 'With the old file' : plan.groups[0].rules ? 'With your other rules only' : 'With no rules at all',
       placebo: rewrite ? 'With the old file and a placebo' : 'With a placebo',
       line: rewrite ? 'With the new file' : 'With the line'
@@ -105,14 +109,14 @@ const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric',
 
 function answerBlock(context, answer, level = 1) {
   const { say } = context;
-  const long = answer.lineText.trim().length > 150 || say.rewrite;
-  const tested = say.rewrite
-    ? esc(say.tested)
+  const long = answer.lineText.trim().length > 150 || say.rewrite || say.trim;
+  const tested = say.rewrite || say.trim
+    ? `${esc(say.tested)}${say.trim ? context.plan.cut.map((part) => `<span class="tested__part">${esc(clip(part.text, 200))}</span>`).join('') : ''}`
     : answer.line.from ? `${esc(answer.line.from)}: ${quote(clip(answer.lineText, 260))}` : quote(clip(answer.lineText, 420));
   return `<div class="answer">
   <p class="tested${long ? ' tested--long' : ''}">${tested}</p>
   <h${level} class="headline">${esc(answer.headline)}</h${level}>
-  <p class="because">${esc(answer.because)}</p>
+  <p class="because">${esc(answer.because)}</p>${answer.careful?.length ? `\n  <p class="because">${esc(answer.careful.join(' '))}</p>` : ''}
 </div>
 ${tray(context, answer)}
 ${ruler(context, answer)}`;
@@ -138,7 +142,7 @@ function tray({ plan, say, when }, answer) {
     <div class="marks${plan.runsPerJob > 3 ? ' marks--many' : ''}" aria-hidden="true">${marks}</div>
   </div>`;
   };
-  const placebo = answer.placeboText.length > 90 ? `${say.group.placebo}, ${words(answer.placeboText)} neutral words` : `${say.group.placebo}: <q>${esc(answer.placeboText)}</q>`;
+  const placebo = say.trim ? say.group.placebo : answer.placeboText.length > 90 ? `${say.group.placebo}, ${words(answer.placeboText)} neutral words` : `${say.group.placebo}, such as <q>${esc(answer.placeboText)}</q>`;
   const nudges = jobs.map((job) => `<span>${job.moved > 0 ? '<i class="up"></i>' : job.moved < 0 ? '<i class="down"></i>' : ''}</span>`).join('');
   return `<div class="tray" style="--jobs:${jobs.length}">
   ${row('without', say.group.without)}
@@ -402,6 +406,7 @@ function limitSection({ plan, result, say }, ended) {
     `Whether ${say.it} matters on your own work. ${tuned ? `These were ${tuned === plan.jobs.length ? '' : 'mostly '}small jobs of ten minutes or less, written for this test.` : 'These were jobs you saved, so this is as close as it gets, but it is still only these.'} Save jobs from your own project with <code>save-case</code> and run it again on those.`,
     `What a different model would do. This was ${esc(result.model)} in ${esc(agent)}, on ${day(plan.made)}.`,
     `Anything smaller than about ${plan.canNotice} jobs in 100. A test this size was never going to see it.`,
+    ...(say.trim ? [`Whether ${say.it} ${plan.cut.length > 1 ? 'guard' : 'guards'} against something rare. Nothing rare happens in ${plan.jobs.length} small jobs.`] : []),
     `Whether the code is nice to read, or how ${say.it} behaves in a long talk with you. A program checked ${say.obeying ? `for the text “${esc(plan.measure.text)}”` : 'whether the work does what was asked'} and nothing else.`,
     ...(plan.alsoReads ? [`${esc(agent)} always reads your own ${esc(plan.alsoReads.file)} as well (${plan.alsoReads.words} words). It was there in every group, so the comparison is fair, but someone without that file could see something else.`] : []),
     ...(result.setAside.length ? [`${count(result.setAside.length, 'run')} never finished because of the agent or the plan, not ${say.it}. ${result.setAside.length === 1 ? 'It is' : 'They are'} left out.`] : []),
@@ -416,10 +421,11 @@ function limitSection({ plan, result, say }, ended) {
 function decidedSection({ plan, say }) {
   const placebos = plan.groups.filter((group) => group.kind === 'placebo');
   const lines = plan.groups.filter((group) => group.kind === 'line');
-  const command = say.rewrite ? `npx github:alexalexalex222/Loop-Factory-mcp-public try ${plan.names.map(shell).join(' ')}`
+  const wordings = (group) => (group.versions || [group]).map(({ text }) => esc(clip(text, words(text) > 60 ? 160 : 400))).join(' <b>or</b> ');
+  const command = say.trim ? `npx github:alexalexalex222/Loop-Factory-mcp-public trim ${shell(plan.name)} --cut ${plan.cut.map((part) => part.n).join(',')}` : say.rewrite ? `npx github:alexalexalex222/Loop-Factory-mcp-public try ${plan.names.map(shell).join(' ')}`
     : `npx github:alexalexalex222/Loop-Factory-mcp-public try ${lines.map((line) => shell(line.from || line.text)).join(' ')}${say.obeying ? ` --look-for ${shell(plan.measure.text)}` : ''}`;
   const facts = [
-    ...placebos.map((placebo) => [placebos.length > 1 ? `Placebo of ${words(placebo.text)} words` : 'The placebo', words(placebo.text) > 60 ? `${esc(clip(placebo.text, 360))} (${words(placebo.text)} words)` : esc(placebo.text)]),
+    ...placebos.map((placebo) => [placebos.length > 1 ? `Placebo of ${words(placebo.text)} words` : 'The placebo', `${wordings(placebo)}${words(placebo.text) > 60 ? ` (${words(placebo.text)} words each)` : ''}. The jobs take turns with these, so no result hangs on one odd sentence.`]),
     ['Counts as helped', esc(plan.counts.helped)],
     ['Counts as hurt', esc(plan.counts.hurt)],
     ['Counts as no difference', esc(plan.counts.same)],

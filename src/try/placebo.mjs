@@ -37,6 +37,9 @@ const SENTENCES = [
   'The meeting room on that floor is named after a tree.',
   'The coffee machine is on the left as you come in.',
   'The chairs are grey.',
+  'There is a lift.',
+  'Lunch is at noon.',
+  'The desk is wide.',
   'The lift is slower than the stairs.',
   'The street outside is quiet in the morning.',
   'It rained on the day the folder was made.',
@@ -50,21 +53,24 @@ const SENTENCES = [
 ];
 
 /**
- * Neutral text as close as possible to the given length, always the same for the same
- * length. Text long enough to be a whole document is broken into paragraphs like one.
+ * Neutral text as close as possible to the given length. The same length and version always
+ * give the same words, and another version gives other words of about the same length.
  */
-export function placeboFor(length) {
+export function placeboFor(length, version = 0) {
+  const shift = (version * 13) % SENTENCES.length;
+  const sentences = [...SENTENCES.slice(shift), ...SENTENCES.slice(0, shift)];
   const picked = [];
   let left = Math.max(12, length);
   let round = 0;
   while (left > 0) {
-    const pool = SENTENCES.map((sentence) => again(sentence, round)).filter((s) => !picked.includes(s));
+    const pool = sentences.map((sentence) => again(sentence, round)).filter((s) => !picked.includes(s));
     if (!pool.length) { round += 1; continue; }
     const longest = Math.max(...pool.map((s) => s.length));
-    // Far from the end, take them in order. Near it, take whatever lands closest.
+    // Far from the end, take them in order. Near it, take whatever lands closest, except that
+    // another version of a short text starts with the next closest.
     const next = left > longest * 2
       ? pool[0]
-      : pool.reduce((best, s) => (Math.abs(left - s.length) < Math.abs(left - best.length) ? s : best));
+      : closest(picked.length ? pool : pool.toSorted((a, b) => (a < b ? -1 : 1)), left)[picked.length ? 0 : version];
     if (picked.length && Math.abs(left - next.length - 1) > left) break;
     picked.push(next);
     left -= next.length + 1;
@@ -73,6 +79,8 @@ export function placeboFor(length) {
   for (let i = 0; i < picked.length; i += 5) lines.push(picked.slice(i, i + 5).join(' '));
   return lines.join('\n\n');
 }
+
+const closest = (pool, length) => pool.toSorted((a, b) => Math.abs(length - a.length) - Math.abs(length - b.length));
 
 function again(sentence, round) {
   if (!round) return sentence;

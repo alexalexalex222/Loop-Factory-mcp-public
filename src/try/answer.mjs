@@ -114,41 +114,65 @@ export function rangeInWords({ low, high }, what = 'done right') {
   return `somewhere between ${points(near)} and ${points(far)} ${far > 0 ? 'more' : 'fewer'} ${what}`;
 }
 
+const plural = (plan) => (plan.cut?.length || 0) > 1;
+
+/** What each kind of question calls the thing being tested. */
+export function named(plan) {
+  if (plan.question === 'rewrite') return { it: 'the new file', short: 'it', nothing: 'with the old one' };
+  if (plan.question === 'trim') return plural(plan) ? { it: 'these rules', short: 'them', nothing: 'without them' } : { it: 'this rule', short: 'it', nothing: 'without it' };
+  return { it: 'the line', short: 'it', nothing: 'without it' };
+}
+
+const HEADLINES = {
+  line: { helped: 'It helped.', hurt: 'It hurt.', same: 'No difference we could see.' },
+  rewrite: { helped: 'The new file helped.', hurt: 'The new file hurt.', same: 'No difference we could see.' },
+  obeying: {
+    helped: 'It does what the line says.', hurt: 'The line made it do this less.', same: 'The line changed nothing we could see.',
+    'too-easy': 'It already did this without being told.', 'too-hard': 'It ignored the line.'
+  },
+  all: { 'too-easy': 'These jobs are too easy for this model.', 'too-hard': 'These jobs are too hard for this model.' }
+};
+
 function words({ plan, math, line, placebo }) {
   const obeying = plan.measure.kind === 'look-for';
-  const rewrite = plan.question === 'rewrite';
-  const it = rewrite ? 'the new file' : 'the line';
-  const nothing = rewrite ? 'with the old one' : 'without it';
+  const trim = plan.question === 'trim';
+  const { it, short, nothing } = named(plan);
+  const many = trim && plural(plan);
   const cap = (text) => text[0].toUpperCase() + text.slice(1);
   const kind = math.verdict === 'unclear' ? math.why : math.verdict;
-  const headline = obeying ? {
-    helped: 'It does what the line says.',
-    hurt: 'The line made it do this less.',
-    same: 'The line changed nothing we could see.',
-    'too-easy': 'It already did this without being told.',
-    'too-hard': 'It ignored the line.'
-  }[kind] : {
-    helped: rewrite ? 'The new file helped.' : 'It helped.',
-    hurt: rewrite ? 'The new file hurt.' : 'It hurt.',
-    same: 'No difference we could see.',
-    'too-easy': 'These jobs are too easy for this model.',
-    'too-hard': 'These jobs are too hard for this model.'
-  }[kind];
+  const headline = trim && ['helped', 'hurt', 'same'].includes(kind)
+    ? { helped: `Keep ${short}.`, hurt: `The jobs went better without ${short}.`, same: `Nothing got worse without ${short} that we could see.` }[kind]
+    : HEADLINES[obeying ? 'obeying' : plan.question][kind] || HEADLINES.all[kind];
   // Worth saying by name when the placebo did as well and is short enough to quote.
-  const twin = placebo.text.length <= 70 && Math.abs(math.againstPlacebo.difference) < 0.05
-    ? `Telling it “${placebo.text}” worked about as well. ` : '';
+  const twin = !trim && placebo.text.length <= 70 && Math.abs(math.againstPlacebo.difference) < 0.05
+    ? `Filler such as “${placebo.text}” worked about as well. ` : '';
   const measured = obeying ? 'doing it' : 'done right';
-  const range = `On 100 jobs like these, expect ${rangeInWords(math, measured)} than without it.`;
+  const range = `On 100 jobs like these, expect ${rangeInWords(math, measured)} ${trim ? `with ${short} than without` : 'than without it'}.`;
   const came = obeying ? 'did it' : 'came out right';
+  const placeboWords = trim ? `with neutral words in ${many ? 'their' : 'its'} place` : 'with a placebo';
   const because = {
-    helped: `Runs with ${it} ${came} more often than runs ${nothing}, and more often than with a placebo, by more than luck explains.`,
-    hurt: `Runs with ${it} ${came} less often than runs ${nothing}, and less often than with a placebo, by more than luck explains.`,
-    same: `${twin}If ${it} does anything on jobs like these, it is less than 20 in 100 either way.`,
-    'too-easy': obeying ? 'Nearly every run did it in the groups that never saw the line.' : 'Nearly every run came out right with or without the line, so there was no room to improve.',
+    helped: `Runs with ${it} ${came} more often than runs ${nothing}, and more often than ${placeboWords}, by more than luck explains.`,
+    hurt: `Runs with ${it} ${came} less often than runs ${nothing}, and less often than ${placeboWords}, by more than luck explains.`,
+    same: `${twin}If ${it} ${many ? 'do' : 'does'} anything on jobs like these, it is less than 20 in 100 either way.`,
+    'too-easy': obeying ? 'Nearly every run did it in the groups that never saw the line.' : `Nearly every run came out right with or without ${it}, so there was no room to ${trim ? 'see what cutting does' : 'improve'}.`,
     'too-hard': obeying ? 'Almost no run did it, with the line or without.' : 'Almost no run came out right in any group, so there was nothing to compare.',
     'too-few': 'Fewer than six jobs were finished by every group. That is too few to say anything.',
     'one-control-only': `${cap(it)} beat one control but not the other, so we can’t say the words did it.`,
-    'too-wide': `This test was too small. ${cap(it)} could be helping, hurting or doing nothing.`
+    'too-wide': `This test was too small. ${cap(it)} could be helping, hurting or doing nothing.${trim ? ` That is not a yes to cutting ${short}.` : ''}`
   }[kind];
-  return { headline: headline || 'This test couldn’t tell.', because, range, measured, kind, placeboText: placebo.text, lineText: line.text };
+  return {
+    headline: headline || 'This test couldn’t tell.', because, range, measured, kind,
+    placeboText: placebo.text, lineText: line.text, ...(trim ? { careful: carefulBefore(plan, kind) } : {})
+  };
+}
+
+/** What a person has to know before they cut anything. */
+function carefulBefore(plan, kind) {
+  if (kind === 'helped') return [];
+  const guards = plan.cut.filter((part) => part.guard).map((part) => part.n);
+  return [
+    `The jobs only show if work comes out right. A rule about how work should look, or one that is there for a rare bad day, seems useless here even while it does its job.`,
+    ...(guards.length ? [`Rule ${guards.join(' and rule ')} ${guards.length > 1 ? 'read' : 'reads'} like one of those. This test can’t tell you it is safe to cut.`] : []),
+    'Cut a rule only if you know why somebody wrote it.'
+  ];
 }
