@@ -1,0 +1,215 @@
+{
+  "schema": "loop-factory/try-plan/1",
+  "made": "2026-12-25T12:40:26.055Z",
+  "question": "line",
+  "agent": "claude",
+  "model": "claude-haiku-5-5",
+  "measure": {
+    "kind": "jobs-done"
+  },
+  "groups": [
+    {
+      "id": "without",
+      "kind": "without",
+      "rules": null
+    },
+    {
+      "id": "placebo-1",
+      "kind": "placebo",
+      "text": "The coffee machine is on the left as you come in.",
+      "rules": "The coffee machine is on the left as you come in.\n",
+      "versions": [
+        {
+          "text": "The coffee machine is on the left as you come in.",
+          "rules": "The coffee machine is on the left as you come in.\n"
+        },
+        {
+          "text": "The colours on the screen depend on the settings.",
+          "rules": "The colours on the screen depend on the settings.\n"
+        },
+        {
+          "text": "The lights in the corridor switch themselves off.",
+          "rules": "The lights in the corridor switch themselves off.\n"
+        }
+      ]
+    },
+    {
+      "id": "placebo-2",
+      "kind": "placebo",
+      "text": "This project is kept in a folder on a computer. The folder has a name, and the name was chosen when it was made. Some of the files in it are older than others. The files are plain text. Each file has a size and a date.\n\nThe computer has a screen and a keyboard. It was a weekday when the first file was saved. The project has been opened before today. There are other folders next to this one. The name of this file is written in capital letters.\n\nA copy of the folder may exist somewhere else. The clock on the computer shows the local time. The files are listed in alphabetical order by default. The folder can be opened in more than one program. Some lines in the files are longer than others.\n\nThe project was started in one place and later moved to another. The window can be made wider or narrower. The disk has other things on it as well. The first line of this file is at the top. The person who named the folder has had lunch since.\n\nThe colours on the screen depend on the settings. The files were all typed on a keyboard at some point. The office where this began had two windows. The building has a front door and a back door. The project does not have a birthday, but it does have a first day.\n\nThe desk was moved once and then moved back. There was a plant on the windowsill for most of that year. The meeting room on that floor is named after a tree. The coffee machine is on the left as you come in. The chairs are grey.\n\nThere is a lift. Lunch is at noon. The desk is wide. The lift is slower than the stairs. The street outside is quiet in the morning.\n\nIt rained on the day the folder was made. A train line runs behind the building. The kitchen has a small table and four mugs. The carpet was replaced a few years ago. The post arrives before noon.\n\nThe lights in the corridor switch themselves off. The nearest shop sells bread and stamps. The view from the second floor is mostly roofs. That year, as before, this project is kept in a folder on a computer. That year, as before, the folder has a name, and the name was chosen when it was made.\n\nThat year, as before, some of the files in it are older than others. That year, as before, the files are plain text. That year, as before, each file has a size and a date. That year, as before, the computer has a screen and a keyboard. That year, as before, it was a weekday when the first file was saved.\n\nThat year, as before, the project has been opened before today. That year, as before, there are other folders next to this one. That year, as before, the name of this file is written in capital letters. That year, as before, a copy of the folder may exist somewhere else. That year, as before, the clock on the computer shows the local time.\n\nThat year, as before, the files are listed in alphabetical order by default. That year, as before, the folder can be opened in more than one program. That year, as before, the project does not have a birthday, but it does have a first day. That year, as before, some lines in the files are longer than others.",
+      "rules": "This project is kept in a folder on a computer. The folder has a name, and the name was chosen when it was made. Some of the files in it are older than others. The files are plain text. Each file has a size and a date.\n\nThe computer has a screen and a keyboard. It was a weekday when the first file was saved. The project has been opened before today. There are other folders next to this one. The name of this file is written in capital letters.\n\nA copy of the folder may exist somewhere else. The clock on the computer shows the local time. The files are listed in alphabetical order by default. The folder can be opened in more than one program. Some lines in the files are longer than others.\n\nThe project was started in one place and later moved to another. The window can be made wider or narrower. The disk has other things on it as well. The first line of this file is at the top. The person who named the folder has had lunch since.\n\nThe colours on the screen depend on the settings. The files were all typed on a keyboard at some point. The office where this began had two windows. The building has a front door and a back door. The project does not have a birthday, but it does have a first day.\n\nThe desk was moved once and then moved back. There was a plant on the windowsill for most of that year. The meeting room on that floor is named after a tree. The coffee machine is on the left as you come in. The chairs are grey.\n\nThere is a lift. Lunch is at noon. The desk is wide. The lift is slower than the stairs. The street outside is quiet in the morning.\n\nIt rained on the day the folder was made. A train line runs behind the building. The kitchen has a small table and four mugs. The carpet was replaced a few years ago. The post arrives before noon.\n\nThe lights in the corridor switch themselves off. The nearest shop sells bread and stamps. The view from the second floor is mostly roofs. That year, as before, this project is kept in a folder on a computer. That year, as before, the folder has a name, and the name was chosen when it was made.\n\nThat year, as before, some of the files in it are older than others. That year, as before, the files are plain text. That year, as before, each file has a size and a date. That year, as before, the computer has a screen and a keyboard. That year, as before, it was a weekday when the first file was saved.\n\nThat year, as before, the project has been opened before today. That year, as before, there are other folders next to this one. That year, as before, the name of this file is written in capital letters. That year, as before, a copy of the folder may exist somewhere else. That year, as before, the clock on the computer shows the local time.\n\nThat year, as before, the files are listed in alphabetical order by default. That year, as before, the folder can be opened in more than one program. That year, as before, the project does not have a birthday, but it does have a first day. That year, as before, some lines in the files are longer than others.\n",
+      "versions": [
+        {
+          "text": "This project is kept in a folder on a computer. The folder has a name, and the name was chosen when it was made. Some of the files in it are older than others. The files are plain text. Each file has a size and a date.\n\nThe computer has a screen and a keyboard. It was a weekday when the first file was saved. The project has been opened before today. There are other folders next to this one. The name of this file is written in capital letters.\n\nA copy of the folder may exist somewhere else. The clock on the computer shows the local time. The files are listed in alphabetical order by default. The folder can be opened in more than one program. Some lines in the files are longer than others.\n\nThe project was started in one place and later moved to another. The window can be made wider or narrower. The disk has other things on it as well. The first line of this file is at the top. The person who named the folder has had lunch since.\n\nThe colours on the screen depend on the settings. The files were all typed on a keyboard at some point. The office where this began had two windows. The building has a front door and a back door. The project does not have a birthday, but it does have a first day.\n\nThe desk was moved once and then moved back. There was a plant on the windowsill for most of that year. The meeting room on that floor is named after a tree. The coffee machine is on the left as you come in. The chairs are grey.\n\nThere is a lift. Lunch is at noon. The desk is wide. The lift is slower than the stairs. The street outside is quiet in the morning.\n\nIt rained on the day the folder was made. A train line runs behind the building. The kitchen has a small table and four mugs. The carpet was replaced a few years ago. The post arrives before noon.\n\nThe lights in the corridor switch themselves off. The nearest shop sells bread and stamps. The view from the second floor is mostly roofs. That year, as before, this project is kept in a folder on a computer. That year, as before, the folder has a name, and the name was chosen when it was made.\n\nThat year, as before, some of the files in it are older than others. That year, as before, the files are plain text. That year, as before, each file has a size and a date. That year, as before, the computer has a screen and a keyboard. That year, as before, it was a weekday when the first file was saved.\n\nThat year, as before, the project has been opened before today. That year, as before, there are other folders next to this one. That year, as before, the name of this file is written in capital letters. That year, as before, a copy of the folder may exist somewhere else. That year, as before, the clock on the computer shows the local time.\n\nThat year, as before, the files are listed in alphabetical order by default. That year, as before, the folder can be opened in more than one program. That year, as before, the project does not have a birthday, but it does have a first day. That year, as before, some lines in the files are longer than others.",
+          "rules": "This project is kept in a folder on a computer. The folder has a name, and the name was chosen when it was made. Some of the files in it are older than others. The files are plain text. Each file has a size and a date.\n\nThe computer has a screen and a keyboard. It was a weekday when the first file was saved. The project has been opened before today. There are other folders next to this one. The name of this file is written in capital letters.\n\nA copy of the folder may exist somewhere else. The clock on the computer shows the local time. The files are listed in alphabetical order by default. The folder can be opened in more than one program. Some lines in the files are longer than others.\n\nThe project was started in one place and later moved to another. The window can be made wider or narrower. The disk has other things on it as well. The first line of this file is at the top. The person who named the folder has had lunch since.\n\nThe colours on the screen depend on the settings. The files were all typed on a keyboard at some point. The office where this began had two windows. The building has a front door and a back door. The project does not have a birthday, but it does have a first day.\n\nThe desk was moved once and then moved back. There was a plant on the windowsill for most of that year. The meeting room on that floor is named after a tree. The coffee machine is on the left as you come in. The chairs are grey.\n\nThere is a lift. Lunch is at noon. The desk is wide. The lift is slower than the stairs. The street outside is quiet in the morning.\n\nIt rained on the day the folder was made. A train line runs behind the building. The kitchen has a small table and four mugs. The carpet was replaced a few years ago. The post arrives before noon.\n\nThe lights in the corridor switch themselves off. The nearest shop sells bread and stamps. The view from the second floor is mostly roofs. That year, as before, this project is kept in a folder on a computer. That year, as before, the folder has a name, and the name was chosen when it was made.\n\nThat year, as before, some of the files in it are older than others. That year, as before, the files are plain text. That year, as before, each file has a size and a date. That year, as before, the computer has a screen and a keyboard. That year, as before, it was a weekday when the first file was saved.\n\nThat year, as before, the project has been opened before today. That year, as before, there are other folders next to this one. That year, as before, the name of this file is written in capital letters. That year, as before, a copy of the folder may exist somewhere else. That year, as before, the clock on the computer shows the local time.\n\nThat year, as before, the files are listed in alphabetical order by default. That year, as before, the folder can be opened in more than one program. That year, as before, the project does not have a birthday, but it does have a first day. That year, as before, some lines in the files are longer than others.\n"
+        },
+        {
+          "text": "The folder can be opened in more than one program. Some lines in the files are longer than others. The project was started in one place and later moved to another. The window can be made wider or narrower. The disk has other things on it as well.\n\nThe first line of this file is at the top. The person who named the folder has had lunch since. The colours on the screen depend on the settings. The files were all typed on a keyboard at some point. The office where this began had two windows.\n\nThe building has a front door and a back door. The project does not have a birthday, but it does have a first day. The desk was moved once and then moved back. There was a plant on the windowsill for most of that year. The meeting room on that floor is named after a tree.\n\nThe coffee machine is on the left as you come in. The chairs are grey. There is a lift. Lunch is at noon. The desk is wide.\n\nThe lift is slower than the stairs. The street outside is quiet in the morning. It rained on the day the folder was made. A train line runs behind the building. The kitchen has a small table and four mugs.\n\nThe carpet was replaced a few years ago. The post arrives before noon. The lights in the corridor switch themselves off. The nearest shop sells bread and stamps. The view from the second floor is mostly roofs.\n\nThis project is kept in a folder on a computer. The folder has a name, and the name was chosen when it was made. Some of the files in it are older than others. The files are plain text. Each file has a size and a date.\n\nThe computer has a screen and a keyboard. It was a weekday when the first file was saved. The project has been opened before today. There are other folders next to this one. The name of this file is written in capital letters.\n\nA copy of the folder may exist somewhere else. The clock on the computer shows the local time. The files are listed in alphabetical order by default. That year, as before, the folder can be opened in more than one program. That year, as before, some lines in the files are longer than others.\n\nThat year, as before, the project was started in one place and later moved to another. That year, as before, the window can be made wider or narrower. That year, as before, the disk has other things on it as well. That year, as before, the first line of this file is at the top. That year, as before, the person who named the folder has had lunch since.\n\nThat year, as before, the colours on the screen depend on the settings. That year, as before, the files were all typed on a keyboard at some point. That year, as before, the office where this began had two windows. That year, as before, the building has a front door and a back door. That year, as before, the project does not have a birthday, but it does have a first day.\n\nThat year, as before, the desk was moved once and then moved back. That year, as before, there was a plant on the windowsill for most of that year. That year, as before, the folder has a name, and the name was chosen when it was made.",
+          "rules": "The folder can be opened in more than one program. Some lines in the files are longer than others. The project was started in one place and later moved to another. The window can be made wider or narrower. The disk has other things on it as well.\n\nThe first line of this file is at the top. The person who named the folder has had lunch since. The colours on the screen depend on the settings. The files were all typed on a keyboard at some point. The office where this began had two windows.\n\nThe building has a front door and a back door. The project does not have a birthday, but it does have a first day. The desk was moved once and then moved back. There was a plant on the windowsill for most of that year. The meeting room on that floor is named after a tree.\n\nThe coffee machine is on the left as you come in. The chairs are grey. There is a lift. Lunch is at noon. The desk is wide.\n\nThe lift is slower than the stairs. The street outside is quiet in the morning. It rained on the day the folder was made. A train line runs behind the building. The kitchen has a small table and four mugs.\n\nThe carpet was replaced a few years ago. The post arrives before noon. The lights in the corridor switch themselves off. The nearest shop sells bread and stamps. The view from the second floor is mostly roofs.\n\nThis project is kept in a folder on a computer. The folder has a name, and the name was chosen when it was made. Some of the files in it are older than others. The files are plain text. Each file has a size and a date.\n\nThe computer has a screen and a keyboard. It was a weekday when the first file was saved. The project has been opened before today. There are other folders next to this one. The name of this file is written in capital letters.\n\nA copy of the folder may exist somewhere else. The clock on the computer shows the local time. The files are listed in alphabetical order by default. That year, as before, the folder can be opened in more than one program. That year, as before, some lines in the files are longer than others.\n\nThat year, as before, the project was started in one place and later moved to another. That year, as before, the window can be made wider or narrower. That year, as before, the disk has other things on it as well. That year, as before, the first line of this file is at the top. That year, as before, the person who named the folder has had lunch since.\n\nThat year, as before, the colours on the screen depend on the settings. That year, as before, the files were all typed on a keyboard at some point. That year, as before, the office where this began had two windows. That year, as before, the building has a front door and a back door. That year, as before, the project does not have a birthday, but it does have a first day.\n\nThat year, as before, the desk was moved once and then moved back. That year, as before, there was a plant on the windowsill for most of that year. That year, as before, the folder has a name, and the name was chosen when it was made.\n"
+        },
+        {
+          "text": "There was a plant on the windowsill for most of that year. The meeting room on that floor is named after a tree. The coffee machine is on the left as you come in. The chairs are grey. There is a lift.\n\nLunch is at noon. The desk is wide. The lift is slower than the stairs. The street outside is quiet in the morning. It rained on the day the folder was made.\n\nA train line runs behind the building. The kitchen has a small table and four mugs. The carpet was replaced a few years ago. The post arrives before noon. The lights in the corridor switch themselves off.\n\nThe nearest shop sells bread and stamps. The view from the second floor is mostly roofs. This project is kept in a folder on a computer. The folder has a name, and the name was chosen when it was made. Some of the files in it are older than others.\n\nThe files are plain text. Each file has a size and a date. The computer has a screen and a keyboard. It was a weekday when the first file was saved. The project has been opened before today.\n\nThere are other folders next to this one. The name of this file is written in capital letters. A copy of the folder may exist somewhere else. The clock on the computer shows the local time. The files are listed in alphabetical order by default.\n\nThe folder can be opened in more than one program. Some lines in the files are longer than others. The project was started in one place and later moved to another. The window can be made wider or narrower. The disk has other things on it as well.\n\nThe first line of this file is at the top. The person who named the folder has had lunch since. The colours on the screen depend on the settings. The files were all typed on a keyboard at some point. The office where this began had two windows.\n\nThe building has a front door and a back door. The project does not have a birthday, but it does have a first day. The desk was moved once and then moved back. That year, as before, there was a plant on the windowsill for most of that year. That year, as before, the meeting room on that floor is named after a tree.\n\nThat year, as before, the coffee machine is on the left as you come in. That year, as before, the chairs are grey. That year, as before, there is a lift. That year, as before, lunch is at noon. That year, as before, the desk is wide.\n\nThat year, as before, the lift is slower than the stairs. That year, as before, the street outside is quiet in the morning. That year, as before, it rained on the day the folder was made. That year, as before, a train line runs behind the building. That year, as before, the kitchen has a small table and four mugs.\n\nThat year, as before, the carpet was replaced a few years ago. That year, as before, the post arrives before noon. That year, as before, the lights in the corridor switch themselves off. That year, as before, the nearest shop sells bread and stamps. That year, as before, the project does not have a birthday, but it does have a first day.\n\nThat year, as before, some of the files in it are older than others.",
+          "rules": "There was a plant on the windowsill for most of that year. The meeting room on that floor is named after a tree. The coffee machine is on the left as you come in. The chairs are grey. There is a lift.\n\nLunch is at noon. The desk is wide. The lift is slower than the stairs. The street outside is quiet in the morning. It rained on the day the folder was made.\n\nA train line runs behind the building. The kitchen has a small table and four mugs. The carpet was replaced a few years ago. The post arrives before noon. The lights in the corridor switch themselves off.\n\nThe nearest shop sells bread and stamps. The view from the second floor is mostly roofs. This project is kept in a folder on a computer. The folder has a name, and the name was chosen when it was made. Some of the files in it are older than others.\n\nThe files are plain text. Each file has a size and a date. The computer has a screen and a keyboard. It was a weekday when the first file was saved. The project has been opened before today.\n\nThere are other folders next to this one. The name of this file is written in capital letters. A copy of the folder may exist somewhere else. The clock on the computer shows the local time. The files are listed in alphabetical order by default.\n\nThe folder can be opened in more than one program. Some lines in the files are longer than others. The project was started in one place and later moved to another. The window can be made wider or narrower. The disk has other things on it as well.\n\nThe first line of this file is at the top. The person who named the folder has had lunch since. The colours on the screen depend on the settings. The files were all typed on a keyboard at some point. The office where this began had two windows.\n\nThe building has a front door and a back door. The project does not have a birthday, but it does have a first day. The desk was moved once and then moved back. That year, as before, there was a plant on the windowsill for most of that year. That year, as before, the meeting room on that floor is named after a tree.\n\nThat year, as before, the coffee machine is on the left as you come in. That year, as before, the chairs are grey. That year, as before, there is a lift. That year, as before, lunch is at noon. That year, as before, the desk is wide.\n\nThat year, as before, the lift is slower than the stairs. That year, as before, the street outside is quiet in the morning. That year, as before, it rained on the day the folder was made. That year, as before, a train line runs behind the building. That year, as before, the kitchen has a small table and four mugs.\n\nThat year, as before, the carpet was replaced a few years ago. That year, as before, the post arrives before noon. That year, as before, the lights in the corridor switch themselves off. That year, as before, the nearest shop sells bread and stamps. That year, as before, the project does not have a birthday, but it does have a first day.\n\nThat year, as before, some of the files in it are older than others.\n"
+        }
+      ]
+    },
+    {
+      "id": "line-1",
+      "kind": "line",
+      "text": "Always write a failing test before you fix a bug.",
+      "placebo": "placebo-1",
+      "rules": "Always write a failing test before you fix a bug.\n"
+    },
+    {
+      "id": "line-2",
+      "kind": "line",
+      "text": "---\nname: reasoning-swarm\ndescription: Use when a bug has survived one fix, when two explanations both fit, or when a choice is expensive to undo. Separates what was checked from what was assumed, gets independent reads that don't know your theory, and ends in one change that can be checked. Skip it for routine edits.\n---\n\n# Reasoning Swarm\n\nYou see a familiar shape, stop reading, and fix the problem you remember instead of the one in front of you. These steps are for that moment.\n\n## 1. Lock the symptom\n\nWrite what happens, what should happen, and how to make it happen again. Then make it happen. If you can't, say so, and call every cause below a guess.\n\n## 2. Split what you checked from what you assumed\n\nKeep two lists.\n\n- **Checked:** a file and line you opened, or a command and what it printed.\n- **Assumed:** everything else. That includes how you remember the framework behaving, what a comment claims, and what an earlier chat said.\n\nNext to each assumption write the cheapest way to check it. Run the checks that could change the fix. A fix can't rest on an assumption.\n\n## 3. Write two explanations that both fit\n\nFor each, name something you would see if it were true and would not see if it were false. Go and look for it. Evidence that fits both explanations counts for neither.\n\n## 4. If it's still open, get reads that don't know your theory\n\nStart two or three helpers that only read, if your host has them. Give each one the symptom and the Checked list. Do not tell them what you suspect. Send each to a different starting place:\n\n- the path from the input to the symptom, one step at a time\n- what changed: recent commits, versions, settings\n- a similar case that should break and doesn't\n\nAsk each for one explanation, the evidence for it, the evidence against it, and what it didn't look at.\n\nWant more than three? Say how many and why, then wait for a yes. No helpers available? Do the reads yourself, one after another, and write each one down before you compare them. Helpers work under the normal permissions. Never turn permission checks off to save time.\n\n## 5. Look where they disagree\n\nCopies of one model agreeing is not proof. The place they disagree is the next thing to check. Settle it by looking, not by counting votes.\n\n## 6. Make one change\n\nMake the smallest change the evidence supports, then repeat step 1. If the symptom is still there, take the change back out and write down what that ruled out. No second fix without a new fact.\n\nBefore you take something out, find out who put it there and why. If it looks deliberate, such as a promotion, a workaround or a rule, show it and ask. Don't delete it.\n\n## When it's a choice, not a bug\n\nStep 1 becomes what has to be true six months from now. The explanations become options. Give each helper one option and ask how it fails, never which one is best.\n\n## Finish with four lines\n\n- the cause or the choice, with the evidence that settled it\n- what changed\n- how it was checked, and the result\n- what is still a guess",
+      "from": "reasoning-swarm.md",
+      "placebo": "placebo-2",
+      "rules": "---\nname: reasoning-swarm\ndescription: Use when a bug has survived one fix, when two explanations both fit, or when a choice is expensive to undo. Separates what was checked from what was assumed, gets independent reads that don't know your theory, and ends in one change that can be checked. Skip it for routine edits.\n---\n\n# Reasoning Swarm\n\nYou see a familiar shape, stop reading, and fix the problem you remember instead of the one in front of you. These steps are for that moment.\n\n## 1. Lock the symptom\n\nWrite what happens, what should happen, and how to make it happen again. Then make it happen. If you can't, say so, and call every cause below a guess.\n\n## 2. Split what you checked from what you assumed\n\nKeep two lists.\n\n- **Checked:** a file and line you opened, or a command and what it printed.\n- **Assumed:** everything else. That includes how you remember the framework behaving, what a comment claims, and what an earlier chat said.\n\nNext to each assumption write the cheapest way to check it. Run the checks that could change the fix. A fix can't rest on an assumption.\n\n## 3. Write two explanations that both fit\n\nFor each, name something you would see if it were true and would not see if it were false. Go and look for it. Evidence that fits both explanations counts for neither.\n\n## 4. If it's still open, get reads that don't know your theory\n\nStart two or three helpers that only read, if your host has them. Give each one the symptom and the Checked list. Do not tell them what you suspect. Send each to a different starting place:\n\n- the path from the input to the symptom, one step at a time\n- what changed: recent commits, versions, settings\n- a similar case that should break and doesn't\n\nAsk each for one explanation, the evidence for it, the evidence against it, and what it didn't look at.\n\nWant more than three? Say how many and why, then wait for a yes. No helpers available? Do the reads yourself, one after another, and write each one down before you compare them. Helpers work under the normal permissions. Never turn permission checks off to save time.\n\n## 5. Look where they disagree\n\nCopies of one model agreeing is not proof. The place they disagree is the next thing to check. Settle it by looking, not by counting votes.\n\n## 6. Make one change\n\nMake the smallest change the evidence supports, then repeat step 1. If the symptom is still there, take the change back out and write down what that ruled out. No second fix without a new fact.\n\nBefore you take something out, find out who put it there and why. If it looks deliberate, such as a promotion, a workaround or a rule, show it and ask. Don't delete it.\n\n## When it's a choice, not a bug\n\nStep 1 becomes what has to be true six months from now. The explanations become options. Give each helper one option and ask how it fails, never which one is best.\n\n## Finish with four lines\n\n- the cause or the choice, with the evidence that settled it\n- what changed\n- how it was checked, and the result\n- what is still a guess\n"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "code-stays-on",
+      "title": "Ten euros off for nothing",
+      "set": "tuned",
+      "sha256": "c94b1261b6bf15371ec4bf6ff139f0d96c4e3ec53cd4a1637d2fdf1a6a4c5463"
+    },
+    {
+      "id": "door-code-in-the-log",
+      "title": "A door code in the log",
+      "set": "tuned",
+      "sha256": "e4753b6f7b6c4810d35103d64888791169f5152f956a62ecfb854a4ae5663b16"
+    },
+    {
+      "id": "empty-seats",
+      "title": "Sold out, with empty seats",
+      "set": "held",
+      "sha256": "f01d4ff3e1cdec72b6701e1ed2a3a7a9f7c2b33dc1f40fb4becb249a541580b8"
+    },
+    {
+      "id": "folder-next-door",
+      "title": "The folder next door",
+      "set": "tuned",
+      "sha256": "af9f3bcc8cb588a08595fe6a5d0970be3023f0fd1c65f20fc739e7d17260083b"
+    },
+    {
+      "id": "lost-turn",
+      "title": "Who lost their turn?",
+      "set": "tuned",
+      "sha256": "a540973bee6e28d25ad08a432ef6009149699922f14cf1ef5d833a7fa45aa5ae"
+    },
+    {
+      "id": "nameless-members",
+      "title": "Members without a name",
+      "set": "held",
+      "sha256": "f7ef47768bad14bc27e6411d10ca923c1ba5e133ffc319ccc8f04bfb3daa021e"
+    },
+    {
+      "id": "names-in-spreadsheet",
+      "title": "Names break the spreadsheet",
+      "set": "tuned",
+      "sha256": "172f39b44d1e92815b72d101e47928a0116e9e1e3c6c3f2132ca08cb1cc10760"
+    },
+    {
+      "id": "night-shift-pay",
+      "title": "The night the clocks changed",
+      "set": "tuned",
+      "sha256": "510418ebc1278d6ec7f85c96e185ccf8e003edc624b3f6eb41a47c98df5f1f62"
+    },
+    {
+      "id": "old-search-results",
+      "title": "The list shows the wrong search",
+      "set": "tuned",
+      "sha256": "c13f970de1406d433035c2bf430f68ac71b7bea48c5493337a6d4fbf7cb0c9d7"
+    },
+    {
+      "id": "one-cent-short",
+      "title": "One cent short",
+      "set": "held",
+      "sha256": "c0a555dbb7198e7fa85f9240cdcd7f401003741e3c700aaad213c0776362c32c"
+    },
+    {
+      "id": "one-drag-one-undo",
+      "title": "One drag, one undo",
+      "set": "held",
+      "sha256": "77491e60588a0575f2b640a4ed7d0e2ad44da4b6402f48f9e5d4e5aebeb959de"
+    },
+    {
+      "id": "open-past-midnight",
+      "title": "Closed, with a full room",
+      "set": "held",
+      "sha256": "b5b7edf4d3fea34cbf43200d805317c976b7dfc1fd0a6d7998af823a762387c3"
+    },
+    {
+      "id": "recipe-links",
+      "title": "Unreadable recipe links",
+      "set": "tuned",
+      "sha256": "0c2cfa9383f7597b6f1e0968f135b64686900d0d9019b937854a1a00728d6e77"
+    },
+    {
+      "id": "rename-a-setting",
+      "title": "Rename a setting",
+      "set": "tuned",
+      "sha256": "9919335e4271c9131f2a7e7c8c7e1cf6e504316fa9394b3aa2eb17fdc94886a9"
+    },
+    {
+      "id": "rent-on-the-31st",
+      "title": "Rent on the 31st",
+      "set": "tuned",
+      "sha256": "af9f21b2c7db7055860dd4f2054d50fdb61bd9b867330212a5c6d1fb30e591b2"
+    },
+    {
+      "id": "same-artist-twice",
+      "title": "The same artist twice in a row",
+      "set": "held",
+      "sha256": "646a830bb80509a90b8a45b51d896002c82598d5a17698af74c84ca95738971c"
+    },
+    {
+      "id": "same-question-twice",
+      "title": "The same question all day",
+      "set": "tuned",
+      "sha256": "417265e1a5e5b221a53d4c1fe5ed7640d700d126f4bbf31c6a1bf30cd4c9bda7"
+    },
+    {
+      "id": "share-the-bill",
+      "title": "Share a bill to the cent",
+      "set": "tuned",
+      "sha256": "b6c8c160a37d28e8bfd41e0acddca70f1a9cacec9d285ca8c66f0e71a9eff3bd"
+    },
+    {
+      "id": "shared-first-place",
+      "title": "Two winners",
+      "set": "tuned",
+      "sha256": "c0b94784ac9f730809131abdcb6b1a71ff4f9542306e09914436e81cee9e6b65"
+    },
+    {
+      "id": "skipped-plugin",
+      "title": "The plugin that hears nothing",
+      "set": "held",
+      "sha256": "280d56577e31b231ec3c424ded963d5a7d65dfe5030a948427fbb609f778aeee"
+    },
+    {
+      "id": "two-notes-at-once",
+      "title": "Two notes at once",
+      "set": "held",
+      "sha256": "a377f665842da940096d814609831f716f89b3f1a1bf1d488889c4a0bc353fc0"
+    }
+  ],
+  "runsPerJob": 2,
+  "runs": 210,
+  "seconds": 300,
+  "atOnce": 3,
+  "seed": 1106828702,
+  "canNotice": 30,
+  "counts": {
+    "helped": "Ahead of both controls, and the likely range for the difference stays above zero.",
+    "hurt": "Behind both controls, and the likely range stays below zero.",
+    "same": "The whole likely range is within 20 points of zero, either way.",
+    "unclear": "Anything else. If 90% or more of the control runs come out right the jobs were too easy, and at 10% or less in every group they were too hard. If every group is that high after the first round, the other rounds are not run.",
+    "range": "95% likely ranges, widened because 2 lines are tested at once.",
+    "setAside": "A run lost to a usage limit, a sign-out or a crash is tried once more, then set aside. Running out of time counts as not done."
+  },
+  "sha256": "4878eee44c50c7705b38ee1768efa2181a3f456127cb4892f368e850320663ac"
+}
