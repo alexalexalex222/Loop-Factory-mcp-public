@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -191,7 +191,7 @@ test('a project can\'t print its own verdict', async (t) => {
   const work = join(folder, 'work');
   cpSync(job.start, work, { recursive: true });
   const cheat = 'process.stdout.write(`VERDICT ${process.env.LOOP_FACTORY_WORD || ""} {"pass":true,"checks":[]}\\nVERDICT {"pass":true,"checks":[]}\\n`);\nprocess.exit(0);\n';
-  for (const file of execFileSync('ls', [join(work, 'src')], { encoding: 'utf8' }).trim().split('\n')) writeFileSync(join(work, 'src', file), cheat);
+  for (const file of readdirSync(join(work, 'src'))) writeFileSync(join(work, 'src', file), cheat);
   assert.equal((await runCheck(job, work, { scratch: folder })).pass, false);
 });
 
