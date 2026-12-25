@@ -5,8 +5,8 @@ Two things are tested here with the `try` command, just as anyone would use it:
 1. "Always write a failing test before you fix a bug."
 2. `reasoning-swarm.md`, our own skill for hard bugs, whole.
 
-The jobs are the 21 small bug fixes that come with the tool. Thirteen of them were tuned to be
-hard enough. Eight were held back: no model saw them before this test. The plan in
+The jobs are the 21 small ones that come with the tool. Thirteen of them were tuned to be
+hard enough. Eight were held back: no model had been tested on them before this. The plan in
 `result/plan.json` was committed before the first run. It has the exact words of every rules
 file, what counts as helped, and the smallest effect the test could notice.
 
