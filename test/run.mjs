@@ -29,7 +29,7 @@ for (const name of ['claude', 'codex', 'gemini', 'agy', 'opencode', 'mmx', 'mcod
 
 const chosen = process.argv.slice(2);
 const files = chosen.length ? chosen : readdirSync(HERE).filter((name) => name.endsWith('.test.mjs')).map((name) => join(HERE, name));
-const child = spawn(process.execPath, ['--test', '--test-concurrency=4', ...files], {
+const child = spawn(process.execPath, ['--test', '--test-concurrency=4', '--test-timeout=120000', ...files], {
   stdio: 'inherit',
   env: {
     ...process.env, HOME: home, USERPROFILE: home, LOOP_FACTORY_PATH_ONLY: '1',

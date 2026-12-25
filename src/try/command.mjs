@@ -205,6 +205,9 @@ const clip = (text, width) => {
   return flat.length > width ? `${flat.slice(0, width - 1)}…` : flat;
 };
 
+/** A line is shown in quotes, a file by its name. */
+const titled = ({ from, text }) => (from ? `${from}, ${text.split(/\s+/).filter(Boolean).length} words` : `“${clip(text, 90)}”`);
+
 // ---- before the yes --------------------------------------------------------------------
 
 export function describe(say, { plan, agent, payer }) {
@@ -217,7 +220,7 @@ export function describe(say, { plan, agent, payer }) {
     say(`  ${ink.dim('The same jobs with the file as it is, without them, and with neutral words in their place.')}`);
   } else {
     if (plan.question === 'rewrite') say(`  ${ink.bold(plan.names.join('  to  '))}`);
-    else for (const test of tests) say(`  ${ink.bold(`“${clip(test.from ? `${test.from}: ${test.text}` : test.text, 90)}”`)}`);
+    else for (const test of tests) say(`  ${ink.bold(titled(test))}`);
     say(`  ${ink.dim(`against nothing, and against a placebo of the same length: “${clip(placebos[0].text, 70)}”`)}`);
   }
   say();
@@ -332,7 +335,7 @@ export function report(say, { plan, runs, ended, folder, page }) {
   else if (ENDINGS[ended]) say(`  ${ENDINGS[ended]}\n`);
   if (result.counted) {
     for (const answer of result.answers) {
-      if (result.answers.length > 1) say(`  “${clip(answer.lineText, 80)}”`);
+      if (result.answers.length > 1) say(`  ${titled(answer.line)}`);
       say(`  ${ink.bold(answer.headline)}`);
       say(`  ${answer.because}`);
       say(`  Likely range: ${rangeInWords(answer, answer.measured)} in every 100.`);
