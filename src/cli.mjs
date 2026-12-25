@@ -23,6 +23,41 @@ ${ink.bold('Loop Factory')}  Find out if a line in your agent's rules does anyth
 Add --help after any of them to read more.
 `;
 
+// These three start a separate program, so their help lives here.
+const MORE = {
+  dashboard: `
+Opens the approval desk on this computer. It lists the campaigns, shows what a proposed
+change did in its test, and takes your Approve or Deny. One button stops everything.
+
+  loop-factory dashboard
+
+  --port N       where to listen (8787)
+  --home FOLDER  which saved state to show
+`,
+  run: `
+Runs a campaign: agents propose changes to a workflow, each change is tested against the
+locked original and a placebo, and the ones that pass wait for you at the dashboard.
+
+  SUPER_LOOP_ALLOW_EXEC=1 loop-factory run --config examples/campaign.json --stop-file ./STOP
+
+It starts real agents on your plan or key, over and over, until you stop it. That is why it
+needs SUPER_LOOP_ALLOW_EXEC=1. Create the stop file to end it.
+
+  --config FILE     what to work on (required). The repository has a small one to copy
+  --stop-file FILE  it stops when this file appears
+  --max-batches N   stop after this many rounds
+  --run-id NAME     carry on with, or name, one campaign
+  --home FOLDER     where its state is kept
+`,
+  mcp: `
+Lets your agent start a rule test and read the result. Add it to Claude Code with:
+
+  claude mcp add loop-factory -- npx -y github:alexalexalex222/Loop-Factory-mcp-public mcp
+
+  --factory      also give the agent the campaign tools
+`
+};
+
 const COMMANDS = {
   try: async (argv) => (await import('./try/command.mjs')).tryCommand(argv),
   trim: async (argv) => (await import('./try/trim.mjs')).trimCommand(argv),
@@ -51,6 +86,8 @@ if (!name || ['help', '--help', '-h'].includes(name)) {
 } else if (!COMMANDS[name]) {
   console.error(`There is no command called ${name}.${/\s/.test(name) ? ' Did you mean: loop-factory try "…"' : ''}\n${HELP}`);
   process.exitCode = 1;
+} else if (MORE[name] && argv.some((word) => word === '--help' || word === '-h')) {
+  console.log(MORE[name]);
 } else {
   try {
     process.exitCode = await COMMANDS[name](argv);
