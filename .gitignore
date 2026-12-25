@@ -26,3 +26,6 @@ docs/CODEX_REAL_TEST_TIER1_REPAIR_PROMPT.md
 
 # local edit backups — never publish
 *.bak-*
+
+# a test that is running keeps its process number here
+experiments/**/running
