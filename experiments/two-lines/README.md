@@ -18,7 +18,8 @@ What we can say:
   the line, against 7% of runs without it and 17% with the placebo. Whether the work came out
   right more often because of it, this test was too small to say.
 - **Our skill did not show that it helps here.** Its number is the lowest in the table. That could
-  still be luck. It also took about 55% more time, and that gap is wider than luck.
+  still be luck. A typical job also took about 55% longer (all jobs together 36%), and
+  that gap is wider than luck.
 
 That is 210 runs of Claude Code with `claude-haiku-5-5`, on 25 December 2026, none lost. The
 whole page is [`result/result.html`](result/result.html). It works offline, so open it from your clone.

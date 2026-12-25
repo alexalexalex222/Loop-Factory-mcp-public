@@ -394,8 +394,8 @@ function habitSection(context, answer, level = 2) {
   const id = `habits-${answer.line.id}`;
   const clear = [
     ...answer.habits.filter((habit) => habit.clear).map((habit) => `With ${say.it} it ${habit.habit} in ${hundred(habit.line)}% of runs, against ${hundred(habit.without)}% ${say.nothing} and ${hundred(habit.placebo)}% with the placebo, and that gap is wider than luck.`),
-    ...[['seconds', 'time'], ['written', 'code']].filter(([key]) => answer[key]?.clear)
-      .map(([key, what]) => `With ${say.it} it used about ${Math.abs(hundred(answer[key].ratio - 1))}% ${answer[key].ratio > 1 ? 'more' : 'less'} ${what}, and that gap is wider than luck.`)
+    ...[['seconds', 'took', 'time'], ['written', 'came back with', 'code']].filter(([key]) => answer[key]?.clear)
+      .map(([key, did, what]) => `With ${say.it} a typical job ${did} about ${Math.abs(hundred(answer[key].ratio - 1))}% ${answer[key].ratio > 1 ? 'more' : 'less'} ${what}, and that gap is wider than luck.`)
   ];
   return `<section aria-labelledby="${id}"><div class="wrap">
   <h${level} id="${id}">What it did along the way</h${level}>

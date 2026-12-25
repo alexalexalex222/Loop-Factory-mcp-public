@@ -59,6 +59,8 @@ claude mcp add loop-factory -- npx -y github:alexalexalex222/Loop-Factory-mcp-pu
 
 No difference we could see. This was one small model, Claude Haiku 5.5 at low effort, and a test this size would miss anything under about 20 in 100 for the shouted rule. [Every run, the rules and the programs that checked them](experiments/shouting) are here to go through.
 
+**Does "Always write a failing test before you fix a bug" help?** We couldn't tell. Over 210 runs the agent obeyed it every single time, and got 31 of 42 jobs right, against 28 without the line and 29 with a placebo. A gap that small can be luck. A 560-word skill of our own did no better: 23 of 42, and a typical job took about 55% longer. [All of it is here](experiments/two-lines).
+
 ## How it decides
 
 - **The job is what counts, not the run.** Three runs of one job say a lot about that job and little about the others. Each job becomes one number first.
