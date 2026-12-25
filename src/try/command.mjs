@@ -114,8 +114,8 @@ export async function prepare(want, positionals, env = process.env, keepIn = 'lo
 
 /** An agent runs commands on its own here, so it only starts if those can be boxed in. */
 function boxedIn(agent, env) {
-  const missing = agent.needs(env);
-  if (missing.length) throw new Oops(`${agent.name} needs ${missing.join(' and ')} to box in the commands it runs. Install ${missing.length > 1 ? 'them' : 'it'} first, for example: sudo apt install bubblewrap socat`);
+  const missing = agent.missing(env);
+  if (missing) throw new Oops(missing);
 }
 
 /** Opens a plan that was written before. It has to be exactly as it was, and so do its jobs. */

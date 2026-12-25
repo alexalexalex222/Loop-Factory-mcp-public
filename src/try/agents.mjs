@@ -46,8 +46,7 @@ export const AGENTS = Object.freeze({
       ];
     },
     keepsOut: true, // of the folders in `secret`
-    // On Linux its sandbox is made of these two. Without them it would run commands in the open.
-    needs: (env, platform = process.platform) => (platform === 'linux' ? ['bwrap', 'socat'].filter((name) => !findCommand(name, env)) : []),
+    missing: claudeMissing,
     read: readClaude,
     payer: claudePayer,
     alsoReads: () => null
@@ -65,7 +64,7 @@ export const AGENTS = Object.freeze({
       ...CODEX_OFF.flatMap((feature) => ['-c', `features.${feature}=false`]),
       '--color', 'never', '-C', work, '-'
     ],
-    needs: () => [],
+    missing: () => null,
     read: readCodex,
     payer: codexPayer,
     // Codex reads the person's own global rules file on every run and has no switch for it.
@@ -112,6 +111,13 @@ export async function whoPays(agent, path, env = process.env) {
   } catch {
     return { signedIn: null, words: `whatever ${agent.name} is signed in with` };
   }
+}
+
+/** What Claude Code still needs before it can box in the commands it runs, or null. */
+function claudeMissing(env, platform = process.platform) {
+  if (platform === 'win32' && !env.LOOP_FACTORY_PATH_ONLY) return 'On Windows, Claude Code can only box in the commands it runs inside WSL2. Run this in WSL2, or with --agent codex.';
+  const absent = platform === 'linux' ? ['bwrap', 'socat'].filter((name) => !findCommand(name, env)) : [];
+  return absent.length ? `Claude Code needs ${absent.join(' and ')} to box in the commands it runs. For example: sudo apt install bubblewrap socat` : null;
 }
 
 async function claudePayer(path, env) {

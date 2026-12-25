@@ -242,9 +242,11 @@ test('a folder the agent locked is still thrown away', posix, (t) => {
   assert.ok(!existsSync(join(folder, 'locked')));
 });
 
-test('on Linux it says what is missing to box an agent in', () => {
-  assert.deepEqual(AGENTS.claude.needs({ PATH: '/nowhere', LOOP_FACTORY_PATH_ONLY: '1' }, 'linux'), ['bwrap', 'socat']);
-  assert.deepEqual(AGENTS.claude.needs({}, 'darwin'), []);
+test('it says what is missing to box an agent in, before anything starts', () => {
+  const missing = (platform, env = {}) => AGENTS.claude.missing(env, platform);
+  assert.match(missing('linux', { PATH: '/nowhere', LOOP_FACTORY_PATH_ONLY: '1' }), /needs bwrap and socat/);
+  assert.match(missing('win32'), /inside WSL2/);
+  assert.equal(missing('darwin'), null);
 });
 
 test('who pays is said right when there is a key in the environment', async () => {
