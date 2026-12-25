@@ -13,12 +13,13 @@
 // Workers are INJECTED (`worker(contract) -> packet`), so the whole enforcement
 // boundary is provable with mock workers — no command execution required. The real
 // executor (src/executor.mjs) is just one worker backend.
-import { verifyAllLoops, loadLoop } from './loops.mjs';
+import { verifyAllLoops, loadLoop, isMandatedId } from './loops.mjs';
 import { sha256 } from './util.mjs';
 import { DEFAULTS } from './constants.mjs';
 import { isBuilderGatingRoute, defaultModelPolicy, normalizeModelPolicy } from './models.mjs';
-import { canonicalCaseResultsContent, parseCaseResults } from './measure.mjs';
+import { canonicalCaseResultsContent, isCaseResultsOracle, parseCaseResults } from './measure.mjs';
 import { checkBaselineIntegrity } from './baseline-integrity.mjs';
+import { readChange } from './workflow-prompts.mjs';
 import {
   REAL_TEST_LIMITS,
   qualifyRealTestFinding,
@@ -309,6 +310,12 @@ export function compilePhaseContract(loopId, phaseIndex, opts = {}) {
       ? String(opts.procedureSha256).toLowerCase()
       : null,
     toolPolicy: opts.toolPolicy === 'none' ? 'none' : 'default',
+    // Ordinary campaigns only: 'search' files for workflows, 'follow' one on every case, or 'change' it.
+    // The words are in workflow-prompts.mjs.
+    asks: ['follow', 'change', 'search'].includes(opts.asks) ? opts.asks : null,
+    answerForm: opts.answerForm || 'text',
+    tried: Array.isArray(opts.tried) ? [...opts.tried] : [],
+    score: Number.isFinite(opts.score) ? opts.score : null,
     phaseRequired: opts.phaseRequired === true || opts.toolPolicy === 'none',
     requires: Array.isArray(opts.requires) ? opts.requires : ['runlog'],
     mustProduceComparableOutput: opts.mustProduceComparableOutput !== false,
@@ -492,12 +499,34 @@ export function validateWorkerPacket(contract, packet) {
   const claimCodes = scanClaimAuthority(claim);
   reasons.push(...claimCodes);
   reasons.push(...validateBoundStructuredOutput(contract, finalOutput));
+  if (contract.asks === 'change') {
+    const change = readChange(finalOutput, contract.procedureContent);
+    if (!change.ok) reasons.push(change.reason);
+  }
 
   return { accepted: reasons.length === 0, reasons: [...new Set(reasons)] };
 }
 
 // The dispatch transaction with re-entry. On invalid output the supervisor
 // retries/replaces the worker up to maxRetries; it never accepts the bad packet.
+/** One line for the terminal. The exact step stays in the transcript. */
+function inWords(step, extra = {}) {
+  const said = {
+    promotion_queued: 'What did better waits for your yes or no.',
+    subjective_win_queued: 'What did better waits for your yes or no.',
+    promotion_rejected_after_review: 'You said no to a change. It is left out.',
+    operator_decisions_applied: 'Your answers are in.',
+    stone_banked: 'An approved change is saved.',
+    branch_retired: 'Nothing did better for a while, so this one is done.',
+    queue_empty_remine: 'Out of work. Looking for more.',
+    campaign_idle: 'Nothing to do. It waits, without starting a model.',
+    campaign_wake: 'There is new work.',
+    improve_blocked: `This workflow can't be tested. ${extra.message || extra.reason}`,
+    improve_checkpointed: ''
+  }[step];
+  return said ?? [step.replaceAll('_', ' '), extra.verdict, extra.reason].filter(Boolean).join(' ');
+}
+
 export function dispatchWorker(contract, worker, { maxRetries = 2, log = () => {}, onVerdict = () => {} } = {}) {
   let last = { accepted: false, reasons: ['NO_PACKET'] };
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -521,8 +550,8 @@ export function dispatchWorker(contract, worker, { maxRetries = 2, log = () => {
         invocation: packet && packet.invocation ? packet.invocation : null
       });
     } catch { /* evidence journaling cannot change the worker verdict */ }
-    if (v.accepted) { log(`  worker ${contract.route || ''} phase ${contract.phase} accepted (attempt ${attempt + 1})`); return last; }
-    log(`  worker ${contract.route || ''} REJECTED (${v.reasons.join(',')}) → re-enter (attempt ${attempt + 1}/${maxRetries + 1})`);
+    if (v.accepted) { log(`  ${contract.route || 'An agent'} is done.`); return last; }
+    log(`  ${contract.route || 'An agent'} gave nothing that can be used (${v.reasons.join(', ')}).${attempt < maxRetries ? ' Asking again.' : ''}`);
   }
   return last; // exhausted retries; caller treats as an invalid worker (does not count)
 }
@@ -544,6 +573,9 @@ export function runFullTestBatch(engine, runId, {
   procedureSha256,
   evidenceCapsule,
   frozenCases,
+  asks,
+  answerForm,
+  workflow,
   worker,
   recordMeasurement,
   log = () => {},
@@ -567,6 +599,8 @@ export function runFullTestBatch(engine, runId, {
       evidenceCapsule,
       procedureContent,
       procedureSha256,
+      asks,
+      answerForm,
       toolPolicy: strictEvaluation ? 'none' : 'default'
     });
     const d = dispatchWorker(contract, worker, { log, onVerdict });
@@ -581,7 +615,7 @@ export function runFullTestBatch(engine, runId, {
       ? { model: route, measurementRef: recorded }
       : { model: route, ...recorded });
   }
-  const res = engine.test_hypothesis({ runId, hypothesisId, fullTest: { agentRuns, notes: 'supervised batch' } });
+  const res = engine.test_hypothesis({ runId, hypothesisId, fullTest: { agentRuns, notes: 'supervised batch', ...(workflow ? { workflow } : {}) } });
   if (res.status !== 'OK') return { valid: false, reason: res.code || 'TEST_REJECTED', counted: false, detail: res.message };
   return { valid: true, counted: true, verdict: res.verdict, testId: res.testId, aggregate: res.aggregate, result: res };
 }
@@ -689,7 +723,11 @@ export function runSupervisedCampaign(engine, config = {}, hooks = {}) {
   const runId = config.runId;
   const noImprovePolicy = Number.isFinite(config.noImprovePolicy) ? config.noImprovePolicy : DEFAULTS.branchRetirementBatches;
   const transcript = [];
-  const tx = (step, extra) => { transcript.push({ step, ...extra }); log(`${step}${extra && extra.verdict ? ' ' + extra.verdict : ''}${extra && extra.reason ? ' ' + extra.reason : ''}`); };
+  const tx = (step, extra) => {
+    transcript.push({ step, ...extra });
+    const words = inWords(step, extra);
+    if (words) log(words);
+  };
 
   // intake (ask-once happens here; supervisor records the ledger via engine)
   const engineRealTestConfig = realTestEnabled
@@ -1064,17 +1102,17 @@ export function runSupervisedCampaign(engine, config = {}, hooks = {}) {
     };
 
     if (target.kind === 'mine') {
-      const candidateSchema = realTestEnabled
-        ? 'each {loop, title, baselineContent, evidenceRefs:[{path,locator}], hypotheses:[{title,bottleneck,operation,expectedMovement,falsifier},{title,bottleneck,operation,expectedMovement,falsifier}]}; evidenceRefs must name concrete sealed sources and the two hypotheses must be distinct and substantive'
-        : 'each {loop, title, baselineContent}';
-      const mineReqs = [...(config.requirements || []), `Emit discovered loop candidates as a JSON array inside <CANDIDATES>…</CANDIDATES>; ${candidateSchema}. Public references are reference_only — set referenceOnly:true and never copy them. If no real candidate exists, emit [].`];
+      const mineReqs = realTestEnabled
+        ? [...(config.requirements || []), 'Emit discovered loop candidates as a JSON array inside <CANDIDATES>…</CANDIDATES>; each {loop, title, baselineContent, evidenceRefs:[{path,locator}], hypotheses:[{title,bottleneck,operation,expectedMovement,falsifier},{title,bottleneck,operation,expectedMovement,falsifier}]}; evidenceRefs must name concrete sealed sources and the two hypotheses must be distinct and substantive. Public references are reference_only — set referenceOnly:true and never copy them. If no real candidate exists, emit [].']
+        : config.requirements;
       const contract = compilePhaseContract('strip-miner', target.phase || 0, {
         kind: 'mine',
         route: (target.routes || [])[0],
         task: config.task,
         requirements: mineReqs,
         mustProduceComparableOutput: false,
-        evidenceCapsule: realTestEnabled ? config.evidenceCapsule : [],
+        evidenceCapsule: config.evidenceCapsule,
+        asks: realTestEnabled ? null : 'search',
         toolPolicy: realTestEnabled ? 'none' : 'default'
       });
       const d = dispatchWorker(contract, worker, { log, onVerdict: verdictRecorder(engine, runId) });
@@ -1177,7 +1215,8 @@ export function runSupervisedCampaign(engine, config = {}, hooks = {}) {
           } else {
             queue.push({
               kind: 'improve',
-              loop: c.loop || 'loop-de-loop',
+              loop: 'loop-de-loop',
+              saveAs: fileName(c.title || c.loop),
               baselineContent: c.baselineContent || floorBaselineScaffold(c.title || c.loop),
               benchmark: target.benchmark || config.benchmark,
               routes: target.routes || config.routes,
@@ -1320,7 +1359,7 @@ export function runSupervisedCampaign(engine, config = {}, hooks = {}) {
       }
       else if (r.queued) tx('subjective_win_queued', { reviewId: r.reviewId, note: 'judged win queued to dashboard (human Approve/Sludge) — supervisor continues, never auto-promotes' });
       else if (r.retired) tx('branch_retired', { note: 'pivot to next target — NOT campaign stop' });
-      else if (r.blocked) tx('improve_blocked', { reason: r.code });
+      else if (r.blocked) tx('improve_blocked', { reason: r.code, message: r.message });
       else if (r.incomplete) tx('improve_checkpointed', {
         childRunId: subRunId,
         note: 'safety cap reached with persisted child work remaining; resume the same target and child run'
@@ -1407,6 +1446,36 @@ export function runSupervisedCampaign(engine, config = {}, hooks = {}) {
   };
 }
 
+/** "Review a pull request" becomes review-a-pull-request. */
+const fileName = (title) => String(title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'found-workflow';
+
+/** Where an approved change is saved. The two loops that ship can't be replaced, so theirs gets its own name. */
+export function savedAs(target = {}) {
+  const name = String(target.saveAs || target.loop || 'loop-de-loop').toLowerCase().trim();
+  return isMandatedId(name) ? `${name}-changed` : name;
+}
+
+/** The two things an ordinary campaign asks an agent: follow a workflow on the cases, or write a changed one. */
+function ordinaryWork(target, { task, requirements, worker, log, onVerdict }) {
+  const loopId = target.loop && isMandatedId(target.loop) ? target.loop : 'loop-de-loop';
+  const benchmark = target.benchmark || {};
+  const follow = {
+    asks: 'follow', task, requirements,
+    frozenCases: benchmark.cases,
+    answerForm: isCaseResultsOracle(benchmark.oracle) ? 'case-results' : 'text'
+  };
+  const ask = (phase, opts) => dispatchWorker(compilePhaseContract(loopId, phase, { task, requirements, ...opts }), worker, { log, onVerdict });
+  return {
+    follow,
+    runOriginal: (route, workflow) => ask(0, { ...follow, kind: 'baseline', route, procedureContent: workflow, procedureSha256: sha256(workflow) }),
+    runChanged: (route, workflow) => ask(1, { ...follow, kind: 'challenger', route, procedureContent: workflow, procedureSha256: sha256(workflow) }),
+    writeChange: (route, workflow, { tried, score, hypothesis } = {}) => {
+      const answer = ask(1, { asks: 'change', kind: 'proposal', route, procedureContent: workflow, tried, score, hypothesis });
+      return answer.accepted ? readChange(answer.packet.finalOutput, workflow) : { ok: false, reason: answer.reasons.join(',') };
+    }
+  };
+}
+
 function runImproveTarget(engine, runId, target, ctx) {
   // Judge mode: the benchmark evaluates REAL final outputs via an independent judge,
   // not a deterministic oracle. Subjective by nature → wins queue to the dashboard.
@@ -1428,7 +1497,9 @@ function runImproveTarget(engine, runId, target, ctx) {
           findingId: target.findingId
         }
       }
-    : undefined;
+    // More right answers for longer ones is a trade a person can judge, and one judges every
+    // change here. So it is put to them, with the cost, and not thrown away.
+    : { comparisonRule: (target.benchmark && target.benchmark.comparisonRule) || 'quality-first' };
   // Each improve target is its own measured run (own baseline + frozen benchmark),
   // so two targets never collide on the write-once baseline hash-lock.
   const initialized = engine.initialize_loop_run({
@@ -1436,8 +1507,8 @@ function runImproveTarget(engine, runId, target, ctx) {
     task: task || `improve ${loopId}`,
     answers: ctx.answers || ['a measurably better loop', `improve ${loopId}`, 'measured quality up at equal-or-lower cost', 'keep authorship', 'keep moving'],
     answerSource: Array.isArray(ctx.answers) && ctx.answers.length ? 'config' : 'default',
-    model: strictRealTest ? ctx.model : undefined,
-    modelPolicy: strictRealTest ? ctx.modelPolicy : undefined,
+    model: ctx.model,
+    modelPolicy: ctx.modelPolicy,
     config: childEngineConfig
   });
   if (initialized.status !== 'OK') {
@@ -1460,7 +1531,7 @@ function runImproveTarget(engine, runId, target, ctx) {
   const started = engine.loop_start({ runId, loop: loopId });
   if (started.status !== 'OK') return { blocked: true, code: started.code, transcript };
   const bl = engine.artifact_record({ runId, role: 'baseline', name: 'baseline', content: baselineContent });
-  if (bl.status !== 'OK') return { blocked: true, code: bl.code, transcript };
+  if (bl.status !== 'OK') return { blocked: true, code: bl.code, message: bl.message, transcript };
   const contractTarget = strictRealTest ? {
     findingId: target.findingId,
     title: target.title,
@@ -1478,47 +1549,56 @@ function runImproveTarget(engine, runId, target, ctx) {
     if (frozen.status !== 'OK') return { blocked: true, code: frozen.code, transcript };
   } else {
     const prop = engine.benchmark_propose({ runId, benchmarks: [target.benchmark] });
-    if (prop.status !== 'OK') return { blocked: true, code: prop.code, transcript };
+    if (prop.status !== 'OK') return { blocked: true, code: prop.code, message: prop.message, transcript };
     engine.benchmark_select({ runId, benchmarkId: prop.benchmarkIds[0] });
   }
 
-  // Measure the baseline before challengers. Strict real-test mode uses the same
-  // 3-5 route batch as challengers so one weak baseline response cannot manufacture
-  // frontier movement.
+  // Measure the original before any change, as many times as a change is measured, so that
+  // one weak answer to the original can't make a change look good.
   const baselineRefs = [];
   const baselineRuns = [];
-  const baselineRoutes = strictRealTest ? (target.routes || []) : [(target.routes || [])[0]];
-  for (const route of baselineRoutes) {
+  const work = strictRealTest ? null : ordinaryWork(target, { task, requirements: runRequirements, worker, log, onVerdict: verdictRecorder(engine, runId) });
+  for (const route of target.routes || []) {
+    if (work) {
+      const run = work.runOriginal(route, baselineContent);
+      if (!run.accepted) return { blocked: true, code: 'BASELINE_WORKER_INVALID', transcript };
+      const recorded = recordMeasurement(run.packet, route);
+      if (!recorded) return { blocked: true, code: 'BASELINE_MEASUREMENT_FAILED', transcript };
+      baselineRefs.push(recorded);
+      continue;
+    }
     const baseContract = compilePhaseContract(loopId, 0, {
-      kind: strictRealTest ? 'evaluation' : 'baseline',
-      evaluationArm: strictRealTest ? 'baseline' : null,
+      kind: 'evaluation',
+      evaluationArm: 'baseline',
       route,
       task,
       requirements: runRequirements,
       target: contractTarget,
       frozenCases: target.benchmark && target.benchmark.cases,
-      evidenceCapsule: strictRealTest ? ctx.realTest.evidenceCapsule : [],
-      procedureContent: strictRealTest ? contractTarget.baselineContent : null,
-      procedureSha256: strictRealTest ? contractTarget.baselineSha256 : null,
-      toolPolicy: strictRealTest ? 'none' : 'default'
+      evidenceCapsule: ctx.realTest.evidenceCapsule,
+      procedureContent: contractTarget.baselineContent,
+      procedureSha256: contractTarget.baselineSha256,
+      toolPolicy: 'none'
     });
     const baseD = dispatchWorker(baseContract, worker, {
       log,
       onVerdict: verdictRecorder(engine, runId)
     });
     if (!baseD.accepted) return { blocked: true, code: 'BASELINE_WORKER_INVALID', transcript };
-    const comparableContent = strictRealTest ? canonicalCaseResultsContent(baseD.packet.finalOutput) : null;
-    if (strictRealTest && !comparableContent) return { blocked: true, code: 'BASELINE_MEASUREMENT_FAILED', transcript };
+    const comparableContent = canonicalCaseResultsContent(baseD.packet.finalOutput);
+    if (!comparableContent) return { blocked: true, code: 'BASELINE_MEASUREMENT_FAILED', transcript };
     const baseRecorded = recordMeasurement(baseD.packet, route, comparableContent);
     if (!baseRecorded) return { blocked: true, code: 'BASELINE_MEASUREMENT_FAILED', transcript };
-    baselineRefs.push(typeof baseRecorded === 'string' ? baseRecorded : baseRecorded.measurementRef);
-    if (strictRealTest) baselineRuns.push({ model: route, ...baseRecorded });
+    baselineRefs.push(baseRecorded.measurementRef);
+    baselineRuns.push({ model: route, ...baseRecorded });
   }
   const bar = engine.benchmark_run(strictRealTest
     ? { runId, arm: 'baseline', agentRuns: baselineRuns }
-    : { runId, arm: 'baseline', measurementRef: baselineRefs[0] });
+    : { runId, arm: 'baseline', measurementRefs: baselineRefs });
   if (bar.status !== 'OK') return { blocked: true, code: bar.code, transcript };
-  t('baseline_measured', { samples: baselineRefs.length, strategy: strictRealTest ? 'route-batch' : 'single-run' });
+  t('baseline_measured', { samples: baselineRefs.length, strategy: 'route-batch' });
+  const points = (quality) => (Number.isFinite(quality) ? `${Math.round(quality * 100)} out of 100` : 'not scored');
+  if (work) log(`The original scores ${points(bar.baselineScore.quality)}, over ${baselineRefs.length} runs.`);
   if (typeof ctx.onBenchmarkLocked === 'function') ctx.onBenchmarkLocked(baselineRefs.length);
   if (strictRealTest) {
     const planned = (target.hypotheses || []).map((hypothesis, index) => ({
@@ -1598,6 +1678,7 @@ function runImproveTarget(engine, runId, target, ctx) {
         const proposalPayload = parseCaseResults(proposalDispatch.packet.finalOutput).payload;
         const procedureContent = String(proposalPayload && proposalPayload.revisedContent || '');
         const procedureSha256 = sha256(procedureContent);
+        const saved = engine.artifact_record({ runId, role: 'workflow', name: `changed-${hypothesisId}`, content: procedureContent });
         const batch = runFullTestBatch(engine, runId, {
           hypothesisId,
           loopId,
@@ -1611,6 +1692,7 @@ function runImproveTarget(engine, runId, target, ctx) {
           procedureSha256,
           evidenceCapsule: ctx.realTest.evidenceCapsule,
           frozenCases: target.benchmark && target.benchmark.cases,
+          workflow: { ref: saved.artifactId, saveAs: savedAs(target), summary: String(proposalPayload.changeSummary || '') },
           worker,
           recordMeasurement: (packet, route, comparableContent) => {
             const recorded = recordMeasurement(packet, route, comparableContent);
@@ -1716,23 +1798,37 @@ function runImproveTarget(engine, runId, target, ctx) {
   let noImprove = 0;
   let invalidStreak = 0;
   const queuedPromotions = [];
+  const tried = [];
   while (noImprove < noImprovePolicy && !stopped()) {
     // a branch = a registered family of 3-5 frontier hypotheses
-    const planned = standardSupervisorHypotheses(target, target.routes || [], task);
+    const planned = target.hypotheses?.length ? target.hypotheses : standardSupervisorHypotheses(target, target.routes || [], task);
     const reg = engine.register_hypotheses({ runId, hypotheses: planned });
     if (reg.status !== 'OK') return { blocked: true, code: reg.code, transcript };
     for (let index = 0; index < reg.hypothesisIds.length; index++) {
       const hypothesisId = reg.hypothesisIds[index];
-      const hypothesis = { ...planned[index], id: hypothesisId };
       if (stopped()) break;
-      const batch = runFullTestBatch(engine, runId, {
+      const change = work.writeChange(planned[index].route?.model || target.routes[index % target.routes.length], baselineContent, {
+        tried,
+        score: bar.baselineScore.quality,
+        hypothesis: target.hypotheses?.length ? { ...planned[index], id: hypothesisId } : null
+      });
+      if (change.ok) {
+        tried.push(change.summary);
+        t('change_written', { hypothesisId, change: change.summary });
+        log(`Change ${tried.length}: ${change.summary}`);
+      }
+      const saved = change.ok
+        ? engine.artifact_record({ runId, role: 'workflow', name: `changed-${hypothesisId}`, content: change.workflow })
+        : null;
+      const batch = !change.ok ? { valid: false, reason: change.reason } : runFullTestBatch(engine, runId, {
+        ...work.follow,
         hypothesisId,
-        loopId,
+        loopId: 'loop-de-loop',
         phase: 1,
-        task,
         routes: target.routes,
-        requirements: runRequirements,
-        hypothesis,
+        procedureContent: change.workflow,
+        procedureSha256: sha256(change.workflow),
+        workflow: { ref: saved.artifactId, saveAs: savedAs(target), summary: change.summary },
         worker,
         recordMeasurement,
         log,
@@ -1748,6 +1844,9 @@ function runImproveTarget(engine, runId, target, ctx) {
       invalidStreak = 0;
       ctx.onBatch(); // count a VALID FullTestBatch
       t('full_test_batch', { verdict: batch.verdict });
+      const longer = batch.aggregate?.tokenCost / bar.baselineScore.tokenCost - 1;
+      const length = Math.abs(longer) < 0.05 ? '' : ` Its answers are ${Math.round(Math.abs(longer) * 100)}% ${longer > 0 ? 'longer' : 'shorter'}.`;
+      log(`  It scores ${points(batch.aggregate?.quality)}. ${batch.verdict === 'MOVED_FRONTIER' ? 'Better than the original.' : 'Not better.'}${length}`);
       if (batch.verdict === 'MOVED_FRONTIER' && batch.testId) {
         const rv = engine.reverify_run({ runId, testId: batch.testId });
         if (rv.status === 'OK') {
@@ -1813,8 +1912,9 @@ function runJudgeImproveTarget(engine, runId, target, ctx) {
   // Judge route: explicit benchmark.judgeRoute → policy.judgeRoute → first
   // builder-gating route among target.routes → policy.primary. Never a hard-coded
   // hard-coded terminal that reintroduces a stale route into a current campaign.
-  const targetPolicy = target.modelPolicy
-    ? normalizeModelPolicy(target.modelPolicy)
+  const chosenPolicy = target.modelPolicy || ctx.modelPolicy;
+  const targetPolicy = chosenPolicy
+    ? normalizeModelPolicy(chosenPolicy)
     : defaultModelPolicy();
   const judgeRoute = target.benchmark.judgeRoute
     || targetPolicy.judgeRoute
@@ -1827,33 +1927,38 @@ function runJudgeImproveTarget(engine, runId, target, ctx) {
     task: task || `improve ${loopId} (judge mode)`,
     answers: ctx.answers || ['a measurably better loop', `improve ${loopId}`, 'judged better final output', 'keep authorship', 'defaults', 'keep moving'],
     answerSource: Array.isArray(ctx.answers) && ctx.answers.length ? 'config' : 'default',
-    modelPolicy: target.modelPolicy || undefined,
-    model: target.modelPolicy && target.modelPolicy.primary ? target.modelPolicy.primary : undefined
+    modelPolicy: chosenPolicy || undefined,
+    model: chosenPolicy && chosenPolicy.primary ? chosenPolicy.primary : undefined
   });
   // After init, prefer the run's live policy for judge gating.
   const statusSnap = engine.campaign_status({ runId });
   const runPolicy = (statusSnap && statusSnap.modelPolicy) || targetPolicy;
   engine.loop_start({ runId, loop: loopId });
-  const bl = engine.artifact_record({ runId, role: 'baseline', name: 'baseline', content: resolveBaselineContent(target, loopId) });
-  if (bl.status !== 'OK') return { blocked: true, code: bl.code, transcript };
+  const baselineContent = resolveBaselineContent(target, loopId);
+  const bl = engine.artifact_record({ runId, role: 'baseline', name: 'baseline', content: baselineContent });
+  if (bl.status !== 'OK') return { blocked: true, code: bl.code, message: bl.message, transcript };
 
-  const baseContract = compilePhaseContract(loopId, 0, { kind: 'baseline', route: (target.routes || [])[0], task });
-  const baseD = dispatchWorker(baseContract, worker, { log });
+  const work = ordinaryWork(target, { task, requirements: ctx.requirements, worker, log });
+  const baseD = work.runOriginal((target.routes || [])[0], baselineContent);
   if (!baseD.accepted) return { blocked: true, code: 'BASELINE_WORKER_INVALID', transcript };
   const baselineOutput = baseD.packet.finalOutput;
   t('baseline_output_captured', {});
 
   let noImprove = 0;
+  const tried = [];
   while (noImprove < noImprovePolicy && !stopped()) {
     const route = (target.routes || [])[0];
-    const chD = dispatchWorker(compilePhaseContract(loopId, 1, { kind: 'challenger', route, task }), worker, { log });
+    const change = work.writeChange(route, baselineContent, { tried });
+    if (!change.ok) { t('change_invalid', { reason: change.reason }); noImprove++; continue; }
+    tried.push(change.summary);
+    const chD = work.runChanged(route, change.workflow);
     if (!chD.accepted) { t('challenger_invalid', { reason: chD.reasons.join(',') }); noImprove++; continue; }
     ctx.onBatch();
     const j = dispatchJudge(baselineOutput, chD.packet.finalOutput, rubric, judgeRoute, worker, log, runPolicy);
     if (j.error) { t('judge_error', { reason: j.error }); noImprove++; continue; }
     t('judge_verdict', { winner: j.verdict.winner, score: j.verdict.score });
     if (j.verdict.winner === 'challenger' && j.verdict.score >= threshold) {
-      const rev = engine.human_review_request({ runId, action: 'add', item: { title: `judged improvement on ${loopId}`, kind: 'subjective-promotion', summary: `independent judge (${judgeRoute}) scored ${j.verdict.score}${j.verdict.notes ? ' — ' + j.verdict.notes : ''}` } });
+      const rev = engine.human_review_request({ runId, action: 'add', item: { title: change.summary, kind: 'subjective-promotion', loopId: savedAs(target), loopContent: change.workflow, loopBefore: baselineContent, summary: `independent judge (${judgeRoute}) scored ${j.verdict.score}${j.verdict.notes ? ' — ' + j.verdict.notes : ''}` } });
       engine.update_dashboard({ runId }); engine.report_export({ runId });
       t('subjective_win_queued', { reviewId: rev.reviewId });
       return { queued: true, reviewId: rev.reviewId, transcript };

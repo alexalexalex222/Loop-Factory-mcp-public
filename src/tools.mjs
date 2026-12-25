@@ -104,7 +104,7 @@ export const TOOL_SPECS = [
       runId: { type: 'string' }, hypothesisId: { type: 'string' },
       fullTest: { type: 'object', properties: { agentRuns: { type: 'array', items: { type: 'object', properties: {
         model: { type: 'string' }, measurementRef: { type: 'string' }
-      } } }, notes: { type: 'string' } } }
+      } } }, workflow: { type: 'object', description: 'the changed workflow the agents ran, saved first with artifact_record { role:"workflow" }. With it, an approval saves the new text under saveAs', properties: { ref: { type: 'string' }, saveAs: { type: 'string' }, summary: { type: 'string', description: 'one sentence that says what changed' } } }, notes: { type: 'string' } } }
     } }
   },
   {

@@ -57,6 +57,7 @@ test('served dashboard: a click (POST /apply) queues to the inbox → applies �
   const store = createStore(mkdtempSync(join(tmpdir(), 'sl-dash-')));
   const engine = createEngine(store);
   engine.initialize_loop_run({ runId: 'd1', task: TASK, userMessages: ['go'] });
+  store.markRunning('d1');
   const q = engine.human_review_request({ runId: 'd1', action: 'add', item: { kind: 'loop-adoption', loopId: 'served-miner', loopContent: IMPROVED } });
 
   const server = dashboardServer(store);
@@ -111,6 +112,7 @@ test('served dashboard: unknown run → 404, and a cross-origin POST is refused 
   const store = createStore(mkdtempSync(join(tmpdir(), 'sl-dash2-')));
   const engine = createEngine(store);
   engine.initialize_loop_run({ runId: 'd2', task: TASK });
+  store.markRunning('d2');
   const review = engine.human_review_request({ runId: 'd2', item: { title: 'decision' } });
   const server = dashboardServer(store);
   const port = await listen(server);
@@ -188,6 +190,7 @@ test('served dashboard: reload preserves queued truth and changed evidence becom
   const store = createStore(mkdtempSync(join(tmpdir(), 'sl-dash-stale-')));
   const engine = createEngine(store);
   engine.initialize_loop_run({ runId: 'stale-1', task: TASK });
+  store.markRunning('stale-1');
   const review = engine.human_review_request({
     runId: 'stale-1',
     item: { title: 'reviewed title', summary: 'reviewed summary', kind: 'change' }

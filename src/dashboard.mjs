@@ -100,7 +100,7 @@ export function renderRunSelector(snapshots = [], { decisionToken = '', stopped 
 
 // ---------------------------------------------------------------- one run
 
-export function renderDashboard(state, { snapshot, decisionToken = '', stopped = false, currentLoop = () => null } = {}) {
+export function renderDashboard(state, { snapshot, decisionToken = '', stopped = false, currentLoop = () => null, savedAt = null, campaign = null } = {}) {
   const view = snapshot || buildConsoleSnapshot(state);
   const served = Boolean(decisionToken);
   const names = served ? wordsFor(state) : { ideas: new Map(), reviews: new Map() };
@@ -114,14 +114,14 @@ export function renderDashboard(state, { snapshot, decisionToken = '', stopped =
 <main id="main" class="wrap">
   <div class="answer" id="answer" data-live data-waiting="${waiting}">
     <h1>${headline(view, stopped)}</h1>
-    <p>${whatIsHappening(view)}</p>
+    <p>${whatIsHappening(view, campaign)}</p>
   </div>
-  ${stopPanel(stopped, served)}
+  ${campaign === 'over' && !stopped ? '' : stopPanel(stopped, served)}
   <p class="notice" data-problem hidden></p>
   <div class="columns">
     <div>
-      ${approvalDesk(view, names, served, currentLoop)}
-      ${tried(view, names)}
+      ${approvalDesk(view, names, served, { currentLoop, savedAt })}
+      ${tried(view, names, campaign)}
       ${view.realTest.enabled ? strictTest(view) : ''}
     </div>
     <div>
@@ -149,18 +149,19 @@ function headline(view, stopped) {
   return 'Nothing needs you.';
 }
 
-function whatIsHappening(view) {
+function whatIsHappening(view, campaign) {
   const say = [];
   const loop = view.loops.find((one) => one.id === view.run.activeLoop);
-  if (loop) say.push(`It is on ${code(loop.id)}, step ${loop.phase} of ${loop.totalPhases}.`);
+  if (campaign === 'over') say.push('This campaign is over.');
+  else if (loop) say.push(`It is on ${code(loop.id)}, step ${loop.phase} of ${loop.totalPhases}.`);
   else say.push(RUN_WORDS[view.run.status] ? `The run is ${RUN_WORDS[view.run.status]}.` : `The run is ${esc(String(view.run.status || 'unknown').toLowerCase())}.`);
   const measured = view.scoreMatrix.filter((row) => row.measured);
   if (view.scoreMatrix.length) {
     const better = measured.filter((row) => row.deltaQuality > 0).length;
-    say.push(`${measured.length} of ${some(view.scoreMatrix.length, 'idea')} measured${measured.length ? `, ${better} of them better than the starting point` : ''}.`);
+    say.push(`${campaign ? `${some(measured.length, 'change')} tested` : `${measured.length} of ${some(view.scoreMatrix.length, 'idea')} measured`}${measured.length ? `, ${better} of them better than the original` : ''}.`);
   }
   say.push(`Last change ${when(view.run.updatedAt)}.`);
-  if (view.continuation.required) say.push(`<span class="soft">Continuation required: the agent still owes a next step${view.continuation.nextTool ? `, ${code(view.continuation.nextTool)}` : ''}.</span>`);
+  if (view.continuation.required && !campaign) say.push(`<span class="soft">Continuation required: the agent still owes a next step${view.continuation.nextTool ? `, ${code(view.continuation.nextTool)}` : ''}.</span>`);
   return say.join(' ');
 }
 
@@ -176,15 +177,15 @@ const reviewState = (review) => {
 const reviewGroup = (label) => (label.endsWith('QUEUED') ? 'QUEUED' : label === 'DECISION STALE' ? 'PENDING' : label);
 const STATE_WORDS = {
   PENDING: 'Waiting for you.',
-  'APPROVAL QUEUED': 'Approved by you. The run checks it against the evidence again, then applies it.',
-  'DENIAL QUEUED': 'Denied by you. The run records it at its next step.',
+  'APPROVAL QUEUED': 'Approved by you. The campaign is still running, so it checks this against the evidence again at its next step and then applies it.',
+  'DENIAL QUEUED': 'Denied by you. The campaign records it at its next step.',
   'DECISION STALE': 'The evidence changed after you decided, so your answer was not used. Look again.',
-  APPROVED: 'Approved, and applied by the run.',
+  APPROVED: 'Approved, and applied.',
   DENIED: 'Denied. Nothing was changed.'
 };
 const TONE = { APPROVED: 'good', DENIED: 'bad', PENDING: 'wait', 'DECISION STALE': 'bad' };
 
-function approvalDesk(view, names, served, currentLoop) {
+function approvalDesk(view, names, served, loops) {
   const { items } = view.reviews;
   const labels = items.map((review) => reviewGroup(reviewState(review)));
   const filters = [['PENDING', 'Waiting'], ['QUEUED', 'Queued'], ['APPROVED', 'Approved'], ['DENIED', 'Denied'], ['ALL', 'All']];
@@ -194,24 +195,24 @@ function approvalDesk(view, names, served, currentLoop) {
   <h2 id="desk">Approval desk</h2>
   <p class="soft">An agent can ask, but only you can answer. ${served ? 'Your answer is tied to the evidence on the card: if that changes, the answer is dropped and asked again.' : 'This is a saved copy. Open the live dashboard to see what is proposed and to answer at once.'}</p>
   <div class="filters" id="filters" role="group" aria-label="Which decisions to show" data-start="${start}" data-live${items.length ? '' : ' hidden'}>${filters.map(([filter, name]) => `<button type="button" data-review-filter="${filter}" aria-pressed="${filter === start}">${name} <b>${n(filter)}</b></button>`).join('')}</div>
-  <div id="reviews" data-reviews>${[...items].reverse().map((review) => reviewCard(review, view, names, currentLoop)).join('')}</div>
+  <div id="reviews" data-reviews>${[...items].reverse().map((review) => reviewCard(review, view, names, loops)).join('')}</div>
   <p class="empty" id="no-reviews" data-live${items.length ? ' hidden' : ''}>Nothing has been put to you yet.</p>
   <p class="empty" data-none-here hidden>None of those.</p>
   ${served ? '' : '<p class="export"><button type="button" class="button" data-export disabled>Save decisions as a file</button> <button type="button" class="button" data-copy disabled>Copy decisions</button></p>'}
 </section>`;
 }
 
-function reviewCard(review, view, names, currentLoop) {
+function reviewCard(review, view, names, { currentLoop, savedAt }) {
   const label = reviewState(review);
   const settled = review.status !== 'PENDING';
   const queued = label.endsWith('QUEUED');
   const words = names.reviews.get(review.id);
   const row = view.scoreMatrix.find((one) => one.hypothesisId === review.hypothesisId);
   const kind = { promotion: 'Keep this change', 'loop-adoption': 'Install a new version of a loop' }[review.kind] || 'A change';
-  const effect = review.kind === 'promotion'
-    ? 'This version becomes the one later ideas have to beat. The run checks its measurements again first.'
-    : review.hasLoopContent && review.loopId
-      ? `The text below becomes the new version of ${code(review.loopId)}. The old version is kept, and the loops that ship with Loop Factory can't be changed this way.`
+  const effect = review.hasLoopContent && review.loopId
+    ? `The text below is saved as ${code(review.loopId)}. An older version of it is kept. Your own files aren't touched.`
+    : review.kind === 'promotion'
+      ? 'Your yes is recorded with the result. No text came with this change, so nothing is saved.'
       : 'Your yes is recorded. Nothing else is changed by it.';
   const controls = `<div role="group" aria-label="Your answer to ${esc(words?.title || review.id)}">
       <button type="button" class="button button--yes" data-act="approve" aria-pressed="false"${queued ? ' disabled' : ''}>Approve</button>
@@ -222,10 +223,11 @@ function reviewCard(review, view, names, currentLoop) {
   return `<article class="review" id="review-${esc(review.id)}" data-review="${esc(review.id)}" data-review-status="${reviewGroup(label)}" data-review-sha="${esc(review.decisionBindingSha256 || '')}">
   <header><p class="tag tag--${TONE[label] || 'wait'}" data-status>${label}</p><p class="soft">${kind}, asked ${when(review.ts)}</p></header>
   <h3>${esc(words?.title || names.ideas.get(review.hypothesisId) || review.hypothesisId || review.id)}</h3>
-  ${words?.summary ? `<p>${esc(words.summary)}</p>` : ''}
+  ${words?.summary && !row?.measured ? `<p>${esc(words.summary)}</p>` : ''}
   ${row?.measured ? movement(row, view.evidence, true) : ''}
   <p><b>${settled ? 'What a yes does' : 'If you approve'}:</b> ${effect}</p>
-  ${words?.loopContent && review.loopId ? loopText(words.loopContent, currentLoop(review.loopId)) : ''}
+  ${words?.adoption && savedAt ? `<p>Saved as version ${esc(String(words.adoption.version))}. To use it, copy the text from <code>${esc(savedAt(words.adoption.loopId))}</code>.</p>` : ''}
+  ${words?.loopContent && review.loopId ? loopText(words.loopContent, words.loopBefore ?? currentLoop(review.loopId)) : ''}
   <details><summary>What the answer is tied to</summary>${facts([
     ['Decision', code(review.id)], ['Idea', code(review.hypothesisId)], ['Evidence', code(review.evidenceRef)],
     ['decision hash', `<code data-review-binding>${esc(review.decisionBindingSha256 || 'none')}</code>`]
@@ -238,45 +240,48 @@ function reviewCard(review, view, names, currentLoop) {
 }
 
 function loopText(next, now) {
-  if (now === null) return `<details open><summary>The new loop, ${some(next.split('\n').length, 'line')}</summary><pre>${esc(next)}</pre></details>`;
+  if (now === null) return `<details open><summary>The new text, ${some(next.split('\n').length, 'line')}</summary><pre>${esc(next)}</pre></details>`;
   const lines = lineDiff(now, next);
   const changed = lines.filter(([kind]) => kind !== 'same').length;
-  return `<details open><summary>What changes in the loop: ${some(changed, 'line')}</summary><pre>${lines.map(([kind, text]) => (
+  return `<details open><summary>What changes in the text: ${some(changed, 'line')}</summary><pre>${lines.map(([kind, text]) => (
     kind === 'same' ? esc(text) : kind === 'new' ? `<ins>+ ${esc(text)}</ins>` : `<del>- ${esc(text)}</del>`)).join('\n')}</pre></details>`;
 }
 
 // ---------------------------------------------------------------- what was tried
 
-/** Quality from the starting point to this idea, on a line from 0 to 1. */
+const outOf = (quality) => (quality == null ? 'nothing yet' : `${Math.round(quality * 1000) / 10} out of 100`);
+
+/** From the original's score to this one, on a line from 0 to 100. */
 function movement(row, evidence, withWords = false) {
   const from = evidence.baselineQuality;
   const to = row.quality;
   const at = (value) => `${Math.max(0, Math.min(1, value)) * 100}%`;
   const direction = from == null ? 'level' : to > from ? 'better' : to < from ? 'worse' : 'level';
-  const cost = row.deltaCostPct == null ? '' : row.deltaCostPct === 0 ? 'for the same tokens' : `for ${percent(Math.abs(row.deltaCostPct)).replace('+', '')} ${row.deltaCostPct > 0 ? 'more' : 'fewer'} tokens`;
-  const say = from == null ? `Quality ${to}.` : `Quality ${from} before, <b>${to}</b> after, ${cost || 'cost not known'}.`;
+  const by = Math.round(Math.abs(row.deltaCostPct ?? 0) * 100);
+  const length = row.deltaCostPct == null ? '' : by === 0 ? ' The answers are as long as before.' : ` The answers are ${by}% ${row.deltaCostPct > 0 ? 'longer' : 'shorter'}.`;
+  const say = from == null ? `It scores <b>${outOf(to)}</b>.` : `It scores <b>${outOf(to)}</b>. The original scores ${outOf(from)}.${length}`;
   const bar = `<div class="move move--${direction}" aria-hidden="true">${from == null ? '' : `<i class="move__from" style="left:${at(from)}"></i><i class="move__span" style="left:${at(Math.min(from, to))};right:calc(100% - ${at(Math.max(from, to))})"></i>`}<i class="move__to" style="left:${at(to)}"></i></div>`;
-  return `<div class="movement"><p>${say}${withWords ? ` ${row.reverified ? 'The measurement was run again and held.' : 'The measurement has not been run again yet.'}` : ''}</p>${bar}</div>`;
+  return `<div class="movement"><p>${say}${withWords ? ` ${row.reverified ? 'Worked out again from the saved answers, the scores are the same.' : 'The scores have not been worked out again from the saved answers yet.'}` : ''}</p>${bar}</div>`;
 }
 
 const VERDICTS = {
   MOVED_FRONTIER: 'better', NO_MEASUREMENT: 'not measured yet', BELOW_THRESHOLD: 'not enough of a gain to count', BELOW_FLOOR: 'worse than the starting point',
-  STAGED_TRADEOFF: 'better in one way and worse in another, so it waits for you', NOT_REVERIFIED: 'not measured again yet', MODEL_REPORTED: 'reported by the agent itself, so it does not count'
+  STAGED_TRADEOFF: 'better in one way and worse in another, so it is not put forward', NOT_REVERIFIED: 'not measured again yet', MODEL_REPORTED: 'reported by the agent itself, so it does not count'
 };
 
-function tried(view, names) {
+function tried(view, names, campaign) {
   const measured = view.scoreMatrix.filter((row) => row.measured);
   const rest = view.scoreMatrix.filter((row) => !row.measured);
   const name = (row) => names.ideas.get(row.hypothesisId) || row.hypothesisId;
   const start = view.evidence.baselineQuality;
   return `<section id="tried" data-live aria-labelledby="tried-title">
   <h2 id="tried-title">What was tried</h2>
-  <p class="soft">${start == null ? 'No starting point has been measured yet.' : `The starting point has a quality of ${start} from ${some(view.evidence.baselineSamples, 'measurement')}${view.evidence.baselineArtifactOutputTokenEstimate == null ? '' : ` and used about ${number(view.evidence.baselineArtifactOutputTokenEstimate)} tokens`}. Each line runs from 0 to 1; the open mark is the starting point.`}</p>
+  <p class="soft">${start == null ? 'The original has not been measured yet.' : `The original scores ${outOf(start)}, over ${some(view.evidence.baselineSamples, 'run')}. Each line runs from 0 to 100, and the open mark is the original.`}</p>
   <ol class="ideas">${measured.map((row) => `<li>
     <h3>${esc(name(row))}</h3>
     ${movement(row, view.evidence)}
-    <p class="soft">${code(row.route)}, ${esc(VERDICTS[row.verdict] || String(row.verdict || '').toLowerCase().replaceAll('_', ' '))}, ${row.reverified ? 'measured again' : 'measured once'}${row.promotable ? ', ready to keep' : ''}${row.qualityAuthority && row.qualityAuthority !== 'tool-computed' ? ', <b class="need">quality reported by the agent itself, not measured</b>' : ''}</p></li>`).join('')}</ol>
-  ${rest.length ? `<details><summary>${some(rest.length, 'idea')} not measured yet</summary><ul class="plain">${rest.map((row) => `<li>${esc(name(row))} <span class="soft">${code(row.route)}</span></li>`).join('')}</ul></details>` : ''}
+    <p class="soft">${code(row.route)}, ${esc(VERDICTS[row.verdict] || String(row.verdict || '').toLowerCase().replaceAll('_', ' '))}, ${row.reverified ? 'scores checked again' : 'scores not checked again'}${row.promotable ? ', ready to keep' : ''}${row.qualityAuthority && row.qualityAuthority !== 'tool-computed' ? ', <b class="need">quality reported by the agent itself, not measured</b>' : ''}</p></li>`).join('')}</ol>
+  ${rest.length && !campaign ? `<details><summary>${some(rest.length, 'idea')} not measured yet</summary><ul class="plain">${rest.map((row) => `<li>${esc(name(row))} <span class="soft">${code(row.route)}</span></li>`).join('')}</ul></details>` : ''}
   ${measured.length ? `<details><summary>Score matrix, with the raw numbers</summary><div class="wide" tabindex="0" role="region" aria-label="Score matrix"><table>
     <thead><tr><th>Idea</th><th>Quality</th><th>Change</th><th>Artifact output token estimate</th><th>CLI receipt token cost</th><th>Verdict</th></tr></thead>
     <tbody>${measured.map((row) => `<tr><th>${esc(row.hypothesisId)}</th><td>${row.quality}</td><td>${row.deltaQuality == null ? 'none' : `${row.deltaQuality > 0 ? '+' : ''}${row.deltaQuality}`}</td><td>${number(row.artifactOutputTokenEstimate)}</td><td>${number(row.cliReceiptTokenCost)}</td><td>${esc(row.verdict || '')}</td></tr>`).join('')}</tbody></table></div></details>` : '<p class="empty">Nothing has been measured. The score matrix fills up as ideas are tested.</p>'}
@@ -292,7 +297,7 @@ const EVENTS = {
   loop_start: (d) => `Started ${code(d.loop, 'a loop')}`,
   advance_phase: (d) => `Moved to step ${d.phase ?? '?'} of ${code(d.loop, 'the loop')}`,
   auto_transition: (d) => `Moved on to ${code(d.to || d.loop, 'the next loop')}${d.cause ? `, because of ${esc(d.cause.replaceAll('_', ' '))}` : ''}`,
-  baseline_bar_set: (d) => `Measured the starting point: quality ${d.quality ?? 'not known'}`,
+  baseline_bar_set: (d) => `Measured the original: ${outOf(d.quality)}`,
   benchmark_frozen: () => 'Froze the way ideas are measured',
   hypotheses_registered: (d) => `Wrote down ${some(d.count ?? 0, 'idea')} to try`,
   full_test: (d, idea) => `Tested ${idea(d.hypothesisId, 'an idea')}: ${esc(VERDICTS[d.verdict] || String(d.verdict || 'recorded').toLowerCase().replaceAll('_', ' '))}`,

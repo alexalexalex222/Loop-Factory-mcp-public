@@ -12,20 +12,20 @@ import {
 import { loadLoop } from '../src/loops.mjs';
 import { DEFAULT_QUALITY_ORACLE, buildMeasuredContent } from '../src/measure.mjs';
 import { createEngine } from '../src/engine.mjs';
-import { freshEngine, BASELINE_BODY, BASELINE_BODY_V2 } from './helpers.mjs';
+import { freshEngine, writesChanges, BASELINE_BODY, BASELINE_BODY_V2 } from './helpers.mjs';
 
 const okPacket = (route, out) => ({ route, artifacts: [{ role: 'runlog', content: out }], finalOutput: out });
 const benchmark = { name: 'b', taskValueDimensions: ['quality'], resourceDimensions: ['token-cost'], cases: [{ id: 'c1' }], oracle: DEFAULT_QUALITY_ORACLE };
 
 // A configurable mock worker: baseline runs score 0.70; challengers score per `mode`.
 function mockWorker(mode = 'win') {
-  return (contract) => {
+  return writesChanges((contract) => {
     if (contract.kind === 'mine') return { route: contract.route, artifacts: [{ role: 'runlog', content: 'mined' }], finalOutput: 'mined', candidates: mode === 'saturate' ? [] : [{ loop: 'loop-de-loop', title: 'cand' }] };
     if (contract.kind === 'baseline') return okPacket(contract.route, buildMeasuredContent(1000, 0.70));
     // challenger
     if (mode === 'win') return okPacket(contract.route, buildMeasuredContent(900, 0.86));
     return okPacket(contract.route, buildMeasuredContent(1000, 0.70)); // no improvement
-  };
+  });
 }
 
 // ---- full-loop gate -----------------------------------------------------
@@ -318,7 +318,7 @@ test('a new target wakes an idle campaign and resumes automatically', () => {
     noImprovePolicy: 1,
     targets: [{ kind: 'mine', routes: ['claude-opus-4-8'], benchmark }]
   }, {
-    worker,
+    worker: writesChanges(worker),
     idleWait: () => {
       idlePolls++;
       if (idlePolls === 1) {
@@ -567,7 +567,7 @@ test('judge mode: an independent judge scores real outputs; a win QUEUES to the 
     runId: 'c-judge', task: 'improve copy',
     targets: [{ kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY, routes: ['gpt-6.2-sol', 'claude-fable-5-2', 'claude-opus-5-6'],
       benchmark: { mode: 'judge', rubric: 'clearer, more correct', judgeRoute: 'claude-fable-5-2', threshold: 0.6 } }]
-  }, { worker: judgeWorker, maxBatches: 10 });
+  }, { worker: writesChanges(judgeWorker), maxBatches: 10 });
   assert.equal(r.status, 'OK');
   assert.ok(r.transcript.some((t) => t.step === 'judge_verdict' && t.winner === 'challenger'));
   assert.ok(r.transcript.some((t) => t.step === 'subjective_win_queued'));
@@ -583,7 +583,7 @@ test('judge mode refuses a non-builder judge route (judge must match active mode
     runId: 'c-jbad', task: 'x',
     targets: [{ kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY, routes: ['gpt-6.2-sol', 'claude-fable-5-2', 'claude-opus-5-6'],
       benchmark: { mode: 'judge', rubric: 'r', judgeRoute: 'claude-opus-5-6', threshold: 0.6 } }]
-  }, { worker: judgeWorker, maxBatches: 3 });
+  }, { worker: writesChanges(judgeWorker), maxBatches: 3 });
   assert.ok(r.transcript.some((t) => t.step === 'judge_error' && t.reason === 'JUDGE_ROUTE'), 'Terra is a test worker, not a trusted judge under default modelPolicy');
   assert.ok(!r.transcript.some((t) => t.step === 'subjective_win_queued'));
 });

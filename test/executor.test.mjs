@@ -52,6 +52,16 @@ test('exec helpers: allowlist mapping + usage parsing + default-off', () => {
   ]);
 });
 
+test('campaign agents start without the person\'s own rules, skills, hooks, tools or servers', () => {
+  const claude = buildArgs('claude', null, 'claude-haiku-5-5', { clean: true, workspaceRoot: '/empty' });
+  assert.equal(claude[claude.indexOf('--tools') + 1], '');
+  assert.equal(claude[claude.indexOf('--setting-sources') + 1], 'project');
+  for (const flag of ['--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence']) assert.ok(claude.includes(flag), flag);
+  const codex = buildArgs('codex', null, 'gpt-6-luna', { clean: true, workspaceRoot: '/empty' });
+  assert.ok(codex.includes('--ignore-user-config') && codex.includes('features.memories=false'));
+  assert.deepEqual([codex[codex.indexOf('-s') + 1], codex[codex.indexOf('-C') + 1]], ['read-only', '/empty']);
+});
+
 test('codex execution selects the requested model explicitly and returns a hashed invocation receipt', () => {
   const dir = mkdtempSync(join(tmpdir(), 'superloop-fakecodex-'));
   const argvPath = join(dir, 'argv.txt');

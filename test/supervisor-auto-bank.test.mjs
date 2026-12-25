@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runSupervisedCampaign } from '../src/supervisor.mjs';
 import { DEFAULT_QUALITY_ORACLE, buildMeasuredContent } from '../src/measure.mjs';
-import { freshEngine, BASELINE_BODY } from './helpers.mjs';
+import { freshEngine, writesChanges, BASELINE_BODY } from './helpers.mjs';
 import { reviewDecisionBinding } from '../src/review-decisions.mjs';
 
 const okPacket = (route, out) => ({ route, artifacts: [{ role: 'runlog', content: out }], finalOutput: out });
@@ -14,11 +14,11 @@ const benchmark = { name: 'b', taskValueDimensions: ['quality'], resourceDimensi
 const ROUTES = ['claude-opus-4-8', 'gpt-5.5', 'glm-5.2'];
 
 // Challenger always wins the pareto math (0.86 quality at 900 cost vs baseline 0.70 at 1000).
-const winWorker = (contract) => {
+const winWorker = writesChanges((contract) => {
   if (contract.kind === 'mine') return { route: contract.route, artifacts: [{ role: 'runlog', content: 'mined' }], finalOutput: 'mined', candidates: [] };
   if (contract.kind === 'baseline') return okPacket(contract.route, buildMeasuredContent(1000, 0.70));
   return okPacket(contract.route, buildMeasuredContent(900, 0.86));
-};
+});
 
 const improveTarget = (content = BASELINE_BODY) => ({ kind: 'improve', loop: 'loop-de-loop', baselineContent: content, benchmark, routes: ROUTES });
 

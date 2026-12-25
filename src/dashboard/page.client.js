@@ -150,10 +150,13 @@
     var controls = all('button, textarea', card);
     controls.forEach(function (one) { one.disabled = true; });
     post('/apply', { runId: runId, reviewId: id, decision: draft.decision, notes: draft.notes, reviewSha256: draft.reviewSha256 })
-      .then(function () {
+      .then(function (answer) {
         delete drafts[id];
         enableExport();
-        announce(draft.decision === 'approve' ? 'Approval queued.' : 'Denial queued.');
+        var yes = draft.decision === 'approve';
+        announce(answer.state === 'NOT_APPLIED' ? 'Not applied. The card says why.'
+          : answer.state === 'APPLIED' ? (yes ? 'Approved, and applied.' : 'Denied.')
+            : (yes ? 'Approval queued.' : 'Denial queued.'));
         poll();
       })
       .catch(function (error) {

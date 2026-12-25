@@ -63,7 +63,7 @@ test('a proposal to change a loop shows which lines change', () => {
   engine.initialize_loop_run({ runId: 'd2y', task: SPECIFIC_TASK });
   engine.human_review_request({ runId: 'd2y', item: { title: 'x', kind: 'loop-adoption', loopId: 'my-loop', loopContent: 'one\nthree' } });
   const html = renderDashboard(store.load('d2y'), { decisionToken: 't', currentLoop: () => 'one\ntwo' });
-  assert.match(html, /What changes in the loop: 2 lines/);
+  assert.match(html, /What changes in the text: 2 lines/);
   assert.match(html, /<del>- two<\/del>\n<ins>\+ three<\/ins>/);
 });
 

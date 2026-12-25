@@ -4,8 +4,9 @@
 //   node scripts/dashboard-server.mjs [--port 8787] [--home <dir>]
 //
 // It shows every run, takes the person's Approve or Deny, and has one button that stops
-// everything. An answer goes into the run's inbox (runs/<runId>/inbox-decisions.json); the
-// run checks it against the evidence again before applying it.
+// everything. An answer goes into the run's inbox (runs/<runId>/inbox-decisions.json). It is
+// checked against the evidence again before it is applied: by the campaign while that runs,
+// and by this page once it has ended.
 //
 // It listens on 127.0.0.1. An answer or a stop needs a request from this same page, the
 // token of this session, and for an answer the hash of exactly what was reviewed. No MCP
@@ -15,6 +16,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import { createStore } from '../src/store.mjs';
+import { createEngine } from '../src/engine.mjs';
 import { buildConsoleSnapshot } from '../src/console.mjs';
 import { renderDashboard, renderRunSelector } from '../src/dashboard.mjs';
 import { isSafeId, sha256 } from '../src/util.mjs';
@@ -127,6 +129,13 @@ export function buildDashboardServer(theStore = store, thePort = port, options =
     const expected = Buffer.from(decisionToken, 'utf8');
     return supplied.length === expected.length && timingSafeEqual(supplied, expected);
   };
+  const engine = createEngine(theStore);
+  /** Applies the answers that wait, unless a campaign is alive to do it. False means it is. */
+  const applyIfEnded = (runId) => {
+    if (theStore.campaign(runId) === 'running') return false;
+    engine.operator.applyInboxDecisions(runId);
+    return true;
+  };
   return createServer((req, res) => {
     const u = new URL(req.url, 'http://127.0.0.1');
     if (!hostOk(req)) return json(res, 403, { ok: false, error: 'non-loopback Host refused' });
@@ -226,6 +235,10 @@ export function buildDashboardServer(theStore = store, thePort = port, options =
         const replaced = Object.keys(validated).filter((reviewId) => inbox.decisions[reviewId] != null);
         Object.assign(inbox.decisions, validated);
         theStore.writeRunFile(runId, 'inbox-decisions.json', JSON.stringify(inbox, null, 2));
+        if (applyIfEnded(runId)) {
+          const statuses = theStore.load(runId).humanReviews.filter((review) => validated[review.id]).map((review) => review.status);
+          return json(res, 200, { ok: true, state: statuses.includes('PENDING') ? 'NOT_APPLIED' : 'APPLIED', replaced });
+        }
         const decisions = Object.values(validated).map((item) => item.decision);
         const queuedState = decisions.length === 1
           ? (decisions[0] === 'approve' ? 'APPROVAL_QUEUED' : 'DENIAL_QUEUED')
@@ -253,10 +266,13 @@ export function buildDashboardServer(theStore = store, thePort = port, options =
       if (!isSafeId(run) || !theStore.exists(run)) return send(res, 404, 'text/plain', 'unknown run');
       let html;
       try {
+        applyIfEnded(run);
         const state = theStore.load(run);
         html = renderDashboard(state, {
           snapshot: buildServedSnapshot(theStore, run, state), decisionToken, stopped,
-          currentLoop: (loopId) => theStore.readLoop(loopId)?.content ?? null
+          currentLoop: (loopId) => theStore.readLoop(loopId)?.content ?? null,
+          savedAt: (loopId) => theStore.loopTextPath(loopId),
+          campaign: theStore.campaign(run)
         });
       } catch {
         const saved = theStore.readRunFile(run, 'dashboard.html');

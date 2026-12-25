@@ -660,6 +660,9 @@ test('strict real-test accepts at most five unique evidenced findings and exactl
   assert.equal(firstBranch.benchmark.baselineScore.measurementRefs.length, 3);
   assert.ok(firstBranch.supervisionEvents.length >= 6, 'baseline and challenger receipts persisted');
   const firstAgentRun = firstBranch.tests[0].agentRuns[0];
+  // An approval saves the text that was tested, so the test has to keep it.
+  assert.equal(firstBranch.tests[0].workflow.sha256, firstAgentRun.procedureSha256);
+  assert.equal(firstBranch.tests[0].workflow.saveAs, 'loop-de-loop-changed');
   assert.ok(firstAgentRun.rawArtifactRef);
   assert.ok(firstAgentRun.resultArtifactRef);
   assert.ok(firstAgentRun.evaluationArtifactRef);

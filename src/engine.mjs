@@ -2191,6 +2191,29 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
     });
   }
 
+  /** The changed workflow a test ran, saved before the test, so an approval has something to save. */
+  function testedWorkflow(state, given) {
+    if (!given || typeof given !== 'object') return {};
+    const art = given.ref && isSafeId(given.ref) ? store.readArtifact(state.runId, given.ref) : null;
+    if (!art || art.role !== 'workflow') return { error: 'fullTest.workflow.ref must be the id of a file saved with artifact_record { role:"workflow" }: the complete changed workflow the agents ran.' };
+    return {
+      ref: art.id,
+      sha256: art.sha256,
+      saveAs: String(given.saveAs || '').toLowerCase().trim() || null,
+      summary: given.summary ? String(given.summary).slice(0, 300) : null
+    };
+  }
+
+  /** What an approval of this test would save, and what it replaces. Empty when the text isn't what was tested. */
+  function changeToSave(state, test) {
+    const { ref, sha256: tested, saveAs } = test.workflow || {};
+    if (!ref || !saveAs) return {};
+    const art = store.readArtifact(state.runId, ref);
+    if (!art || sha256(art.content) !== tested) return {};
+    const before = state.baseline.artifactId ? store.readArtifact(state.runId, state.baseline.artifactId) : null;
+    return { loopId: saveAs, loopContent: art.content, loopBefore: before ? before.content : null };
+  }
+
   function test_hypothesis(args = {}) {
     const state = loadRun(args);
     if (!state) return blocked(BLOCK.UNKNOWN_RUN, `No run "${args.runId}".`);
@@ -2241,9 +2264,13 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
     const verdict = moved
       ? VERDICT.MOVED_FRONTIER
       : (mv.code === BLOCK.STAGED_TRADEOFF ? BLOCK.STAGED_TRADEOFF : VERDICT.NO_IMPROVEMENT);
+    const workflow = testedWorkflow(state, ft.workflow);
+    if (workflow.error) return blocked(BLOCK.BAD_INPUT, workflow.error);
+    if (workflow.summary) h.title = workflow.summary;
     const tid = nextId(state, 'test', 'test');
     state.tests.push({
       id: tid, hypothesisId: h.id, ts: clock(),
+      ...(workflow.ref ? { workflow } : {}),
       agentRuns: validated.map((v) => ({
         model: v.model,
         tokenCost: v.metrics.tokenCost,
@@ -2355,9 +2382,11 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
     const launches = routes.map((model) => runWorker({ model, prompt, timeoutMs: Number(args.timeoutMs) || undefined, stopFiles }));
     const failed = launches.filter((l) => !l.ok);
     if (failed.length) {
-      logEvent(state, 'execute_full_test_invalid', { failed: failed.map((f) => f.model) });
-      state.updatedAt = clock();
-      store.save(state);
+      // Loaded again: the runs took a while, and a person may have answered something meanwhile.
+      const now = loadRun(args);
+      logEvent(now, 'execute_full_test_invalid', { failed: failed.map((f) => f.model) });
+      now.updatedAt = clock();
+      store.save(now);
       return blocked(BLOCK.EXEC_FAILED,
         `Launched ${routes.length} worker(s); ${failed.length} failed before producing evidence (${failed.map((f) => `${f.model}:${f.reason}`).join(', ')}). An invalid/failed batch does NOT count toward the ${state.config.branchRetirementBatches}-batch retirement.`,
         { failures: failed.map((f) => ({ model: f.model, reason: f.reason, message: f.message })), countedTowardRetirement: false });
@@ -2692,13 +2721,14 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
         id: rid,
         ts: clock(),
         status: 'PENDING',
-        title: `promote ${h.id}`,
+        title: best.workflow?.summary || `promote ${h.id}`,
         kind: 'promotion',
         summary: `${decision.kind}: ${decision.message}`,
         hypothesisId: h.id,
         evidenceRef: best.id,
         loopId: null,
         loopContent: null,
+        ...changeToSave(state, best),
         notes: null
       });
       requireContinuation(state, 'promotion_needs_approval', `Promotion of ${h.id} needs operator review; queue it and continue the next lane while it waits.`);
@@ -2914,7 +2944,7 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
       // loopId + loopContent let the model PROPOSE a concrete loop adoption for operator
       // review: "here is the improved loop text; adopt it as <loopId> if you Approve".
       // The model can only queue this; applying it is operator-only (api.operator).
-      state.humanReviews.push({ id: rid, ts: clock(), status: 'PENDING', title: item.title || rid, kind: item.kind || 'change', summary: item.summary || '', hypothesisId: item.hypothesisId || null, evidenceRef: item.evidenceRef || null, loopId: item.loopId ? String(item.loopId) : null, loopContent: typeof item.loopContent === 'string' ? item.loopContent : null, notes: null });
+      state.humanReviews.push({ id: rid, ts: clock(), status: 'PENDING', title: item.title || rid, kind: item.kind || 'change', summary: item.summary || '', hypothesisId: item.hypothesisId || null, evidenceRef: item.evidenceRef || null, loopId: item.loopId ? String(item.loopId) : null, loopContent: typeof item.loopContent === 'string' ? item.loopContent : null, ...(typeof item.loopBefore === 'string' ? { loopBefore: item.loopBefore } : {}), notes: null });
       requireContinuation(state, 'human_review_queued', `Review item ${rid} was queued; dashboard review cannot block deterministic progress.`);
       state.updatedAt = clock();
       const dash = writeDashboardForState(state);
@@ -3595,7 +3625,9 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
           review.status = 'APPROVED'; review.resolvedAt = ts; review.notes = d.notes || review.notes;
           review.adoption = { loopId: a.loopId, version: a.version, sha256: a.sha256 };
           logEvent(state, 'loop_adopted', { reviewId, loopId: a.loopId, version: a.version });
-          applied.push({ reviewId, reviewSha256: currentReviewSha256, adopted: { loopId: a.loopId, version: a.version }, enforcedVia: `loop_start { loop:"${a.loopId}" }` });
+          const measuredWin = review.kind === 'promotion' ? { approved: true, kind: 'promotion', hypothesisId: review.hypothesisId } : {};
+          if (review.kind === 'promotion') logEvent(state, 'promotion_approved', { reviewId, hypothesisId: review.hypothesisId });
+          applied.push({ reviewId, reviewSha256: currentReviewSha256, ...measuredWin, adopted: { loopId: a.loopId, version: a.version }, enforcedVia: `loop_start { loop:"${a.loopId}" }` });
         } else if (review.kind === 'promotion') {
           // Step 2 — operator-approves a champion. Flipping the review to APPROVED is the
           // gate; the next promotion_request for this hypothesis records the champion.
@@ -3730,11 +3762,16 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
       return blocked(BLOCK.OPERATOR_IS_STOP, 'A person pressed stop. Nothing starts until they press Start again on the dashboard.');
     }
     const limit = Number(env.SUPER_LOOP_MAX_BATCHES);
-    return runSupervisedCampaign(api, { ...(args.config || {}), runId: args.runId }, {
-      worker: (contract) => executorWorker(contract, process.env, stopFiles),
-      maxBatches: Number.isInteger(limit) && limit > 0 ? limit : 3,
-      stopCheck: () => stopFiles.some((file) => existsSync(file))
-    });
+    const noLongerRunning = isSafeId(args.runId) ? store.markRunning(args.runId) : () => {};
+    try {
+      return runSupervisedCampaign(api, { ...(args.config || {}), runId: args.runId }, {
+        worker: (contract) => executorWorker(contract, process.env, stopFiles),
+        maxBatches: Number.isInteger(limit) && limit > 0 ? limit : 3,
+        stopCheck: () => stopFiles.some((file) => existsSync(file))
+      });
+    } finally {
+      noLongerRunning();
+    }
   };
   return api;
 }

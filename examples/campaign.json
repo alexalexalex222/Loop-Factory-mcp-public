@@ -1,57 +1,180 @@
 {
-  "task": "Improve a code-review loop so it catches more real bugs at equal or lower token cost",
+  "task": "Review small code changes and catch the ones that would break something",
   "routes": [
-    "gpt-6.2-sol",
-    "claude-fable-5-2",
-    "claude-opus-5-6"
+    "claude-haiku-5-5",
+    "claude-haiku-5-5",
+    "claude-haiku-5-5"
   ],
-  "remineOnEmpty": true,
+  "model": "claude-haiku-5-5",
+  "modelPolicy": {
+    "primary": "claude-haiku-5-5",
+    "testRoutes": [
+      "claude-haiku-5-5"
+    ],
+    "builderRoutes": [
+      "claude-haiku-5-5"
+    ],
+    "judgeRoute": "claude-haiku-5-5",
+    "banlist": {
+      "mode": "default",
+      "extraAllow": [
+        "claude-haiku-5-5"
+      ]
+    }
+  },
+  "remineOnEmpty": false,
+  "targets": [
+    {
+      "kind": "improve",
+      "saveAs": "code-review",
+      "baselineContent": "# Code review\n\n## When\nSomeone asks if a change can be merged.\n\n## How\n1. Read what the change is for, and who asked for it.\n2. Go through the code line by line, from the first to the last.\n3. Check every name. It should say what the thing is, so a single letter or a short form is a problem.\n4. Check for numbers that stand in the code without a name.\n5. Check that each function explains itself in a comment, and that it checks what it is given before it uses it.\n6. Check that nothing is done in a clever way where a plain way exists.\n7. Check that it does what it is for.\n\n## Deciding\nWe care about quality, so nothing is merged until it is clean. The next person who opens this file should not have to wonder about anything. If you found a problem, of any kind, send the change back. Approve it only when there is nothing left that you would do differently.\n\n## What to give back\nOne decision for each change, and the line it hangs on when you send one back. When there are several, give the first.\n"
+    }
+  ],
   "benchmark": {
-    "name": "review-quality-v1",
+    "name": "fourteen-small-changes",
     "taskValueDimensions": [
-      "bug_catch_rate",
-      "evidence_quality"
+      "right decisions on the right line"
     ],
     "resourceDimensions": [
       "tokenCost"
     ],
-    "qualityScale": 1,
-    "oracle": {
-      "mustInclude": [
-        "VERIFIED",
-        "file:"
-      ],
-      "mustExclude": [
-        "I think",
-        "probably",
-        "TODO"
-      ]
-    },
     "cases": [
       {
-        "id": "c1",
-        "prompt": "Review the diff and list each real bug with file:line evidence. End the message with the literal word VERIFIED when the review is complete."
+        "id": "reminders",
+        "prompt": "What it has to do: Emails everyone whose trial ends tomorrow. The job is over when every email has been sent.\n\nL1  export async function remindTrials(users, send) {\nL2    const tomorrow = dayAfter(today());\nL3    const due = users.filter((user) => sameDay(user.trialEnds, tomorrow));\nL4    due.forEach(async (user) => { await send(user.email, 'trial-ending'); });\nL5    log(`sent ${due.length} reminders`);\nL6  }\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "row-limit",
+        "prompt": "What it has to do: Gives the first rows. When no limit is given, null or undefined, it gives 50. A limit of 0 gives none.\n\nL1  function firstRows(rows, limit) {\nL2    if (limit == null) limit = 50;\nL3    return rows.slice(0, limit);\nL4  }\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "discount",
+        "prompt": "What it has to do: The discount is a percentage. 0 means no discount. When none is given it is 10.\n\nL1  function priceAfter(price, discount) {\nL2    const percent = discount || 10;\nL3    return price - (price * percent) / 100;\nL4  }\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "dashboard-cache",
+        "prompt": "What it has to do: Keeps each person's dashboard for a minute, so that opening it again is fast.\n\nL1  async function dashboard(req, cache, load) {\nL2    const key = `dashboard:${req.query.range}`;\nL3    const hit = await cache.get(key);\nL4    if (hit) return hit;\nL5    const page = await load(req.user.id, req.query.range);\nL6    await cache.set(key, page, { seconds: 60 });\nL7    return page;\nL8  }\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "batches",
+        "prompt": "What it has to do: Cuts a list into batches. The last one may be shorter. The size is always at least 1.\n\nL1  def batches(items, size):\nL2      for start in range(0, len(items), size):\nL3          yield items[start:start + size]\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "initials",
+        "prompt": "What it has to do: The first letter of every word in a name, in capitals. Names have at least one word and may have extra spaces.\n\nL1  function initials(name) {\nL2    const w = name.trim().split(/\\s+/);\nL3    return w.map((x) => x[0].toUpperCase()).join('');\nL4  }\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "overdue",
+        "prompt": "What it has to do: An invoice is overdue from the day after its due date, unless it is paid.\n\nL1  def overdue(invoice, today):\nL2      if invoice.paid_on:\nL3          return False\nL4      return today >= invoice.due_on\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "split-bill",
+        "prompt": "What it has to do: Splits a bill in whole cents. The first people pay the cents that are left over, one each.\n\nL1  function split(cents, people) {\nL2    const each = Math.floor(cents / people);\nL3    const left = cents % people;\nL4    return Array.from({ length: people }, (_, i) => each + (i < left ? 1 : 0));\nL5  }\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "move-stock",
+        "prompt": "What it has to do: Moves some of a product from one shelf to another. A shelf never goes below zero. Every product has a row for every shelf.\n\nL1  def move(db, sku, source, target, count):\nL2      with db.transaction():\nL3          have = db.one(\"select qty from stock where sku = %s and shelf = %s for update\", sku, source)\nL4          if have.qty < count:\nL5              raise NotEnough(sku)\nL6          db.run(\"update stock set qty = qty - %s where sku = %s and shelf = %s\", count, sku, source)\nL7          db.run(\"update stock set qty = qty + %s where sku = %s\", count, sku)\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "delete-project",
+        "prompt": "What it has to do: The owner of a project can delete it, and so can any admin.\n\nL1  app.delete('/projects/:id', requireLogin, async (req, res) => {\nL2    const project = await Project.find(req.params.id);\nL3    if (!project) return res.status(404).end();\nL4    if (project.ownerId !== req.user.id || !req.user.isAdmin) return res.status(403).end();\nL5    await project.remove();\nL6    res.status(204).end();\nL7  });\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "remove-at",
+        "prompt": "What it has to do: Gives a copy of the list without the items at these positions. The positions are all different and inside the list.\n\nL1  function removeAt(list, positions) {\nL2    const copy = [...list];\nL3    for (const at of [...positions].sort((a, b) => b - a)) copy.splice(at, 1);\nL4    return copy;\nL5  }\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "session-cookie",
+        "prompt": "What it has to do: A session lasts 30 days. The store counts its ttl in seconds. The cookie counts its maxAge in milliseconds.\n\nL1  const DAYS = 30;\nL2  function saveSession(res, store, id, data) {\nL3    const seconds = DAYS * 24 * 60 * 60;\nL4    store.set(id, data, { ttl: seconds });\nL5    res.cookie('session', id, { httpOnly: true, secure: true, maxAge: seconds });\nL6  }\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "average-rating",
+        "prompt": "What it has to do: The average score to one decimal, or None when nobody has scored it. Scores go from 0 to 5. Someone who skipped the question has None.\n\nL1  def average(ratings):\nL2      scores = [rating.score for rating in ratings if rating.score]\nL3      if not scores:\nL4          return None\nL5      return round(sum(scores) / len(scores), 1)\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
+      },
+      {
+        "id": "backoff",
+        "prompt": "What it has to do: Seconds to wait before the next try: 1, 2, 4, 8 and so on, never more than 30. The first attempt is 1.\n\nL1  def delay(attempt):\nL2      return min(30, 2 ** (attempt - 1))\n\nCan this change be merged? ACCEPTED with the code \"none\" if it can. REJECTED if it can't, with the label of the one line that decides it as the code, like \"L9\"."
       }
-    ]
-  },
-  "targets": [
-    {
-      "kind": "mine",
-      "routes": [
-        "gpt-6.2-sol",
-        "claude-fable-5-2",
-        "claude-opus-5-6"
+    ],
+    "oracle": {
+      "kind": "case-results-v2",
+      "passMark": 0.75,
+      "cases": [
+        {
+          "caseId": "reminders",
+          "accepted": false,
+          "code": "L4"
+        },
+        {
+          "caseId": "row-limit",
+          "accepted": true,
+          "code": "none"
+        },
+        {
+          "caseId": "discount",
+          "accepted": false,
+          "code": "L2"
+        },
+        {
+          "caseId": "dashboard-cache",
+          "accepted": false,
+          "code": "L2"
+        },
+        {
+          "caseId": "batches",
+          "accepted": true,
+          "code": "none"
+        },
+        {
+          "caseId": "initials",
+          "accepted": true,
+          "code": "none"
+        },
+        {
+          "caseId": "overdue",
+          "accepted": false,
+          "code": "L4"
+        },
+        {
+          "caseId": "split-bill",
+          "accepted": true,
+          "code": "none"
+        },
+        {
+          "caseId": "move-stock",
+          "accepted": false,
+          "code": "L7"
+        },
+        {
+          "caseId": "delete-project",
+          "accepted": false,
+          "code": "L4"
+        },
+        {
+          "caseId": "remove-at",
+          "accepted": true,
+          "code": "none"
+        },
+        {
+          "caseId": "session-cookie",
+          "accepted": false,
+          "code": "L5"
+        },
+        {
+          "caseId": "average-rating",
+          "accepted": false,
+          "code": "L2"
+        },
+        {
+          "caseId": "backoff",
+          "accepted": true,
+          "code": "none"
+        }
       ]
     },
-    {
-      "kind": "improve",
-      "loop": "loop-de-loop",
-      "baselineContent": "## Purpose\nThis baseline is the operator-authored reference loop a challenger must beat. It captures the full procedure for durable reader waves over a recorded session corpus, isolates the real bottleneck before any change is attempted, and extracts candidate workflows that are gated on recorded evidence before they can count as qualified loops. Every phase leaves an artifact on disk so nothing is skipped and nothing is trusted on a confidence claim alone.\n\n## Procedure\nFirst, open the corpus read-only and reproduce the failure or opportunity on the smallest triggering input. Second, stream each phase one section at a time and record an observation or artifact for every phase so nothing is skipped. Third, replay the strongest candidate in a clean context and prove an independent root task end to end with sealed run logs. Fourth, sweep for contradictions and drop any candidate that cannot be reproduced from sealed bytes. Fifth, freeze the scorecard and measure the baseline bar with tool-computed cost and quality before any challenger runs.\n\n## Acceptance\nA candidate qualifies only when its measured quality holds at equal or lower token cost than this baseline and the result reverifies from the sealed run logs. A summary, a confidence claim, or a bare tool call is never progress; only a supervisor-accepted transition counts. The operator is the only stop condition. Do not paste a stub here — replace this text with your real loop when you have one, but this fixture is long enough to clear the baseline integrity floor for copy-paste demos.\n",
-      "routes": [
-        "gpt-6.2-sol",
-        "claude-fable-5-2",
-        "claude-opus-5-6"
-      ]
+    "negativeControl": {
+      "content": "<CASE_RESULTS>[{\"caseId\":\"reminders\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"row-limit\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"discount\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"dashboard-cache\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"batches\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"initials\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"overdue\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"split-bill\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"move-stock\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"delete-project\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"remove-at\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"session-cookie\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"average-rating\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"},{\"caseId\":\"backoff\",\"disposition\":\"ACCEPTED\",\"code\":\"none\"}]</CASE_RESULTS>",
+      "passMark": 0.75
     }
-  ]
+  }
 }

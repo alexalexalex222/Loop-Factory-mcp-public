@@ -22,7 +22,7 @@ const claudeSettings = (secret) => ({
   }
 });
 
-const CODEX_OFF = [
+export const CODEX_OFF = [
   'apps', 'plugins', 'hooks', 'memories', 'goals', 'image_generation',
   'computer_use', 'browser_use', 'in_app_browser'
 ];

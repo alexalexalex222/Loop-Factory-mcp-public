@@ -78,7 +78,7 @@ How the jobs were chosen, with every measurement, is in [how the jobs were tuned
 
 ## The longer version
 
-Loop Factory began as a system for improving whole workflows, and that half is still here. Agents propose changes, each change is tested against a locked original and a placebo, and nothing is applied until you approve it at a dashboard. See [the factory](docs/the-factory.md).
+Loop Factory began as a system for improving whole workflows, and that half is still here. One agent writes a changed version, others follow the original and the changed one on the same cases, and the right answers are counted. A version that does better waits for your yes or no. See [the factory](docs/the-factory.md).
 
 One saved test from July can be checked again on your computer in about a second, with no model. In it a changed workflow beat the original in all five repeats and the placebo never did, though it still didn't solve every case.
 

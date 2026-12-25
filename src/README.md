@@ -43,6 +43,7 @@
 | `tools.mjs` | what those tools are called and what they take |
 | `supervisor.mjs` | drives a campaign without an agent in charge |
 | `campaign-inbox.mjs`, `campaign-scheduler-state.mjs` | work you add while it runs, and where it was if it has to restart |
+| `workflow-prompts.mjs` | what an ordinary campaign says to its agents: follow this workflow, change it, or look for one |
 | `executor.mjs`, `schemas/` | starts the agents of a campaign, only if you allowed it, and the shape their answers must have |
 | `models.mjs`, `host.mjs` | which models may be used, and which agents are installed |
 | `loops.mjs`, `store.mjs`, `state-home.mjs` | the bundled loops, the saved files, and where those are |

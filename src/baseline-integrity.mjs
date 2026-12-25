@@ -61,7 +61,7 @@ export function checkBaselineIntegrity(content) {
     return {
       ok: false,
       code: BLOCK.BASELINE_TOO_SHALLOW,
-      reason: `Baseline is too thin to be a real bar (~${tokenEstimate} tokens; a real baseline carries real content).`,
+      reason: `The original is too short to measure a change against: about ${tokenEstimate} tokens, and it needs 200 (around 150 words).`,
       evidence: { tokenEstimate, minTokens: 200 }
     };
   }
@@ -71,7 +71,7 @@ export function checkBaselineIntegrity(content) {
     return {
       ok: false,
       code: BLOCK.BASELINE_TOO_SHALLOW,
-      reason: `Baseline lacks the structure of a real reference (found ${headers} markdown header(s) and ${codeBlocks} non-empty code block(s); need at least 3 of either).`,
+      reason: `The original needs at least three headings (## like this) or three code blocks. It has ${headers} and ${codeBlocks}.`,
       evidence: { headers, codeBlocks }
     };
   }

@@ -61,7 +61,9 @@ test('standalone CLI idles after one fake Codex mine and exits through the real 
       '{"type":"turn.completed","usage":{"input_tokens":10,"cached_input_tokens":0,"output_tokens":5,"reasoning_output_tokens":0}}'
     ].join('\n') + '\n'
   });
+  writeFileSync(join(root, 'runbook.md'), 'We release on Tuesdays.');
   writeFileSync(configPath, JSON.stringify({
+    evidenceSources: ['runbook.md'],
     task: 'Mine the configured corpus for novel evidence-backed loop candidates.',
     model: 'gpt-6.2-sol',
     routes: ['gpt-6.2-sol'],
@@ -93,7 +95,7 @@ test('standalone CLI idles after one fake Codex mine and exits through the real 
   child.stderr.on('data', (chunk) => { output += chunk; });
 
   try {
-    await waitFor(() => output.includes('campaign_idle'));
+    await waitFor(() => output.includes('Nothing to do. It waits'));
     assert.equal(readFileSync(countFile, 'utf8'), '1');
     assert.equal(child.exitCode, null, 'the scheduler remains alive while idle');
     await new Promise((resolve) => setTimeout(resolve, 600));
@@ -102,8 +104,8 @@ test('standalone CLI idles after one fake Codex mine and exits through the real 
     writeFileSync(stopFile, '');
     const exit = await waitForExit(child);
     assert.equal(exit.code, 0, output);
-    assert.match(output, /stoppedBy: operator-stop/);
-    assert.match(output, /idle policy: zero inference/);
+    assert.match(output, /The campaign is over\. You stopped it\./);
+    assert.match(output, /When it runs out of work it waits, without starting a model/);
     assert.equal(existsSync(join(home, 'runs', runId, 'state.json')), true);
     const state = JSON.parse(readFileSync(join(home, 'runs', runId, 'state.json'), 'utf8'));
     const workerEvents = (state.supervisionEvents || []).filter((event) => event.type === 'worker_verdict');

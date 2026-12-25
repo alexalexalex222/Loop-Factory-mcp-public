@@ -59,7 +59,7 @@ try {
   const packageRoot = join(installDir, 'node_modules', 'loop-factory');
   const required = [
     'package.json', 'LICENSE', 'README.md', 'hosts/registry.json',
-    'examples/campaign.json', 'examples/campaign-improve-only.json',
+    'examples/campaign.json',
     'loops/strip-miner.txt', 'loops/loop-de-loop.md',
     'src/server.mjs', 'src/cli.mjs', 'scripts/run-campaign.mjs', 'src/try/page/page.css', 'src/dashboard/page.css',
     'cases/check-kit.mjs'

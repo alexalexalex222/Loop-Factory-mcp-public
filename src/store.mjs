@@ -141,6 +141,26 @@ export function createStore(homeDir) {
       if (!existsSync(full)) return null;
       try { return readFileSync(full, 'utf8'); } catch { return null; }
     },
+    // While a campaign runs, it applies the person's answers itself, between two steps. When it
+    // has ended, the dashboard does. This file is how the dashboard can tell.
+    markRunning(runId) {
+      const write = (pid) => this.writeRunFile(runId, 'campaign.json', JSON.stringify({ pid }));
+      write(process.pid);
+      return () => write(null);
+    },
+    /** 'running', 'over', or null for a run that an agent drives itself. */
+    campaign(runId) {
+      const id = [runId, String(runId).replace(/-t\d+$/, '')].find((one) => this.runFileExists(one, 'campaign.json'));
+      if (!id) return null;
+      try {
+        const { pid } = JSON.parse(this.readRunFile(id, 'campaign.json'));
+        if (!pid) return 'over';
+        process.kill(pid, 0);
+        return 'running';
+      } catch (error) {
+        return error.code === 'EPERM' ? 'running' : 'over';
+      }
+    },
     runFileExists(runId, relPath) {
       return existsSync(runFilePath(runId, relPath));
     },
@@ -162,6 +182,10 @@ export function createStore(homeDir) {
       assertWithin(loopsRoot, target, 'loopId');
       return target;
     },
+    /** The same text as a plain file, to read or copy. The .json is the one that counts. */
+    loopTextPath(loopId) {
+      return this.loopPath(loopId).replace(/\.json$/, '.md');
+    },
     loopExists(loopId) {
       return exactEntry(loopsRoot, `${loopId}.json`) && existsSync(this.loopPath(loopId));
     },
@@ -173,6 +197,7 @@ export function createStore(homeDir) {
       assertNewPortableEntry(loopsRoot, record.id, 'loopId', '.json');
       mkdirSync(loopsRoot, { recursive: true });
       atomicWrite(this.loopPath(record.id), JSON.stringify(record, null, 2));
+      atomicWrite(this.loopTextPath(record.id), record.content);
       return record.id;
     },
     readLoop(loopId) {

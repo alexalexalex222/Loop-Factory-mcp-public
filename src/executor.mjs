@@ -18,6 +18,8 @@
 //   - PATH resolution by filesystem stat (reused from host.mjs); a missing binary is
 //     refused, not guessed.
 //   - hard timeout + kill, bounded output buffer.
+import { changePrompt, followPrompt, searchPrompt } from './workflow-prompts.mjs';
+import { agentEnv, CODEX_OFF } from './try/agents.mjs';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -169,6 +171,7 @@ export function schemaPathForContract(contract = {}) {
 }
 
 export function buildArgs(bin, slug, model, {
+  clean = false,
   strictIsolation = false,
   schemaPath = null,
   workspaceRoot = null,
@@ -178,7 +181,8 @@ export function buildArgs(bin, slug, model, {
     case 'claude': return [
       '-p',
       '--output-format', 'json',
-      '--model', String(model || '')
+      '--model', String(model || ''),
+      ...(clean ? ['--setting-sources', 'project', '--strict-mcp-config', '--tools', '', '--disable-slash-commands', '--no-session-persistence'] : [])
     ];
     // `codex exec` refuses to run outside a trusted/git directory unless told to skip
     // that check; the supervisor's run dir is not a git repo, so the flag is required.
@@ -193,6 +197,10 @@ export function buildArgs(bin, slug, model, {
         '-s', 'read-only',
         '-c', 'suppress_unstable_features_warning=true'
       ];
+      if (clean && !strictIsolation) {
+        args.push('--ignore-user-config', ...CODEX_OFF.flatMap((feature) => ['-c', `features.${feature}=false`]));
+        args.push('--color', 'never', '-C', workspaceRoot);
+      }
       if (strictIsolation) {
         args.push('-c', `model_reasoning_effort="${reasoningEffort}"`);
         args.push('--ignore-user-config');
@@ -426,6 +434,20 @@ export function inspectWorkerIsolation(stdout) {
 }
 
 export function buildExecutorPrompt(contract = {}) {
+  if (contract.asks === 'search') return searchPrompt({ files: contract.evidenceCapsule, task: contract.task, requirements: contract.requirements });
+  if (contract.asks) {
+    const ask = contract.asks === 'change' ? changePrompt : followPrompt;
+    return ask({
+      workflow: contract.procedureContent,
+      cases: contract.frozenCases,
+      task: contract.task,
+      requirements: contract.requirements,
+      answerForm: contract.answerForm,
+      tried: contract.tried,
+      score: contract.score,
+      idea: contract.hypothesis && (contract.hypothesis.operation || contract.hypothesis.title)
+    });
+  }
   const target = contract.target || null;
   const hypothesis = contract.hypothesis || null;
   const kind = contract.kind || 'challenger';
@@ -593,7 +615,8 @@ export function executorWorker(contract, env = process.env, stopFiles = []) {
     prompt,
     env,
     stopFiles,
-    executionContract: strictCodex ? effectiveContract : null
+    executionContract: strictCodex ? effectiveContract : null,
+    clean: !!contract.asks
   });
   if (!r.ok) {
     const failedRunlog = [
@@ -658,6 +681,8 @@ const STOPPED_BY_A_PERSON = 'A person pressed stop. Nothing starts until they sa
 /**
  * Launch ONE allowlisted worker and capture its output. Synchronous on purpose
  * (matches the rest of the engine; one tool call runs at a time over stdio).
+ * `clean` starts it in an empty folder without the person's own rules, skills, hooks, tools or
+ * MCP servers, so that a score is about the workflow and not about whose computer it ran on.
  * @returns {{ ok, model, bin, binPath, stdout, exitCode, timedOut, tokenUsage, reason? }}
  */
 export function runWorker({
@@ -667,7 +692,8 @@ export function runWorker({
   cwd,
   env = process.env,
   stopFiles = [],
-  executionContract = null
+  executionContract = null,
+  clean = false
 } = {}) {
   const stopped = () => stopFiles.some((file) => existsSync(file));
   if (stopped()) return { ok: false, model, bin: null, reason: 'STOPPED', message: STOPPED_BY_A_PERSON };
@@ -698,10 +724,12 @@ export function runWorker({
   }
   const strictIsolation = bin === 'codex' && executionContract?.toolPolicy === 'none';
   const schemaPath = strictIsolation ? schemaPathForContract(executionContract) : null;
-  const workspaceRoot = strictIsolation
+  const ownFolder = strictIsolation || clean;
+  const workspaceRoot = ownFolder
     ? mkdtempSync(join(tmpdir(), 'loop-factory-worker-'))
     : (cwd || null);
   const args = buildArgs(bin, execSlugForRoute(model), model, {
+    clean,
     strictIsolation,
     schemaPath,
     workspaceRoot,
@@ -712,7 +740,7 @@ export function runWorker({
   try {
     launch = buildProcessLaunch({ binPath, args, env });
   } catch (error) {
-    if (strictIsolation) rmSync(workspaceRoot, { recursive: true, force: true });
+    if (ownFolder) rmSync(workspaceRoot, { recursive: true, force: true });
     return {
       ok: false, model, bin, binPath, reason: 'EXEC_ADAPTER_REFUSED',
       message: `worker launch adapter refused the resolved binary: ${error.message}`
@@ -720,7 +748,7 @@ export function runWorker({
   }
   // codex's wrapper alias unsets OPENAI_BASE_URL; replicate that for the child so a
   // stray base-url env can't redirect the worker to the wrong endpoint.
-  const childEnv = { ...env };
+  const childEnv = clean ? agentEnv(env, workspaceRoot) : { ...env };
   if (bin === 'codex') delete childEnv.OPENAI_BASE_URL;
   // Operator-only authority and plan-lock values belong to the supervisor process,
   // never to a spawned worker. A worker cannot be allowed to inherit the credentials
@@ -844,6 +872,6 @@ export function runWorker({
     };
   } finally {
     // The empty folder a worker was shut in. Nothing in it is evidence.
-    if (strictIsolation) rmSync(workspaceRoot, { recursive: true, force: true });
+    if (ownFolder) rmSync(workspaceRoot, { recursive: true, force: true });
   }
 }

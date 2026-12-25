@@ -6,16 +6,16 @@
 // Usage:
 //   SUPER_LOOP_ALLOW_EXEC=1 node scripts/run-campaign.mjs --config campaign.json [--run-id ID] [--stop-file PATH] [--max-batches N] [--home DIR]
 //
-// campaign.json:
-//   { "task":"...", "routes":["claude-opus-5-6","gpt-6.2-sol","claude-opus-5-6"],
-//     "benchmark": { "name":"...", "taskValueDimensions":["..."], "resourceDimensions":["..."], "cases":[{"id":"c1"}], "oracle":"..." },
-//     "targets": [
-//       { "kind":"mine", "routes":["..."] },
-//       { "kind":"improve", "loop":"loop-de-loop", "baselineContent":"<loop text>", "benchmark":{...}, "routes":["..."] }
-//     ],
-//     "remineOnEmpty": true }
+// examples/campaign.json is a complete config. The parts:
+//   task       what the workflow is for
+//   routes     three to five models. Each one runs every version once, so the same model may be named three times.
+//   benchmark  the cases, and the right answer to each. The agents see the cases and never the answers.
+//   targets    { "kind":"improve", "saveAs":"name", "baselineContent":"<the workflow>" }  improve this workflow
+//              { "kind":"mine" }                       look for workflows in the files of "evidenceSources" first
+//   remineOnEmpty  true keeps it waiting for new work when it runs out, without starting a model
 import { readFileSync, existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildServer } from '../src/server.mjs';
 import {
@@ -48,6 +48,18 @@ if (config.stopFile !== undefined) {
   process.stderr.write('stopFile in the config file is ignored. Name it yourself with --stop-file or SUPER_LOOP_STOP_FILE.\n');
 }
 const realTestMode = process.argv.includes('--real-test');
+if (!realTestMode && (config.targets || []).some((target) => target.kind === 'mine')) {
+  // The agent that looks for workflows sees these files and nothing else.
+  const found = resolveEvidenceCapsule(dirname(resolve(configPath)), config.evidenceSources);
+  if (!found.ok || !found.capsule.length) {
+    process.stderr.write(found.errors.length
+      ? `error: ${found.errors.join('\nerror: ')}\n`
+      : 'error: this campaign has a "mine" target, but no files to look in. Name them in "evidenceSources", as paths from the folder of the config file, or leave that target out.\n');
+    process.stderr.write('No agent was started.\n');
+    process.exit(2);
+  }
+  config = { ...config, evidenceManifest: found.manifest, evidenceCapsule: found.capsule };
+}
 if (realTestMode) {
   const approvedPlan = arg('--approved-plan');
   const repositoryRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -89,6 +101,7 @@ const maxBatches = realTestMode
   ? REAL_TEST_LIMITS.maxImprovementAttempts
   : (maxBatchesArg != null ? Number(maxBatchesArg) : Infinity);
 const home = arg('--home');
+const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'cli.mjs');
 
 const { engine, store } = buildServer(home ? { home } : {});
 if (store.isStopped()) {
@@ -109,11 +122,11 @@ const idleWait = continuousMode
     })
   : null;
 
-process.stdout.write(`super-loop autonomous supervisor · run ${runId}\n`);
+process.stdout.write(`Loop Factory campaign ${runId}\n`);
 process.stdout.write(`To stop it: Ctrl-C here, the Stop button on the dashboard, or a file called ${stopFiles.at(-1)}. You are the only stop.\n`);
 if (continuousMode) {
-  process.stdout.write(`idle policy: zero inference after one saturated mining pass; poll ${idlePollMs}ms\n`);
-  process.stdout.write(`target inbox: ${campaignTargetInboxPath(store, runId)}\n`);
+  process.stdout.write('When it runs out of work it waits, without starting a model.\n');
+  process.stdout.write(`To give it more: ${campaignTargetInboxPath(store, runId)}\n`);
 }
 
 // Serve the dashboard so review is explicit and hash-bound: choose Approve/Deny,
@@ -128,11 +141,15 @@ if (!process.argv.includes('--no-dashboard')) {
     dashChild = spawn(process.execPath, dashArgs, { stdio: 'inherit' });
     const killDash = () => { try { if (dashChild && !dashChild.killed) dashChild.kill(); } catch { /* ignore */ } };
     process.on('exit', killDash);
-    process.on('SIGINT', () => { killDash(); process.exit(130); });
-    process.on('SIGTERM', () => { killDash(); process.exit(143); });
-    process.stdout.write(`dashboard: http://127.0.0.1:${dashPort} — choose Approve/Deny, confirm the session-authorized queue action, then watch persisted state. No files.\n`);
+    process.stdout.write(`Dashboard: http://127.0.0.1:${dashPort}. A change that does better waits there for your yes or no.\n`);
   } catch (e) { process.stdout.write(`(dashboard server not started: ${e.message})\n`); }
 }
+
+// While this file is there, the dashboard leaves your answers to this campaign.
+const noLongerRunning = store.markRunning(runId);
+process.on('exit', noLongerRunning);
+process.on('SIGINT', () => process.exit(130));
+process.on('SIGTERM', () => process.exit(143));
 
 const result = runSupervisedCampaign(engine, { ...config, runId }, {
   worker: (contract) => executorWorker(contract, process.env, stopFiles),
@@ -150,16 +167,33 @@ if (result === 'MISSING_FULL_PRIVATE_LOOPS') { process.stdout.write('MISSING_FUL
 if (campaignHasCaptureMilestone(result.transcript)) {
   try {
     const cap = captureTrajectory(engine, runId, { store, reason: 'campaign-milestone' });
-    if (cap.captured) process.stdout.write(`trajectory captured: ${cap.path} (${cap.lines} lines, sha256 ${cap.sha256.slice(0, 12)}…)\n`);
+    if (cap.captured) process.stdout.write(`A record of every step: ${cap.path}\n`);
     else process.stdout.write(`trajectory NOT captured (${cap.reason})${cap.reason === 'gate-partitioned' ? ' — held-out run, never exported' : ''}\n`);
   } catch (e) { process.stdout.write(`(trajectory capture skipped: ${e.message})\n`); }
 }
 
-process.stdout.write('\n=== campaign halted ===\n');
-process.stdout.write(`stoppedBy: ${result.stoppedBy || result.code || result.status}\n`);
-process.stdout.write(`Stones banked: ${(result.stones || []).length} · valid FullTestBatches: ${result.batchesTotal ?? 0}\n`);
+const STOPPED = {
+  'operator-stop': 'You stopped it.',
+  'maxBatches-safety-cap (NOT completion)': 'It did the rounds you allowed.',
+  'queue-drained (NOT completion)': 'It ran out of work.',
+  'idle-no-new-work (NOT completion)': 'It ran out of work.'
+};
+const why = result.stoppedBy || result.message || result.code || result.status;
+process.stdout.write(`\nThe campaign is over. ${STOPPED[why] || why}\n`);
+process.stdout.write(`Changes tested: ${result.batchesTotal ?? 0}\n`);
 if (result.realTest) {
   process.stdout.write(`Real-test findings: ${result.realTest.findingsAccepted}/${result.realTest.limits.maxFindings} accepted (${result.realTest.findingsRejected} rejected)\n`);
   process.stdout.write(`Real-test improvement attempts: ${result.realTest.improvementAttempts}/${result.realTest.limits.maxImprovementAttempts} valid (${result.realTest.invalidAttempts} invalid excluded)\n`);
 }
-process.exit(result.status === 'OK' ? 0 : 1);
+const exitCode = result.status === 'OK' ? 0 : 1;
+const waiting = store.listRuns()
+  .filter((id) => id === runId || id.startsWith(`${runId}-t`))
+  .flatMap((id) => store.load(id).humanReviews || [])
+  .filter((review) => review.status === 'PENDING').length;
+noLongerRunning(); // from here on the dashboard applies the answers
+if (waiting) {
+  process.stdout.write(`${waiting === 1 ? 'One change waits' : `${waiting} changes wait`} for your yes or no.\n`);
+  if (dashChild && process.stdout.isTTY) process.stdout.write('The dashboard stays open until you press Ctrl-C.\n');
+  else process.stdout.write(`To answer, run: node "${CLI}" dashboard${home ? ` --home "${home}"` : ''}\n`);
+}
+if (!(waiting && dashChild && process.stdout.isTTY)) process.exit(exitCode);

@@ -1,8 +1,10 @@
 # The factory
 
-`loop-factory try` answers one question about one line. The factory is the older and bigger half of this repository. It works on a whole workflow for as long as you let it: it looks for a workflow in your own material, tries changes to it, measures each change against the original, and queues the ones that measured better for you to approve or deny.
+`loop-factory try` answers one question about one line. The factory is the older and bigger half of this repository. You give it a workflow, a few cases and the right answer to each. It has one agent write a changed version of the workflow, has others follow the original and the changed one on the same cases, and counts the right answers. A version that does better waits for your yes or no.
 
-It never approves anything itself, and it never edits your files. An approved change is saved as a new version of a loop, next to the old one.
+It never approves anything itself, and it never edits your files. When you approve a change, the new text is saved as a plain file for you to copy.
+
+Until December 25, 2026 this part did not do what this page said. An ordinary campaign never showed its agents the workflow, so what it measured meant nothing. The strict test did show it. In both, approving a change saved nothing.
 
 - [Start a campaign](#start-a-campaign)
 - [Stop it](#stop-it)
@@ -23,7 +25,26 @@ SUPER_LOOP_ALLOW_EXEC=1 node scripts/run-campaign.mjs --config examples/campaign
 
 This starts real agents on your own plan. Without `SUPER_LOOP_ALLOW_EXEC=1` it refuses to start any.
 
-The config names the task, the models, what "better" means, and what to work on. [`examples/campaign.json`](../examples/campaign.json) both looks for a workflow and improves one. [`examples/campaign-improve-only.json`](../examples/campaign-improve-only.json) only improves the one you give it.
+[`examples/campaign.json`](../examples/campaign.json) is a real one to try and to copy. It has a code review checklist that sends good code back over small things, and fourteen small code changes. Eight of them have one line that breaks something, six are fine. A review counts when the decision and the line are both right. In one run with Claude Haiku 5.5 the original scored 64 out of 100. Both changes that were tried scored 100, with answers about a quarter longer.
+
+What goes in the config:
+
+| | |
+|---|---|
+| `task` | What the workflow is for, in a sentence. |
+| `routes` | Three to five models. Each one follows every version once. Naming the same model three times is fine. |
+| `targets` | The workflow, as `{ "kind": "improve", "saveAs": "code-review", "baselineContent": "..." }`. It needs at least three headings and about 150 words. |
+| `benchmark.cases` | The work to do with it. Every agent that follows the workflow sees all of them. |
+| `benchmark.oracle` | The right answer to each case. No agent ever sees this. |
+| `benchmark.negativeControl` | A bad answer that has to fail, such as approving everything. If it passes, the campaign doesn't start. |
+
+The agent that writes a change sees the workflow and its score. It never sees the cases, so it can't write the answers into the text. The agents that follow a version aren't told which one they have. All of them start in an empty folder, without your own rules, skills, tools or servers.
+
+A round is one change: one run to write it and three to five to test it. The original is run three to five times at the start. So `--max-batches 5` with three models comes to 23 runs.
+
+Three runs of each is a small test, and the best of several tries is partly luck. Read a change that did better before you trust it, and use cases like the ones you have trouble with.
+
+To have it look for workflows first, add `{ "kind": "mine" }` to the targets and name the files to look in as `"evidenceSources": ["notes/release.md"]`, as paths from the folder of the config file. The agent that looks gets the text of those files and nothing else. What it finds is tested with your cases, so give it cases that fit.
 
 `--max-batches` ends it after that many rounds. Without it, and with `"remineOnEmpty": true`, a campaign keeps going. When a search turns up nothing new it goes idle: it starts no model until you add work to `inbox-targets.json` in the folder of that run.
 
@@ -43,7 +64,9 @@ None of the tools a model gets can press Stop or Start. After Stop, nothing star
 
 A campaign you start opens it, on this computer only, at `http://127.0.0.1:8787`. To look at it without starting anything, run `node src/cli.mjs dashboard`.
 
-It shows what waits for your answer first, with the change, what was measured, and the original next to it. An answer is tied to exactly what you looked at. If the change is different by the time your answer is used, the answer doesn't count.
+It shows what waits for your answer first: what the change does to the text, line by line, and what was measured. An answer is tied to exactly what you looked at. If the change is different by the time your answer is used, the answer doesn't count.
+
+While the campaign runs, it uses your answer between two steps. Once it has ended, the dashboard does so at once, and shows where the new text is saved.
 
 ## What it refuses to believe
 
@@ -51,7 +74,7 @@ It shows what waits for your answer first, with the change, what was measured, a
 - a score a model typed, instead of one worked out from saved output
 - a change measured against a weak original
 - a result whose saved output no longer matches its fingerprint
-- a win nobody has checked again from the saved files
+- a win whose scores don't come out the same when they are worked out again from the saved answers
 - a model that asks to approve its own work
 
 Each refusal comes with a code and a sentence that says what to do next. All of them are in `BLOCK` in [`src/constants.mjs`](../src/constants.mjs).
@@ -77,7 +100,7 @@ The order of a campaign, one tool at a time:
 | Decide how changes are scored, and freeze it. | `benchmark_propose`, `benchmark_select` |
 | Measure the original. | `benchmark_run` |
 | Write down three to five changes to try. | `register_hypotheses` |
-| Test one, with three to five runs. | `test_hypothesis`, or `execute_full_test` to have it start the agents |
+| Test one, with three to five runs. Save the changed workflow first and name it in the test, or there is nothing for an approval to save. | `test_hypothesis`, or `execute_full_test` to have it start the agents |
 | Check the result again from the saved files. | `reverify_run` |
 | Ask for it to be approved. It goes to your dashboard. | `promotion_request` |
 

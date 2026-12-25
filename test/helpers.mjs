@@ -109,3 +109,14 @@ export function promoteWithApproval(engine, runId, hypothesisId, extra = {}) {
   engine.operator.applyDashboardDecisions({ runId, decisions: { [first.queuedReviewId]: { decision: 'approve' } } });
   return engine.promotion_request({ runId, hypothesisId, ...extra });
 }
+
+/** A stand-in agent that also does the writing: asked to change a workflow, it hands back a changed one. */
+export function writesChanges(worker) {
+  let written = 0;
+  return (contract, ...rest) => {
+    if (contract.asks !== 'change') return worker(contract, ...rest);
+    written++;
+    const out = `<CHANGE>Added step ${written}</CHANGE>\n<WORKFLOW>\n${contract.procedureContent}\n\n## Step ${written}\nTry to break the result before calling it done.\n</WORKFLOW>`;
+    return { route: contract.route, artifacts: [{ role: 'runlog', content: out }], finalOutput: out };
+  };
+}
