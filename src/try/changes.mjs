@@ -1,10 +1,15 @@
 // What an agent changed: the files before, the files after, and the lines in between.
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { filesIn } from './jobs.mjs';
 
 const BIGGEST = 200_000;
-const NOT_WORK = /^(\.claude|\.codex|\.git|node_modules|\.DS_Store)(\/|$)/;
+// The agent's own folders, and what tools leave lying around, at any depth.
+const NOT_WORK = /^(\.claude|\.codex)(\/|$)|(^|\/)(\.git|node_modules|__pycache__|\.pytest_cache|\.venv|\.DS_Store)(\/|$)/;
+const STAND_IN = /^\[(a file of \d+ bytes, too big to keep|a binary file of \d+ bytes|a link)\]$/;
+
+/** True for a file that is only described in the record, because it could not be kept. */
+export const notKept = (text) => text !== null && STAND_IN.test(text);
 
 /** Every text file that is new, gone or different. The rules file under test is not part of the work. */
 export function changesBetween(before, after, rulesFile) {
@@ -21,8 +26,11 @@ export function changesBetween(before, after, rulesFile) {
 }
 
 function readText(path) {
-  if (!existsSync(path)) return null;
-  if (statSync(path).size > BIGGEST) return `[a file of ${statSync(path).size} bytes, too big to keep]`;
+  let about;
+  try { about = lstatSync(path); } catch { return null; }
+  if (about.isSymbolicLink()) return '[a link]'; // never followed
+  if (!about.isFile()) return null;
+  if (about.size > BIGGEST) return `[a file of ${about.size} bytes, too big to keep]`;
   const bytes = readFileSync(path);
   return bytes.includes(0) ? `[a binary file of ${bytes.length} bytes]` : bytes.toString('utf8');
 }

@@ -17,6 +17,7 @@
 | `try/session.mjs` | runs the plan, a few agents at a time |
 | `try/once.mjs` | one agent, one job, in a fresh folder that is thrown away |
 | `try/agents.mjs` | how to start Claude Code and Codex, and how to read what they did |
+| `try/folder.mjs`, `try/held.mjs` | the throwaway folder and what keeps everything inside it, and how any program is started on the leash |
 | `try/check.mjs`, `try/changes.mjs` | runs the hidden check, and works out what changed |
 | `try/math.mjs` | all the arithmetic |
 | `try/answer.mjs` | turns the numbers into words |

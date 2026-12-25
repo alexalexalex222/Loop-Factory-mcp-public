@@ -21,6 +21,7 @@ export function makePlan({
   lines = [], rewrite = null, trim = null, rules = null, agent, model, jobs, runsPerJob = 1,
   lookFor = null, alsoReads = null, seconds = 300, atOnce = 4, seed = randomInt(1, 2 ** 31), made = new Date().toISOString()
 }) {
+  if (new Set(jobs.map((job) => job.id)).size < jobs.length) throw new Error('Two jobs have the same name.');
   const groups = trim ? trimGroups(trim) : rewrite ? rewriteGroups(rewrite) : lineGroups(lines, rules);
   const tested = groups.filter((group) => group.kind === 'line').length;
   const plan = {
@@ -48,6 +49,15 @@ export function makePlan({
 
 export function planHash({ sha256, ...plan }) {
   return createHash('sha256').update(JSON.stringify(plan)).digest('hex');
+}
+
+/** Is this a plan that this tool could have written? It may come from somebody else's folder. */
+export function soundPlan(plan) {
+  const whole = (value, most) => Number.isInteger(value) && value >= 1 && value <= most;
+  const named = (list) => Array.isArray(list) && list.length > 0 && list.every((one) => /^[\w.-]+$/.test(one?.id)) && new Set(list.map((one) => one.id)).size === list.length;
+  return plan?.schema === PLAN && whole(plan.atOnce, 50) && whole(plan.runsPerJob, 50) && whole(plan.seconds, 86_400) && whole(plan.canNotice, 100)
+    && named(plan.jobs) && named(plan.groups) && plan.runs === plan.groups.length * plan.jobs.length * plan.runsPerJob
+    && plan.groups.every((group) => group.kind !== 'line' || plan.groups.some((one) => one.id === group.placebo));
 }
 
 /** A share of 1 as a whole number of 100, rounded up to the next five. */

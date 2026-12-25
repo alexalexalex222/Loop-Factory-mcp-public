@@ -9,14 +9,18 @@ import { join, relative, isAbsolute } from 'node:path';
 import { buildProcessLaunch } from '../process-launch.mjs';
 import { findCommand } from '../find-command.mjs';
 
-const CLAUDE_SETTINGS = {
+/** secret: folders with the answers in them, which the agent must not read. */
+const claudeSettings = (secret) => ({
+  permissions: { deny: process.platform === 'win32' ? [] : secret.map((folder) => `Read(/${folder}/**)`) }, // two slashes mean a full path
   sandbox: {
     enabled: true,
+    failIfUnavailable: true,
     autoAllowBashIfSandboxed: true,
     allowUnsandboxedCommands: false,
-    network: { allowedDomains: [] }
+    network: { allowedDomains: [] },
+    filesystem: { denyRead: secret }
   }
-};
+});
 
 const CODEX_OFF = [
   'apps', 'plugins', 'hooks', 'memories', 'goals', 'image_generation',
@@ -30,9 +34,9 @@ export const AGENTS = Object.freeze({
     command: 'claude',
     rulesFile: 'CLAUDE.md',
     model: 'claude-haiku-5-5',
-    args: ({ model, effort, scratch }) => {
+    args: ({ model, effort, scratch, secret = [] }) => {
       const settings = join(scratch, 'settings.json');
-      writeFileSync(settings, JSON.stringify(CLAUDE_SETTINGS));
+      writeFileSync(settings, JSON.stringify(claudeSettings(secret)));
       return [
         '-p', '--output-format', 'stream-json', '--verbose', '--model', model,
         ...(effort ? ['--effort', effort] : []),
@@ -41,6 +45,8 @@ export const AGENTS = Object.freeze({
         '--permission-mode', 'acceptEdits', '--no-session-persistence'
       ];
     },
+    // On Linux its sandbox is made of these two. Without them it would run commands in the open.
+    needs: (env, platform = process.platform) => (platform === 'linux' ? ['bwrap', 'socat'].filter((name) => !findCommand(name, env)) : []),
     read: readClaude,
     payer: claudePayer,
     alsoReads: () => null
@@ -54,9 +60,11 @@ export const AGENTS = Object.freeze({
     args: ({ model, effort, work }) => [
       'exec', '-m', model, ...(effort ? ['-c', `model_reasoning_effort="${effort}"`] : []), '--json', '--skip-git-repo-check', '--ephemeral',
       '--ignore-user-config', '--ignore-rules', '-s', 'workspace-write',
+      '-c', 'project_doc_max_bytes=1000000', // or a line at the end of a long rules file is never read
       ...CODEX_OFF.flatMap((feature) => ['-c', `features.${feature}=false`]),
       '--color', 'never', '-C', work, '-'
     ],
+    needs: () => [],
     read: readCodex,
     payer: codexPayer,
     // Codex reads the person's own global rules file on every run and has no switch for it.
@@ -106,6 +114,9 @@ export async function whoPays(agent, path, env = process.env) {
 }
 
 async function claudePayer(path, env) {
+  // With -p Claude Code uses these first, whatever else it is signed in with.
+  if (env.CLAUDE_CODE_USE_BEDROCK || env.CLAUDE_CODE_USE_VERTEX) return { signedIn: true, plan: false, words: 'your cloud account, billed by use' };
+  if (env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN) return { signedIn: true, plan: false, words: 'the Anthropic API key in your environment, billed by use' };
   const status = JSON.parse(await ask(path, ['auth', 'status'], env));
   if (!status.loggedIn) return { signedIn: false, words: 'nobody yet: Claude Code is not signed in' };
   if (status.subscriptionType) return { signedIn: true, plan: true, words: `your Claude ${capital(status.subscriptionType)} plan` };
@@ -113,6 +124,7 @@ async function claudePayer(path, env) {
 }
 
 async function codexPayer(path, env) {
+  if (env.CODEX_API_KEY) return { signedIn: true, plan: false, words: 'the OpenAI API key in your environment, billed by use' };
   const status = await ask(path, ['login', 'status'], env);
   if (/chatgpt/i.test(status)) return { signedIn: true, plan: true, words: 'your ChatGPT plan' };
   if (/api key/i.test(status)) return { signedIn: true, plan: false, words: 'your OpenAI API key, billed by use' };

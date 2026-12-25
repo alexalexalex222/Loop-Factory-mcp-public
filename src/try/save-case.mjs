@@ -2,13 +2,14 @@
 // or goes back through the project's history and does that for every fix that came with a test.
 // A case is saved only after the check has failed on the old files and passed on the fixed ones.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runCommand } from './check.mjs';
+import { cutLinks, linksIn, newFolder, throwAway } from './folder.mjs';
 import { filesIn, loadJobs, ownFolder } from './jobs.mjs';
 import { RULES } from './math.mjs';
+import { copy } from './once.mjs';
 import { Oops } from './oops.mjs';
 import { ink } from '../terminal.mjs';
 
@@ -45,7 +46,7 @@ A case holds a copy of your code. It stays in your home folder, outside every pr
 
 export const TEST_FILE = /(^|\/)(tests?|__tests__|spec|e2e)\/|(\.|_)(test|spec)\.\w+$|(^|\/)test_[^/]+\.py$/i;
 
-const AGENT_FILE = /^(CLAUDE(\.local)?\.md|AGENTS(\.override)?\.md|\.claude\/.*|\.codex\/.*)$/;
+const AGENT_FILE = /^(CLAUDE(\.local)?\.md|AGENTS(\.override)?\.md|\.claude(\/.*)?|\.codex(\/.*)?)$/;
 
 export async function saveCase(argv, { out = process.stdout, env = process.env, cwd = process.cwd() } = {}) {
   const say = (text = '') => out.write(`${text}\n`);
@@ -88,11 +89,11 @@ const refuse = (message, short) => Object.assign(new Oops(message), { short });
 
 /** Makes one case out of two versions of a project, or throws and leaves nothing behind. */
 export async function buildCase({ git, start: before, fixed: after, task, tell = null, want, env }) {
-  const id = want.name ? slug(want.name) : slug(task.split('\n')[0]);
+  const id = want.name ? slug(want.name) : slug(task.split('\n')[0], `fix-${(after.sha || before.sha).slice(0, 7)}`);
   const folder = join(ownFolder(env), id);
   if (existsSync(folder)) throw refuse(`You already have a case called ${id}. Give this one another --name, or delete ${folder}.`, 'you already have it');
 
-  const scratch = realpathSync(mkdtempSync(join(tmpdir(), `loop-factory-try-${process.pid}-`)));
+  const scratch = newFolder();
   try {
     const start = join(scratch, 'start');
     const fixed = join(scratch, 'fixed');
@@ -100,9 +101,12 @@ export async function buildCase({ git, start: before, fixed: after, task, tell =
     if (after.sha) git.copyOut(after.sha, fixed);
     else git.copyWorkingFiles(fixed);
     // The rules under test go where these would be, so the project's own ones can't stay in some groups only.
-    const leftOut = filesIn(start).filter((file) => AGENT_FILE.test(file));
+    // CLAUDE.md is often a link to AGENTS.md, so links count as well.
+    const agentFiles = (place) => [...filesIn(place), ...linksIn(place).keys()].filter((file) => AGENT_FILE.test(file)).sort();
+    const leftOut = agentFiles(start);
     for (const place of [start, fixed]) {
-      for (const file of filesIn(place)) if (AGENT_FILE.test(file)) rmSync(join(place, file));
+      for (const file of agentFiles(place)) rmSync(join(place, file));
+      cutLinks(place); // a case holds everything it needs, so a link out of the project goes
     }
     const changed = different(start, fixed);
     if (!changed.length) throw refuse(`Nothing changed between ${before.words} and ${after.words}, so there is no fix to test against.`, 'nothing changed');
@@ -112,8 +116,8 @@ export async function buildCase({ git, start: before, fixed: after, task, tell =
 
     const words = tell ? tell({ task, start, fixed, changed, hidden }) : task;
     mkdirSync(folder, { recursive: true, mode: 0o700 });
-    cpSync(start, join(folder, 'start'), { recursive: true });
-    if (hidden.length) cpSync(join(scratch, 'hidden'), join(folder, 'hidden'), { recursive: true });
+    copy(start, join(folder, 'start'));
+    if (hidden.length) copy(join(scratch, 'hidden'), join(folder, 'hidden'));
     writeFileSync(join(folder, 'job.json'), `${JSON.stringify({
       title: want.name || titleOf(task),
       task: words,
@@ -126,7 +130,7 @@ export async function buildCase({ git, start: before, fixed: after, task, tell =
     }, null, 2)}\n`);
     return { id, folder, hidden, leftOut };
   } finally {
-    rmSync(scratch, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+    throwAway(scratch);
   }
 }
 
@@ -149,7 +153,7 @@ function readArgs(argv) {
   }
 }
 
-const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'case';
+const slug = (text, otherwise = 'case') => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || otherwise;
 
 /** Reads from the project's git and never changes it, not even its index. */
 export function gitIn(cwd) {
@@ -184,9 +188,11 @@ export function gitIn(cwd) {
     copyWorkingFiles(to) {
       for (const file of list(['ls-files', '-co', '--exclude-standard', '-z'])) {
         const source = join(root, file);
-        if (!existsSync(source) || !statSync(source).isFile()) continue;
+        let about;
+        try { about = lstatSync(source); } catch { continue; } // deleted, and git doesn't know yet
+        if (!about.isFile() && !about.isSymbolicLink()) continue;
         mkdirSync(dirname(join(to, file)), { recursive: true });
-        cpSync(source, join(to, file));
+        copy(source, join(to, file));
       }
     }
   };
@@ -220,7 +226,7 @@ function hideFiles({ changed, asked, start, fixed, to }) {
   for (const file of hidden) {
     const right = existsSync(join(fixed, file)) ? join(fixed, file) : join(start, file);
     mkdirSync(dirname(join(to, file)), { recursive: true });
-    cpSync(right, join(to, file));
+    copy(right, join(to, file));
     // A new test disappears from the start. An old test that changed stays there as it was.
     if (chosen.includes(file)) rmSync(join(start, file), { force: true });
   }
@@ -231,15 +237,15 @@ function hideFiles({ changed, asked, start, fixed, to }) {
 async function prove({ start, fixed, hidden, want, env, scratch }) {
   for (const [time, files, right] of [[1, start, false], [1, fixed, true], [2, start, false], [2, fixed, true]]) {
     const which = right ? 'after the fix' : 'before the fix';
-    const copy = join(scratch, 'try-it');
-    rmSync(copy, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
-    cpSync(files, copy, { recursive: true });
+    const place = join(scratch, 'try-it');
+    throwAway(place);
+    copy(files, place);
     if (want.setup) {
-      const ready = await runCommand(want.setup, copy, env);
+      const ready = await runCommand(want.setup, place, env);
       if (ready.code !== 0) throw refuse(`The set-up command failed ${which}: ${want.setup}\n\n${last(ready)}`, 'the set-up command failed');
     }
-    if (existsSync(hidden)) cpSync(hidden, copy, { recursive: true });
-    const result = await runCommand(want.check, copy, env);
+    if (existsSync(hidden)) copy(hidden, place);
+    const result = await runCommand(want.check, place, env);
     if ([126, 127].includes(result.code)) throw refuse(`The check could not start: ${want.check}\n\n${last(result)}`, 'the check could not start');
     if ((result.code === 0) === right) continue;
     if (time === 2) throw refuse(`Not saved. The check gave two different answers on the same files ${which}, so it can't be trusted.`, 'the check changed its mind on the same files');
@@ -251,18 +257,18 @@ async function prove({ start, fixed, hidden, want, env, scratch }) {
 
 /** Before going through a whole history: does this check pass on the project as it was last committed? */
 export async function checkWorks({ git, want, env }) {
-  const scratch = realpathSync(mkdtempSync(join(tmpdir(), `loop-factory-try-${process.pid}-`)));
+  const scratch = newFolder();
   try {
-    const copy = join(scratch, 'newest');
-    git.copyOut('HEAD', copy);
+    const place = join(scratch, 'newest');
+    git.copyOut('HEAD', place);
     if (want.setup) {
-      const ready = await runCommand(want.setup, copy, env);
+      const ready = await runCommand(want.setup, place, env);
       if (ready.code !== 0) throw new Oops(`The set-up command failed on your last commit: ${want.setup}\n\n${last(ready)}`);
     }
-    const result = await runCommand(want.check, copy, env);
+    const result = await runCommand(want.check, place, env);
     if (result.code !== 0) throw new Oops(`Your check fails on a fresh copy of your last commit, so it can't judge older ones.${want.setup ? '' : ' A fresh copy has no installed packages, so you may need --setup "npm ci".'}\n\n${last(result)}`);
   } finally {
-    rmSync(scratch, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+    throwAway(scratch);
   }
 }
 

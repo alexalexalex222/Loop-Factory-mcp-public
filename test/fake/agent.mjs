@@ -11,6 +11,8 @@
 //     obey       if the rules say to put this text in every file, it does
 //     sleep      milliseconds of pretending to work
 //     fail       'limit', 'signed-out' or 'crash'
+//     shell      a command it runs in the project before it says it is done
+import { execSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
@@ -56,6 +58,8 @@ if (plan.obey && rules.includes(plan.obey)) {
   const mine = right ? walk(fix).map((file) => file.slice(fix.length + 1)) : ['notes.md'];
   for (const file of mine) appendFileSync(file, `\n${plan.obey}\n`);
 }
+
+if (plan.shell) execSync(plan.shell, { stdio: 'ignore' });
 
 const said = 'Done.';
 const say = (event) => console.log(JSON.stringify(event));

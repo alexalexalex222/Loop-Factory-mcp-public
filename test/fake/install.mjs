@@ -15,6 +15,8 @@ export function fakeAgents(folder, names = ['claude', 'codex']) {
       chmodSync(join(folder, name), 0o755);
     }
   }
+  // The pretend agents don't need a sandbox, but on Linux the real check for one still runs.
+  if (process.platform === 'linux') for (const name of ['bwrap', 'socat']) writeFileSync(join(folder, name), '#!/bin/sh\n', { mode: 0o755 });
   // Node on its own, not the folder it is in: a real agent may be installed right next to it.
   if (process.platform === 'win32') writeFileSync(join(folder, 'node.cmd'), `@"${process.execPath}" %*\r\n`);
   else symlinkSync(process.execPath, join(folder, 'node'));

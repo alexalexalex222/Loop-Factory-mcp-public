@@ -69,6 +69,14 @@ test('the person is asked with the cost in front of them, and the answer comes b
   assert.equal(started().length, JSON.parse(readFileSync(join(tries, id, 'plan.json'), 'utf8')).runs);
 });
 
+test('asked twice at once, the person is only asked once', async (t) => {
+  const { call, asked, started } = await host(t, { answer: () => ({ action: 'decline' }) });
+  const both = await Promise.all([call('try', { lines: [LINE] }), call('try', { lines: [LINE] })]);
+  assert.equal(asked.length, 1);
+  assert.match(both.map((one) => one.text).join('\n'), /still being asked about another test/);
+  assert.equal(started().length, 0);
+});
+
 test('no means no, however it is said', async (t) => {
   for (const answer of [() => ({ action: 'decline' }), () => ({ action: 'cancel' }), pick(3), () => ({ action: 'accept', content: {} })]) {
     const { call, started, tries } = await host(t, { answer });

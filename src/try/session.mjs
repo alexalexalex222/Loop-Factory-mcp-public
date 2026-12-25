@@ -1,13 +1,15 @@
 // Runs a plan from start to finish: a few agents at a time, every result saved the moment it
 // is in, and four ways to stop that all keep what is finished.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { alive, staysInside, sweepOldFolders } from './folder.mjs';
 import { RULES } from './math.mjs';
 import { runOnce } from './once.mjs';
+import { Oops } from './oops.mjs';
 import { planHash, schedule } from './plan.mjs';
 
 export const STOP_FILE = 'STOP';
+const BUSY_FILE = 'running';
 
 /**
  * folder      where plan.json and runs.jsonl live. Finished runs found there are not repeated.
@@ -19,11 +21,13 @@ export const STOP_FILE = 'STOP';
 export async function runPlan({ plan, jobs, agent, path, folder, signal, onProgress = () => {}, env = process.env, once = runOnce }) {
   if (planHash(plan) !== plan.sha256) throw new Error('The plan was changed after it was written. Make a new one.');
   sweepOldFolders();
-  mkdirSync(folder, { recursive: true });
-  const planFile = join(folder, 'plan.json');
-  if (!existsSync(planFile)) writeFileSync(planFile, `${JSON.stringify(plan, null, 2)}\n`);
+  savePlan(folder, plan);
+  const leave = enter(folder);
   const log = join(folder, 'runs.jsonl');
+  const mark = plan.sha256.slice(0, 16);
   const runs = readRuns(folder);
+  if (runs.some((run) => run.plan && run.plan !== mark)) { leave(); throw new Oops(`There are runs of another test in ${folder}. Give this one a folder of its own.`); }
+  if (existsSync(log) && !readFileSync(log, 'utf8').endsWith('\n')) appendFileSync(log, '\n'); // the last line was cut off by a crash
   const done = new Set(runs.filter((run) => run.counted).map((run) => run.key));
   const queue = schedule(plan).filter((run) => !done.has(run.key));
   const byId = new Map(jobs.map((job) => [job.id, job]));
@@ -51,7 +55,7 @@ export async function runPlan({ plan, jobs, agent, path, folder, signal, onProgr
         seconds: plan.seconds, signal: stop.signal, env
       });
       if (result.problem === 'stopped') break;
-      const run = { ...next, at: new Date().toISOString(), ...result };
+      const run = { ...next, plan: mark, at: new Date().toISOString(), ...result };
       appendFileSync(log, `${JSON.stringify(run)}\n`);
       runs.push(run);
       if (run.counted) {
@@ -72,6 +76,7 @@ export async function runPlan({ plan, jobs, agent, path, folder, signal, onProgr
   } finally {
     clearInterval(watch);
     signal?.removeEventListener('abort', bySelf);
+    leave();
   }
   return { runs, ended };
 }
@@ -80,7 +85,7 @@ export async function runPlan({ plan, jobs, agent, path, folder, signal, onProgr
  * If every group got nearly everything right the first time round, more rounds can't show
  * anything, and it would be the person's money. Written into the plan's rule for "too easy".
  */
-function firstRoundWasTooEasy(plan, runs) {
+export function firstRoundWasTooEasy(plan, runs) {
   if (plan.runsPerJob < 2 || plan.measure.kind === 'rules-kept') return false;
   const first = runs.filter((run) => run.counted && run.round === 1);
   if (first.length < plan.groups.length * plan.jobs.length) return false;
@@ -91,23 +96,48 @@ function firstRoundWasTooEasy(plan, runs) {
   });
 }
 
+/** A folder holds one test. Writing the same plan again is fine, writing another over it is not. */
+export function savePlan(folder, plan) {
+  const file = join(folder, 'plan.json');
+  mkdirSync(folder, { recursive: true });
+  if (existsSync(file)) {
+    let there = null;
+    try { there = JSON.parse(readFileSync(file, 'utf8')).sha256; } catch { /* not one of ours */ }
+    if (there !== plan.sha256) throw new Oops(`There is another test in ${folder}. Give this one a folder of its own with --out, or carry on with that one: loop-factory try --resume ${JSON.stringify(folder)}`);
+    return;
+  }
+  writeFileSync(file, `${JSON.stringify(plan, null, 2)}\n`);
+}
+
+/** Two copies of one test at the same time would do every run twice. Returns the way out. */
+function enter(folder) {
+  const file = join(folder, BUSY_FILE);
+  try {
+    writeFileSync(file, String(process.pid), { flag: 'wx' });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    const pid = Number(readFileSync(file, 'utf8'));
+    if (pid && alive(pid)) throw new Oops(`This test is running already, as process ${pid}. If that is wrong, delete ${file}.`);
+    writeFileSync(file, String(process.pid)); // left behind by a crash
+  }
+  return () => rmSync(file, { force: true });
+}
+
+/** Every row of a record, if it is one that this tool could have written. It may come from somebody else. */
 export function readRuns(folder) {
   const file = join(folder, 'runs.jsonl');
   if (!existsSync(file)) return [];
-  return readFileSync(file, 'utf8').split('\n').flatMap((line) => {
-    try { return line.trim() ? [JSON.parse(line)] : []; } catch { return []; } // a line cut off by a crash
+  return readFileSync(file, 'utf8').split('\n').flatMap((line, i) => {
+    let run;
+    try { run = line.trim() ? JSON.parse(line) : null; } catch { return []; } // a line cut off by a crash
+    if (!run) return [];
+    if (!sound(run)) throw new Oops(`Line ${i + 1} of ${file} is not something this tool writes, so the record can't be trusted.`);
+    return [run];
   });
 }
 
-/** Folders left by a run that was killed outright. Only this tool's own, and only if nobody is using them. */
-function sweepOldFolders() {
-  for (const name of readdirSync(tmpdir())) {
-    const pid = Number(/^loop-factory-try-(\d+)-[A-Za-z0-9]{6}$/.exec(name)?.[1]);
-    if (!pid || pid === process.pid || alive(pid)) continue;
-    rmSync(join(tmpdir(), name), { recursive: true, force: true });
-  }
-}
-
-function alive(pid) {
-  try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; }
-}
+const text = (value) => typeof value === 'string';
+const sound = (run) => [run.key, run.job, run.group].every(text) && (!run.counted || (
+  [0, 1].includes(run.pass) && Number.isFinite(run.seconds) && Array.isArray(run.changes)
+  && run.changes.every((change) => staysInside(change.file) && [change.was, change.now].every((side) => side === null || text(side)))
+));

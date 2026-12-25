@@ -61,7 +61,17 @@ test('secrets are blanked out, and their names are kept', () => {
     ['{"text":"cat .env\\nDB_PASSWORD=hunter2hunter2\\nPORT=3000"}', 'hunter2'],
     ['{"out":"{\\"password\\": \\"hunter2hunter2\\"}"}', 'hunter2'],
     ['postgres://app:hunter2hunter2@db.local/x', 'hunter2'],
-    ['-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----', 'abc']
+    ['-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----', 'abc'],
+    ['aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLE', 'wJalr'],
+    ['database:\n  password: correct4horse\n  port: 5432', 'correct4horse'],
+    ['cd app && OPENAI_API_KEY=abcdef123456 node x.js', 'abcdef123456'],
+    ['curl -H "x-api-key: 9f8e7d6c5b4a" https://example.com', '9f8e7d6c5b4a'],
+    ['machine example.com login ada password lovelace', 'lovelace'],
+    [`key sk-admin-${'a1'.repeat(10)}`, 'sk-admin-a1'],
+    [`key gsk_${'a1'.repeat(12)}`, 'gsk_a1'],
+    [`key hf_${'a1'.repeat(12)}`, 'hf_a1'],
+    [`key xai-${'a1'.repeat(12)}`, 'xai-a1'],
+    ['ASIAABCDEFGHIJKLMNOP', 'ASIA']
   ];
   for (const [text, secret] of cases) {
     const clean = maskText(text);

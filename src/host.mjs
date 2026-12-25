@@ -35,7 +35,7 @@ function isExecutableFile(path) {
 export function resolveOnPath(name, pathValue, isWindows) {
   const dirs = String(pathValue || '').split(delimiter).filter(Boolean);
   const candidates = isWindows
-    ? [name, `${name}.exe`, `${name}.cmd`, `${name}.bat`]
+    ? [`${name}.exe`, `${name}.cmd`, `${name}.bat`, name] // npm puts a shell script without an extension next to the .cmd
     : [name];
   for (const dir of dirs) {
     for (const c of candidates) {

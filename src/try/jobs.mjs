@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { linksIn } from './folder.mjs';
 
 export const SHIPPED = fileURLToPath(new URL('../../cases/', import.meta.url));
 
@@ -43,6 +44,7 @@ export function fingerprint(job) {
   for (const file of filesIn(job.folder)) {
     hash.update(`${file}\0`).update(readFileSync(join(job.folder, file))).update('\0');
   }
+  for (const [name, target] of linksIn(job.folder)) hash.update(`${name}\0link to ${target}\0`);
   return hash.digest('hex');
 }
 

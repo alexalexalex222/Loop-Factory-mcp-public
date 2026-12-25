@@ -15,6 +15,11 @@ import { pathToFileURL } from 'node:url';
 
 export { default as assert } from 'node:assert/strict';
 
+// Whoever started this check only believes a verdict with this word in it. It is read here,
+// before any of the project's code, and then it is gone.
+const word = process.env.LOOP_FACTORY_WORD ? `${process.env.LOOP_FACTORY_WORD} ` : '';
+delete process.env.LOOP_FACTORY_WORD;
+
 const root = resolve(process.argv[2] || '.');
 export const at = (...parts) => join(root, ...parts);
 export const load = (file) => import(pathToFileURL(at(file)).href);
@@ -47,7 +52,7 @@ export async function checks(named) {
     console.log(`${why === null ? 'yes' : 'NO '}  ${name}`);
   }
   const pass = rows.length > 0 && rows.every((row) => row.ok);
-  process.stdout.write(`VERDICT ${JSON.stringify({ pass, checks: rows })}\n`, () => process.exit(pass ? 0 : 1));
+  process.stdout.write(`VERDICT ${word}${JSON.stringify({ pass, checks: rows })}\n`, () => process.exit(pass ? 0 : 1));
 }
 
 function withLimit(work, ms) {

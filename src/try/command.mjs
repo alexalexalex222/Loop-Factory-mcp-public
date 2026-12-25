@@ -1,5 +1,5 @@
 // `loop-factory try`: from a sentence to a page.
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
@@ -7,8 +7,8 @@ import { parseArgs } from 'node:util';
 import { AGENTS, installedAgents, whoPays } from './agents.mjs';
 import { answerFrom } from './answer.mjs';
 import { fingerprint, loadJobs, ownFolder } from './jobs.mjs';
-import { makePlan, planHash, roundUp } from './plan.mjs';
-import { runPlan, STOP_FILE } from './session.mjs';
+import { makePlan, planHash, roundUp, soundPlan } from './plan.mjs';
+import { runPlan, savePlan, STOP_FILE } from './session.mjs';
 import { chanceToRuleOut, smallestEffect } from './math.mjs';
 import { without } from './parts.mjs';
 import { pageFor } from './page.mjs';
@@ -81,7 +81,7 @@ export async function startTest(want, positionals, { say, out, input, env }) {
     if (!size) { say('\nNothing was started.'); return 0; }
     if (size !== plan.runsPerJob) plan = ready.withRuns(size);
   }
-  return runAndReport({ plan, jobs, agent, path, folder, say, out, env });
+  return runAndReport({ plan, jobs, agent, path, folder, say, out, env, cases: want.cases });
 }
 
 /** Works out what is being asked and turns it into a plan. Starts nothing. */
@@ -95,6 +95,7 @@ export async function prepare(want, positionals, env = process.env, keepIn = 'lo
       ? `${AGENTS[want.agent].name} was not found on this computer.`
       : 'This needs Claude Code or Codex, and neither was found on this computer.');
   }
+  boxedIn(found.agent, env);
   const jobs = pickJobs(want, env);
   const asked = want.trim ? { trim: want.trim } : readQuestion(positionals, want.rules);
   const options = {
@@ -111,20 +112,30 @@ export async function prepare(want, positionals, env = process.env, keepIn = 'lo
   };
 }
 
+/** An agent runs commands on its own here, so it only starts if those can be boxed in. */
+function boxedIn(agent, env) {
+  const missing = agent.needs(env);
+  if (missing.length) throw new Oops(`${agent.name} needs ${missing.join(' and ')} to box in the commands it runs. Install ${missing.length > 1 ? 'them' : 'it'} first, for example: sudo apt install bubblewrap socat`);
+}
+
 /** Opens a plan that was written before. It has to be exactly as it was, and so do its jobs. */
 export function reopen(want, env, { needAgent = true } = {}) {
   const file = want.resume ? join(resolve(want.resume), 'plan.json') : resolve(want.plan);
   if (!existsSync(file)) throw new Oops(`There is no plan at ${nice(file)}.`);
-  const plan = JSON.parse(readFileSync(file, 'utf8'));
-  if (planHash(plan) !== plan.sha256) throw new Oops(`${nice(file)} was changed after it was written, so its promise is void. Make a new plan.`);
+  let plan = null;
+  try { plan = JSON.parse(readFileSync(file, 'utf8')); } catch { /* said below */ }
+  if (plan?.sha256 && planHash(plan) !== plan.sha256) throw new Oops(`${nice(file)} was changed after it was written, so its promise is void. Make a new plan.`);
+  if (!soundPlan(plan)) throw new Oops(`${nice(file)} is not a plan this tool wrote.`);
   const agent = AGENTS[plan.agent];
   const found = installedAgents(env).find((one) => one.agent === agent);
   if (!found && needAgent) throw new Oops(`${agent?.name || plan.agent} was not found on this computer.`);
+  if (needAgent) boxedIn(agent, env);
   const every = loadJobs(want.cases === 'shipped' ? 'all' : want.cases, env);
   const jobs = plan.jobs.map((planned) => {
-    const job = every.find((one) => one.id === planned.id);
-    if (!job) throw new Oops(`The plan needs the job ${planned.id}, and it isn't here.`);
-    if (fingerprint(job) !== planned.sha256) throw new Oops(`The job ${planned.id} has changed since the plan was written. Make a new plan.`);
+    const named = every.filter((one) => one.id === planned.id); // one of yours can have the name of a shipped one
+    const job = named.find((one) => fingerprint(one) === planned.sha256);
+    if (!named.length) throw new Oops(`The plan needs the job ${planned.id}, and it isn't here. If it came from a folder of yours, add --cases and that folder.`);
+    if (!job) throw new Oops(`The job ${planned.id} has changed since the plan was written. Make a new plan.`);
     return job;
   });
   const folder = want.out ? resolve(want.out) : resolve(file, '..');
@@ -141,8 +152,10 @@ function pickJobs(want, env) {
       ? `You have no saved cases yet. They go in ${nice(ownFolder(env))}. See: loop-factory save-case --help`
       : `No jobs found in ${want.cases}.`);
   }
+  const twice = all.find((job, i) => all.findIndex((one) => one.id === job.id) !== i);
+  if (twice) throw new Oops(`You have a case called ${twice.id}, and so does Loop Factory. Rename the folder ${twice.folder} first.`);
   if (!want.jobs) return all;
-  const names = want.jobs.split(',').map((name) => name.trim()).filter(Boolean);
+  const names = [...new Set(want.jobs.split(',').map((name) => name.trim()).filter(Boolean))];
   return names.map((name) => all.find((job) => job.id === name) || (() => { throw new Oops(`There is no job called ${name}.`); })());
 }
 
@@ -187,11 +200,6 @@ function freeFolder({ lines, rewrite, trim }, keepIn) {
   let name = slug;
   for (let i = 2; existsSync(join(keepIn, name)); i += 1) name = `${slug}-${i}`;
   return join(keepIn, name);
-}
-
-export function savePlan(folder, plan) {
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, 'plan.json'), `${JSON.stringify(plan, null, 2)}\n`);
 }
 
 export const nice = (path) => {
@@ -259,7 +267,7 @@ async function askSize({ plan, fixed, input, out }) {
   try {
     const answer = (await asker.question('')).trim().toLowerCase();
     if (fixed) return /^y(es)?$/.test(answer) ? plan.runsPerJob : 0;
-    return /^[1-9]$/.test(answer) ? Number(answer) : 0;
+    return sizesFor(plan.cut).map(String).includes(answer) ? Number(answer) : 0;
   } finally {
     asker.close();
   }
@@ -267,7 +275,7 @@ async function askSize({ plan, fixed, input, out }) {
 
 // ---- the run ---------------------------------------------------------------------------
 
-export async function runAndReport({ plan, jobs, agent, path, folder, say, out, env, signal: given }) {
+export async function runAndReport({ plan, jobs, agent, path, folder, say, out, env, cases, signal: given }) {
   if (existsSync(join(folder, STOP_FILE))) throw new Oops(`There is a file called ${STOP_FILE} in ${nice(folder)}. Delete it to carry on.`);
   const stop = new AbortController();
   const onSignal = () => {
@@ -278,7 +286,7 @@ export async function runAndReport({ plan, jobs, agent, path, folder, say, out, 
   given?.addEventListener('abort', onSignal, { once: true });
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
   for (const name of signals) process.on(name, onSignal);
-  savePlanOnce(folder, plan);
+  savePlan(folder, plan);
   say(`\n  Going to ${nice(folder)}`);
   say(`  ${ink.dim(`Stop any time with Ctrl-C, or by making a file called ${STOP_FILE} in that folder.`)}`);
   say(`  ${ink.dim('The score stays hidden until the end. Stopping when it looks good is how people fool themselves.')}\n`);
@@ -303,12 +311,8 @@ export async function runAndReport({ plan, jobs, agent, path, folder, say, out, 
   }
   if (out.isTTY) out.write('\n');
   const page = result.runs.some((run) => run.counted) ? writePage({ plan, runs: result.runs, ended: result.ended, folder, jobs }) : null;
-  report(say, { plan, ...result, folder, page });
+  report(say, { plan, ...result, folder, page, cases });
   return result.ended === 'stopped' ? 130 : ['finished', 'too-easy'].includes(result.ended) ? 0 : 1;
-}
-
-function savePlanOnce(folder, plan) {
-  if (!existsSync(join(folder, 'plan.json'))) savePlan(folder, plan);
 }
 
 export function writePage({ plan, runs, ended, folder, jobs }) {
@@ -328,7 +332,7 @@ const ENDINGS = {
   'too-easy': 'Every group got nearly everything right in the first round, so the rest was not worth your money.'
 };
 
-export function report(say, { plan, runs, ended, folder, page }) {
+export function report(say, { plan, runs, ended, folder, page, cases = 'shipped' }) {
   const result = answerFrom(plan, runs);
   say();
   if (!result.counted) say('  No run finished, so there is nothing to show.\n');
@@ -345,7 +349,7 @@ export function report(say, { plan, runs, ended, folder, page }) {
     if (plan.question === 'trim') sayTrim(say, { plan, folder, answer: result.answers[0] });
     say(`  The page: ${pathToFileURL(resolve(page)).href}`);
   }
-  if (!['finished', 'too-easy'].includes(ended)) say(`  To carry on later: loop-factory try --resume ${nice(folder)}`);
+  if (!['finished', 'too-easy'].includes(ended)) say(`  To carry on later: loop-factory try --resume ${nice(folder)}${['shipped', 'mine', 'all'].includes(cases) ? '' : ` --cases ${nice(resolve(cases))}`}`);
 }
 
 /** The shorter file is written next to the result. The person's own file is theirs to change. */

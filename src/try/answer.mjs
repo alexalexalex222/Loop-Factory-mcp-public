@@ -5,7 +5,7 @@ import { compare, compareAmounts } from './math.mjs';
 const TEST_FILE = /(^|\/)(tests?|__tests__|spec)\/|\.(test|spec)\.\w+$/i;
 
 export function answerFrom(plan, runs) {
-  const counted = runs.filter((run) => run.counted);
+  const counted = [...new Map(runs.filter((run) => run.counted).toReversed().map((run) => [run.key, run])).values()].toReversed(); // each planned run once, the first time it counted
   const at = new Map();
   for (const run of counted) {
     const key = `${run.job}/${run.group}`;

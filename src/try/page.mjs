@@ -405,10 +405,10 @@ function limitSection({ plan, result, say }, ended) {
   const limits = [
     `Whether ${say.it} matters on your own work. ${tuned ? `These were ${tuned === plan.jobs.length ? '' : 'mostly '}small jobs of ten minutes or less, written for this test.` : 'These were jobs you saved, so this is as close as it gets, but it is still only these.'} Save jobs from your own project with <code>save-case</code> and run it again on those.`,
     `What a different model would do. This was ${esc(result.model)} in ${esc(agent)}, on ${day(plan.made)}.`,
-    `Anything smaller than about ${plan.canNotice} jobs in 100. A test this size was never going to see it.`,
+    `Anything smaller than about ${esc(plan.canNotice)} jobs in 100. A test this size was never going to see it.`,
     ...(say.trim ? [`Whether ${say.it} ${plan.cut.length > 1 ? 'guard' : 'guards'} against something rare. Nothing rare happens in ${plan.jobs.length} small jobs.`] : []),
     `Whether the code is nice to read, or how ${say.it} behaves in a long talk with you. A program checked ${say.obeying ? `for the text “${esc(plan.measure.text)}”` : 'whether the work does what was asked'} and nothing else.`,
-    ...(plan.alsoReads ? [`${esc(agent)} always reads your own ${esc(plan.alsoReads.file)} as well (${plan.alsoReads.words} words). It was there in every group, so the comparison is fair, but someone without that file could see something else.`] : []),
+    ...(plan.alsoReads ? [`${esc(agent)} always reads your own ${esc(plan.alsoReads.file)} as well (${esc(plan.alsoReads.words)} words). It was there in every group, so the comparison is fair, but someone without that file could see something else.`] : []),
     ...(result.setAside.length ? [`${count(result.setAside.length, 'run')} never finished because of the agent or the plan, not ${say.it}. ${result.setAside.length === 1 ? 'It is' : 'They are'} left out.`] : []),
     ...(ended !== 'finished' && ended !== 'too-easy' && result.counted < plan.runs ? [`The test stopped before it was done. ${result.counted} of ${plan.runs} runs are in here, and stopping early makes the range less trustworthy than it says.`] : [])
   ];
@@ -432,7 +432,7 @@ function decidedSection({ plan, say }) {
     ['Couldn’t tell', esc(plan.counts.unclear)],
     ['The range', esc(plan.counts.range)],
     ['Lost runs', esc(plan.counts.setAside)],
-    ['Order', `Shuffled, with the groups taking turns on each job, so a slow hour can’t land on one of them. Up to ${plan.atOnce} at a time.`],
+    ['Order', `Shuffled, with the groups taking turns on each job, so a slow hour can’t land on one of them. Up to ${esc(plan.atOnce)} at a time.`],
     ['Fingerprint', `<code>${plan.sha256.slice(0, 16)}</code> of <code>plan.json</code>, saved next to this page.`]
   ];
   return `<section aria-labelledby="decided"><div class="wrap">
