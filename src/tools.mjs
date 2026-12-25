@@ -225,7 +225,7 @@ export const TOOL_SPECS = [
     name: 'skill_fetch',
     description: 'Retrieve skill knowledge for the current task. Two modes: \'plan\' returns the index (titles, purposes, token estimates) of skills matching your query — read these to decide which sections to fetch; never loads full skill bodies. \'section\' fetches ONE section body by (skill_id, section_id) so you pull only the knowledge you need. Default partition is \'working\'; \'reference\' is opt-in only (held-out skills). Pass runId to pin the exact skill version this run used.',
     inputSchema: { type: 'object', properties: {
-      mode: { type: 'string', description: 'plan (the index) or section (one section's text). Default plan.' },
+      mode: { type: 'string', description: 'plan (the index) or section (the text of one section). Default plan.' },
       query: { type: 'string', description: 'for plan mode — what you are working on' },
       skill_id: { type: 'string', description: 'for section mode — skill to fetch from' },
       section_id: { type: 'string', description: 'for section mode — one section to return' },
