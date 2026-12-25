@@ -20,6 +20,7 @@ export async function runCheck(job, work, { scratch, env = process.env } = {}) {
   // project and the check, write inside the project, and start nothing.
   const fence = process.allowedNodeEnvironmentFlags.has('--permission')
     ? ['--permission', `--allow-fs-read=${folder}`, `--allow-fs-read=${kit}`, `--allow-fs-read=${place}`,
+      ...(job.kit ? [`--allow-fs-read=${realpathSync(job.kit)}`] : []),
       `--allow-fs-write=${place}`, ...(job.spawns ? ['--allow-child-process'] : [])]
     : [];
   const out = await start(process.execPath, [...fence, '--no-warnings', join(folder, 'check.mjs'), place], {

@@ -1,18 +1,22 @@
 // Holds one agent, and never lets it outlive the command that asked for it.
 //
-//   node leash.mjs <seconds> <program> [arguments...]
+//   node leash.mjs [--stop <file>]... <seconds> <program> [arguments...]
 //
 // The parent keeps a pipe open on file descriptor 3. When that pipe closes, for any
 // reason (Ctrl-C, a closed terminal, a crash, kill -9), the agent and everything it
 // started are ended. The same happens when the time is up or the agent is finished,
-// so a dev server it left running goes too.
+// so a dev server it left running goes too. And when one of the stop files appears.
 import { spawn, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { Socket } from 'node:net';
 
 const TIME_IS_UP = 124;
 const CALLED_OFF = 130;
 const windows = process.platform === 'win32';
-const [seconds, program, ...args] = process.argv.slice(2);
+const words = process.argv.slice(2);
+const stopFiles = [];
+while (words[0] === '--stop') stopFiles.push(words.splice(0, 2)[1]);
+const [seconds, program, ...args] = words;
 
 const agent = spawn(program, args, {
   stdio: ['inherit', 'inherit', 'inherit'],
@@ -51,3 +55,4 @@ parent.on('error', () => end(CALLED_OFF));
 parent.resume();
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => end(CALLED_OFF));
 setTimeout(() => end(TIME_IS_UP), Number(seconds) * 1000);
+if (stopFiles.length) setInterval(() => { if (stopFiles.some((file) => existsSync(file))) end(CALLED_OFF); }, 400);

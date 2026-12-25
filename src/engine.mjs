@@ -17,7 +17,8 @@ import {
   parseSkillFile, validateSkillRecord, buildSkillIndex, serializeSkillMarkdown, deriveSectionIds, SKILL_PARTITION
 } from './skill-schema.mjs';
 import { rankSkills } from './skill-match.mjs';
-import { renderDashboard, renderReport } from './dashboard.mjs';
+import { renderDashboard } from './dashboard.mjs';
+import { renderReport } from './report.mjs';
 import {
   CASE_RESULTS_ORACLE_KIND_V2, deriveMeasurement, estimateTokens, scoreOracle,
   isDeterministicOracle, isCaseResultsOracle,
@@ -63,6 +64,9 @@ function filterSkillIndicesByPartition(indices, partition) {
   });
 }
 
+// Anything here that exists means a person has said stop.
+export const stopFilesFor = (store, env = process.env) => [store.stopFile, env.SUPER_LOOP_STOP_FILE].filter(Boolean);
+
 export function createEngine(store, { clock = nowIso, operatorAuthority = process.env.SUPER_LOOP_OPERATOR_AUTHORITY || null, env = process.env } = {}) {
   // `env` is the host environment the engine reasons about (only env.PATH is read, and only
   // for route-spawnability via the host preflight — never executed). Injectable for tests so
@@ -74,6 +78,7 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
   // baselineAuthority, but cannot know this secret, and a fresh deployment leaves it null
   // (fail-closed: maker/operator baselines are refused until the operator configures it).
   // It is never echoed in any tool result.
+  const stopFiles = stopFilesFor(store, env);
   // ---- state scaffolding -------------------------------------------------
   function freshRun(runId, ts) {
     return {
@@ -2362,7 +2367,7 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
     if (!prompt) return blocked(BLOCK.BAD_INPUT, 'execute_full_test needs { prompt } — the loop + task the launched worker should actually run.');
 
     // Launch each worker (sequential; one tool call at a time over stdio).
-    const launches = routes.map((model) => runWorker({ model, prompt, timeoutMs: Number(args.timeoutMs) || undefined }));
+    const launches = routes.map((model) => runWorker({ model, prompt, timeoutMs: Number(args.timeoutMs) || undefined, stopFiles }));
     const failed = launches.filter((l) => !l.ok);
     if (failed.length) {
       logEvent(state, 'execute_full_test_invalid', { failed: failed.map((f) => f.model) });
@@ -3734,14 +3739,16 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
     }
     const setByCaller = ['stopFile', 'maxBatches', 'maxRounds'].filter((name) => args[name] !== undefined || args.config?.[name] !== undefined);
     if (setByCaller.length) {
-      return blocked(BLOCK.OPERATOR_IS_STOP, `${setByCaller.join(' and ')} can't be set by a tool call. Only the person decides when a campaign stops: they start the server with SUPER_LOOP_STOP_FILE or SUPER_LOOP_MAX_BATCHES set.`);
+      return blocked(BLOCK.OPERATOR_IS_STOP, `${setByCaller.join(' and ')} can't be set by a tool call. Only the person decides when a campaign stops: they press Stop on the dashboard, or start the server with SUPER_LOOP_STOP_FILE or SUPER_LOOP_MAX_BATCHES set.`);
     }
-    const stopFile = env.SUPER_LOOP_STOP_FILE || null;
+    if (stopFiles.some((file) => existsSync(file))) {
+      return blocked(BLOCK.OPERATOR_IS_STOP, 'A person pressed stop. Nothing starts until they press Start again on the dashboard.');
+    }
     const limit = Number(env.SUPER_LOOP_MAX_BATCHES);
     return runSupervisedCampaign(api, { ...(args.config || {}), runId: args.runId }, {
-      worker: executorWorker,
+      worker: (contract) => executorWorker(contract, process.env, stopFiles),
       maxBatches: Number.isInteger(limit) && limit > 0 ? limit : 3,
-      stopCheck: () => stopFile !== null && existsSync(stopFile)
+      stopCheck: () => stopFiles.some((file) => existsSync(file))
     });
   };
   return api;

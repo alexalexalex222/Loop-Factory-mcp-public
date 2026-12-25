@@ -11,7 +11,7 @@ import { agentEnv } from './agents.mjs';
 import { runCheck, runCommand } from './check.mjs';
 import { changesBetween, countLines, lineDiff } from './changes.mjs';
 
-const LEASH = fileURLToPath(new URL('./leash.mjs', import.meta.url));
+const LEASH = fileURLToPath(new URL('../leash.mjs', import.meta.url));
 
 /**
  * Returns what happened, ready to be saved:
@@ -19,7 +19,7 @@ const LEASH = fileURLToPath(new URL('./leash.mjs', import.meta.url));
  *             limit, a sign-out or a crash is not the line's fault and is set aside.
  *   pass      the answer that is counted
  */
-export async function runOnce({ job, rules, agent, path, model, lookFor = null, seconds = 300, signal, env = process.env }) {
+export async function runOnce({ job, rules, agent, path, model, effort = null, lookFor = null, seconds = 300, signal, env = process.env }) {
   const scratch = realpathSync(mkdtempSync(join(tmpdir(), `loop-factory-try-${process.pid}-`)));
   const work = join(scratch, 'work');
   try {
@@ -36,7 +36,7 @@ export async function runOnce({ job, rules, agent, path, model, lookFor = null, 
 
     const started = Date.now();
     const out = await onLeash({
-      path, args: agent.args({ model, work, scratch }), input: job.task,
+      path, args: agent.args({ model, effort, work, scratch }), input: job.task,
       cwd: work, seconds, signal, env: agentEnv(env, join(scratch, 'tmp'))
     });
     const took = Math.round((Date.now() - started) / 1000);

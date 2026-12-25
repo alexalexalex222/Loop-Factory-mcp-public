@@ -1,17 +1,15 @@
 #!/usr/bin/env node
-// Zero-dep served dashboard for explicit operator review.
-//
-// Open it in a browser, choose Approve or Deny, then confirm the local queue action.
-// The POST to /apply MERGES the decision into that run's inbox
-// (runs/<runId>/inbox-decisions.json). The running campaign's per-tick drain then
-// revalidates it (operator-driven, model-independent, non-blocking). The MCP tool
-// surface cannot resolve reviews; the served browser path requires a session token
-// plus the exact reviewed-state hash.
+// The dashboard, served on this computer only.
 //
 //   node scripts/dashboard-server.mjs [--port 8787] [--home <dir>]
 //
-// Binds to 127.0.0.1 only. Non-loopback Host values, missing/cross-origin browser
-// Origins, missing session tokens, and stale review bindings are rejected.
+// It shows every run, takes the person's Approve or Deny, and has one button that stops
+// everything. An answer goes into the run's inbox (runs/<runId>/inbox-decisions.json); the
+// run checks it against the evidence again before applying it.
+//
+// It listens on 127.0.0.1. An answer or a stop needs a request from this same page, the
+// token of this session, and for an answer the hash of exactly what was reviewed. No MCP
+// tool reaches any of this.
 import { createServer } from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -21,25 +19,11 @@ import { buildConsoleSnapshot } from '../src/console.mjs';
 import { renderDashboard, renderRunSelector } from '../src/dashboard.mjs';
 import { isSafeId, sha256 } from '../src/util.mjs';
 import { isReviewDecisionBinding, reviewDecisionBinding } from '../src/review-decisions.mjs';
-import {
-  LOOP_FACTORY_APP_API_SCHEMA,
-  buildLoopFactoryEventFeed,
-  buildLoopFactoryRunEnvelope,
-  buildLoopFactoryRunSummary
-} from '../src/app-contract.mjs';
 import { resolveStateHome } from '../src/state-home.mjs';
 
 function flag(name, dflt) {
   const i = process.argv.indexOf(name);
   return i >= 0 && i + 1 < process.argv.length ? process.argv[i + 1] : dflt;
-}
-function pathRunId(value) {
-  try {
-    const decoded = decodeURIComponent(String(value || ''));
-    return isSafeId(decoded) ? decoded : null;
-  } catch {
-    return null;
-  }
 }
 const PKG_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const home = resolveStateHome(PKG_ROOT, { home: flag('--home') }).homeDir;
@@ -56,6 +40,32 @@ const send = (res, code, type, body, headers = {}) => {
   res.end(body);
 };
 const json = (res, code, obj, headers) => send(res, code, 'application/json', JSON.stringify(obj), headers);
+
+const PAGE = 'text/html; charset=utf-8';
+// Nothing on the page may load from, or send to, anywhere else, and no other page may frame it.
+const PAGE_HEADERS = {
+  'cache-control': 'no-store',
+  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+};
+function sendPage(req, res, html) {
+  const etag = `"${sha256(html)}"`;
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, { ...PAGE_HEADERS, etag });
+    return res.end();
+  }
+  return send(res, 200, PAGE, html, { ...PAGE_HEADERS, etag });
+}
+
+function readJson(req, res, use) {
+  let text = '';
+  req.on('data', (chunk) => { text += chunk; if (text.length > 1e6) req.destroy(); });
+  req.on('end', () => {
+    let body;
+    try { body = JSON.parse(text || '{}'); } catch { body = null; }
+    if (!body || typeof body !== 'object') return json(res, 400, { ok: false, error: 'bad json' });
+    return use(body);
+  });
+}
 
 function readInbox(theStore, runId) {
   const raw = theStore.readRunFile(runId, 'inbox-decisions.json');
@@ -80,27 +90,6 @@ function readInbox(theStore, runId) {
 
 function buildServedSnapshot(theStore, runId, state = theStore.load(runId)) {
   const snapshot = buildConsoleSnapshot(state);
-  if (snapshot.recursive?.enabled) {
-    snapshot.recursive.operator.stopRequested =
-      theStore.readRunFile(runId, 'OPERATOR_STOP') != null;
-    const latestChildRunId = state.currentGeneration?.childRunId
-      || [...(state.generations || [])].reverse()
-        .find((generation) => generation.childRunId)?.childRunId
-      || null;
-    if (latestChildRunId && theStore.exists(latestChildRunId)) {
-      const childSnapshot = buildConsoleSnapshot(theStore.load(latestChildRunId));
-      if (childSnapshot.recursive?.enabled) {
-        snapshot.recursive.latestChild = {
-          runId: latestChildRunId,
-          experimentValid: childSnapshot.recursive.experimentValid,
-          causalPass: childSnapshot.recursive.causalPass,
-          stages: childSnapshot.recursive.stages,
-          gates: childSnapshot.recursive.gates,
-          tokenUsage: childSnapshot.recursive.tokenUsage
-        };
-      }
-    }
-  }
   if (!snapshot.reviews || !Array.isArray(snapshot.reviews.items)) return snapshot;
   const inbox = readInbox(theStore, runId);
   let queued = 0;
@@ -158,115 +147,20 @@ export function buildDashboardServer(theStore = store, thePort = port, options =
       return send(res, 200, 'application/json; charset=utf-8', body, headers);
     }
 
-    if (req.method === 'GET' && u.pathname === '/api/v1/runs') {
-      const runs = theStore.listRuns().map((runId) => {
-        try {
-          const state = theStore.load(runId);
-          const summary = buildLoopFactoryRunSummary(state);
-          if (summary.kind === 'adaptive-recursive-campaign'
-              || summary.kind === 'adaptive-recursive-canary-v2') {
-            summary.stopRequested = theStore.readRunFile(runId, 'OPERATOR_STOP') != null;
-          }
-          return summary;
-        } catch {
-          return null;
-        }
-      }).filter(Boolean).sort((left, right) => (
-        String(right.updatedAt || '').localeCompare(String(left.updatedAt || ''))
-        || String(left.runId).localeCompare(String(right.runId))
-      ));
-      const payload = {
-        schemaVersion: LOOP_FACTORY_APP_API_SCHEMA,
-        runs
-      };
-      payload.listSha256 = sha256(JSON.stringify(payload));
-      return json(res, 200, payload, { 'cache-control': 'no-store' });
-    }
-
-    const appRunMatch = u.pathname.match(/^\/api\/v1\/runs\/([^/]+)$/);
-    if (req.method === 'GET' && appRunMatch) {
-      const runId = pathRunId(appRunMatch[1]);
-      if (!runId || !theStore.exists(runId)) {
-        return json(res, 404, { ok: false, error: 'unknown run' }, { 'cache-control': 'no-store' });
-      }
-      const state = theStore.load(runId);
-      const snapshot = buildServedSnapshot(theStore, runId, state);
-      const envelope = buildLoopFactoryRunEnvelope(state, { snapshot });
-      const body = JSON.stringify(envelope);
-      const etag = `"${envelope.envelopeSha256}"`;
-      const headers = { etag, 'cache-control': 'no-store' };
-      if (req.headers['if-none-match'] === etag) {
-        res.writeHead(304, headers);
-        return res.end();
-      }
-      return send(res, 200, 'application/json; charset=utf-8', body, headers);
-    }
-
-    const appEventsMatch = u.pathname.match(/^\/api\/v1\/runs\/([^/]+)\/events$/);
-    if (req.method === 'GET' && appEventsMatch) {
-      const runId = pathRunId(appEventsMatch[1]);
-      if (!runId || !theStore.exists(runId)) {
-        return json(res, 404, { ok: false, error: 'unknown run' }, { 'cache-control': 'no-store' });
-      }
-      const feed = buildLoopFactoryEventFeed(theStore.load(runId), {
-        after: u.searchParams.get('after')
-      });
-      if (feed.status !== 'OK') {
-        return json(res, 409, {
-          ok: false,
-          error: feed.code,
-          latestCursor: feed.latestCursor || null
-        }, { 'cache-control': 'no-store' });
-      }
-      return json(res, 200, feed, { 'cache-control': 'no-store' });
-    }
-
-    const appStopMatch = u.pathname.match(/^\/api\/v1\/runs\/([^/]+)\/stop$/);
-    if (req.method === 'POST' && appStopMatch) {
-      if (!originOk(req)) {
-        return json(res, 403, { ok: false, error: 'same-origin browser POST required' });
-      }
-      if (!decisionTokenOk(req)) {
-        return json(res, 403, { ok: false, error: 'decision session token required' });
-      }
-      const runId = pathRunId(appStopMatch[1]);
-      if (!runId || !theStore.exists(runId)) {
-        return json(res, 404, { ok: false, error: 'unknown run' });
-      }
-      const state = theStore.load(runId);
-      if (!['adaptive-recursive-campaign', 'adaptive-recursive-canary-v2']
-        .includes(state.kind)) {
-        return json(res, 409, { ok: false, error: 'run does not support operator stop' });
-      }
-      if (['WAVE_DRAINED', 'IDLE_NO_NEW_WORK', 'CALIBRATION_REJECTED',
-        'QUEUE_DRAINED', 'BLOCKED'].includes(state.status)) {
-        return json(res, 409, { ok: false, error: `run is already ${state.status}` });
-      }
-      const existing = theStore.readRunFile(runId, 'OPERATOR_STOP');
-      if (!existing) {
-        theStore.writeRunFile(runId, 'OPERATOR_STOP', JSON.stringify({
-          schemaVersion: 'loop-factory-operator-stop-v1',
-          runId,
-          requestedAt: new Date().toISOString(),
-          authority: 'dashboard-session-token'
-        }, null, 2));
-      }
-      return json(res, 200, {
-        ok: true,
-        state: 'STOP_REQUESTED',
-        runId,
-        idempotent: existing != null
+    if (req.method === 'POST' && u.pathname === '/stop') {
+      if (!originOk(req)) return json(res, 403, { ok: false, error: 'same-origin browser POST required' });
+      if (!decisionTokenOk(req)) return json(res, 403, { ok: false, error: 'decision session token required' });
+      return readJson(req, res, (body) => {
+        if (typeof body.stop !== 'boolean') return json(res, 400, { ok: false, error: 'stop must be true or false' });
+        theStore.setStopped(body.stop);
+        return json(res, 200, { ok: true, stopped: theStore.isStopped() });
       });
     }
 
     if (req.method === 'POST' && u.pathname === '/apply') {
       if (!originOk(req)) return json(res, 403, { ok: false, error: 'same-origin browser POST required' });
       if (!decisionTokenOk(req)) return json(res, 403, { ok: false, error: 'decision session token required' });
-      let buf = '';
-      req.on('data', (c) => { buf += c; if (buf.length > 1e6) req.destroy(); });
-      req.on('end', () => {
-        let body;
-        try { body = JSON.parse(buf || '{}'); } catch { return json(res, 400, { ok: false, error: 'bad json' }); }
+      return readJson(req, res, (body) => {
         const runId = String(body.runId || '');
         if (!runId || !theStore.exists(runId)) return json(res, 404, { ok: false, error: 'unknown run' });
         const state = theStore.load(runId);
@@ -345,34 +239,30 @@ export function buildDashboardServer(theStore = store, thePort = port, options =
           note: 'queued to the run inbox; persisted review state changes only when the running supervisor applies it'
         });
       });
-      return;
     }
 
-    if (req.method === 'GET') {
+    if (req.method === 'GET' && u.pathname === '/') {
+      const stopped = theStore.isStopped();
       const run = u.searchParams.get('run');
-      if (run) {
-        if (!isSafeId(run) || !theStore.exists(run)) return send(res, 404, 'text/plain', 'unknown run');
-        try {
-          const state = theStore.load(run);
-          const snapshot = buildServedSnapshot(theStore, run, state);
-          const rendered = renderDashboard(state, { snapshot, decisionToken });
-          return send(res, 200, 'text/html; charset=utf-8', rendered, {
-            'cache-control': 'no-store',
-            'x-dashboard-source': 'state'
-          });
-        } catch {
-          const html = theStore.readRunFile(run, 'dashboard.html');
-          if (html) return send(res, 200, 'text/html; charset=utf-8', html, { 'x-dashboard-source': 'persisted-fallback' });
-          return send(res, 500, 'text/plain', 'dashboard rendering failed');
-        }
+      if (!run) {
+        const snapshots = theStore.listRuns().map((runId) => {
+          try { return buildServedSnapshot(theStore, runId); } catch { return null; }
+        }).filter(Boolean);
+        return sendPage(req, res, renderRunSelector(snapshots, { decisionToken, stopped }));
       }
-      const runs = theStore.listRuns();
-      const snapshots = runs.map((runId) => {
-        try { return buildServedSnapshot(theStore, runId); } catch { return null; }
-      }).filter(Boolean);
-      return send(res, 200, 'text/html; charset=utf-8', renderRunSelector(snapshots), {
-        'cache-control': 'no-store'
-      });
+      if (!isSafeId(run) || !theStore.exists(run)) return send(res, 404, 'text/plain', 'unknown run');
+      let html;
+      try {
+        const state = theStore.load(run);
+        html = renderDashboard(state, {
+          snapshot: buildServedSnapshot(theStore, run, state), decisionToken, stopped,
+          currentLoop: (loopId) => theStore.readLoop(loopId)?.content ?? null
+        });
+      } catch {
+        const saved = theStore.readRunFile(run, 'dashboard.html');
+        return saved ? send(res, 200, PAGE, saved, PAGE_HEADERS) : send(res, 500, 'text/plain', 'this run could not be read');
+      }
+      return sendPage(req, res, html);
     }
     send(res, 404, 'text/plain', 'not found');
   });
@@ -381,7 +271,6 @@ export function buildDashboardServer(theStore = store, thePort = port, options =
 // Run standalone (not when imported by a test).
 if (process.argv[1] && process.argv[1].endsWith('dashboard-server.mjs')) {
   buildDashboardServer().listen(port, '127.0.0.1', () => {
-    console.log(`super-loop dashboard → http://127.0.0.1:${port}  (home: ${home})`);
-    console.log('Review admission evidence, queue any human decisions, or request an operator stop at a durable boundary.');
+    console.log(`Dashboard: http://127.0.0.1:${port}  (runs in ${home})`);
   });
 }

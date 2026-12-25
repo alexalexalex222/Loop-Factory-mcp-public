@@ -2,7 +2,7 @@
 // home dir; nothing leaves the machine. State is plain JSON; artifacts (raw run
 // logs the benchmark measures) are separate files so they can be re-hashed during
 // reverify. Writes are atomic (tmp file + rename) so a crash can't corrupt state.
-import { mkdirSync, writeFileSync, readFileSync, renameSync, existsSync, readdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, renameSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { isPortableId, isSafeId, portableId, safeId } from './util.mjs';
 import { parseSkillFile } from './skill-schema.mjs';
@@ -11,6 +11,7 @@ export function createStore(homeDir) {
   const runsRoot = resolve(homeDir, 'runs');
   const loopsRoot = resolve(homeDir, 'custom-loops');
   const skillsRoot = resolve(homeDir, 'skills');
+  const stopFile = resolve(homeDir, 'STOP');
 
   function assertWithin(base, target, label) {
     const rel = relative(base, target);
@@ -78,6 +79,16 @@ export function createStore(homeDir) {
   return {
     homeDir,
     runDir,
+
+    // While this file exists no worker starts, and one that is running is ended. The
+    // dashboard's stop button writes it. No tool a model can call touches it.
+    stopFile,
+    isStopped: () => existsSync(stopFile),
+    setStopped(stop) {
+      mkdirSync(homeDir, { recursive: true });
+      if (stop) writeFileSync(stopFile, `Stopped ${new Date().toISOString()}. Delete this file, or press Start again on the dashboard, to carry on.\n`);
+      else rmSync(stopFile, { force: true });
+    },
 
     runIdCollision(runId) {
       return caseCollision(runsRoot, String(runId));

@@ -30,11 +30,12 @@ export const AGENTS = Object.freeze({
     command: 'claude',
     rulesFile: 'CLAUDE.md',
     model: 'claude-haiku-5-5',
-    args: ({ model, scratch }) => {
+    args: ({ model, effort, scratch }) => {
       const settings = join(scratch, 'settings.json');
       writeFileSync(settings, JSON.stringify(CLAUDE_SETTINGS));
       return [
         '-p', '--output-format', 'stream-json', '--verbose', '--model', model,
+        ...(effort ? ['--effort', effort] : []),
         '--setting-sources', 'project', '--settings', settings, '--strict-mcp-config',
         '--tools', 'Bash,Read,Edit,Write,Glob,Grep', '--disable-slash-commands',
         '--permission-mode', 'acceptEdits', '--no-session-persistence'
@@ -50,8 +51,8 @@ export const AGENTS = Object.freeze({
     command: 'codex',
     rulesFile: 'AGENTS.md',
     model: 'gpt-6-luna',
-    args: ({ model, work }) => [
-      'exec', '-m', model, '--json', '--skip-git-repo-check', '--ephemeral',
+    args: ({ model, effort, work }) => [
+      'exec', '-m', model, ...(effort ? ['-c', `model_reasoning_effort="${effort}"`] : []), '--json', '--skip-git-repo-check', '--ephemeral',
       '--ignore-user-config', '--ignore-rules', '-s', 'workspace-write',
       ...CODEX_OFF.flatMap((feature) => ['-c', `features.${feature}=false`]),
       '--color', 'never', '-C', work, '-'

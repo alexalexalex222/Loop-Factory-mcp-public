@@ -6,13 +6,12 @@
 import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { runCheck } from '../../src/try/check.mjs';
-import { loadJobs } from '../../src/try/jobs.mjs';
+import { shoutingJobs } from './jobs.mjs';
 
 const WANT = { start: [false, true, true], kept: [true, true, true], broken: [true, false, false] };
 const wanted = process.argv.slice(2);
-const jobs = loadJobs(fileURLToPath(new URL('./jobs/', import.meta.url))).filter((job) => !wanted.length || wanted.includes(job.id));
+const jobs = shoutingJobs().filter((job) => !wanted.length || wanted.includes(job.id));
 let bad = wanted.filter((id) => !jobs.some((job) => job.id === id)).map((id) => `${id}: there is no such job`);
 
 for (const job of jobs) {

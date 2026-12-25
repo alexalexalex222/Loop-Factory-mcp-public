@@ -1,0 +1,1 @@
+{ "name": "ferry-site", "version": "1.4.0", "type": "module", "private": true, "scripts": { "test": "node --test" } }

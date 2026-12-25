@@ -4,6 +4,7 @@ import { extname, join, win32 } from 'node:path';
 
 const COMMAND_SHIM_EXTENSIONS = new Set(['.cmd', '.bat']);
 const CMD_META_PATTERN = /([()\][%!^"`<>&|;, *?])/g;
+const LEASH = fileURLToPath(new URL('./leash.mjs', import.meta.url));
 const PROCESS_TREE_RUNNER = fileURLToPath(new URL('./process-tree-runner.mjs', import.meta.url));
 const TIMEOUT_TREE_KILLED = 'LOOP_FACTORY_TIMEOUT_TREE_KILLED';
 const TIMEOUT_TREE_KILL_FAILED = 'LOOP_FACTORY_TIMEOUT_TREE_KILL_FAILED';
@@ -104,15 +105,18 @@ export function buildProcessLaunch({
 }
 
 /**
- * Execute a launch plan synchronously. Windows command shims run inside a tiny
- * Node supervisor that owns the child PID and kills its complete process tree
- * before a timeout or output-limit failure is returned to Loop Factory.
+ * Execute a launch plan synchronously, and never leave a worker behind. Everywhere but
+ * Windows it runs on the leash: if this process dies, the time is up, or a stop file
+ * appears, the worker and everything it started are ended. Windows command shims run
+ * inside a tiny Node supervisor that owns the child PID and kills its complete process
+ * tree before a timeout or output-limit failure is returned to Loop Factory.
  */
 export function executeProcessSync(launch, {
   input = '',
   cwd,
   env = process.env,
   timeoutMs = 600000,
+  stopFiles = [],
   maxBuffer = 64 * 1024 * 1024,
   encoding = 'utf8'
 } = {}) {
@@ -125,6 +129,16 @@ export function executeProcessSync(launch, {
     stdio: ['pipe', 'pipe', 'pipe'],
     shell: false
   };
+  if (process.platform !== 'win32' && !launch.requiresTreeTermination) {
+    const stops = stopFiles.flatMap((file) => ['--stop', file]);
+    return execFileSync(process.execPath, [LEASH, ...stops, String(Math.ceil(timeoutMs / 1000) + 30), launch.file, ...launch.args], {
+      ...common,
+      stdio: ['pipe', 'pipe', 'pipe', 'pipe'],
+      timeout: timeoutMs,
+      killSignal: 'SIGTERM',
+      maxBuffer
+    });
+  }
   if (!launch.requiresTreeTermination) {
     return execFileSync(launch.file, launch.args, {
       ...common,

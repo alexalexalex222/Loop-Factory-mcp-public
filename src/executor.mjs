@@ -582,7 +582,7 @@ export function normalizeSupervisorBoundProposalOutput(contract = {}, text = '')
 // supervisor sends only the phase SLICE; this runs the allowlisted CLI on it and
 // returns the captured output as a packet. A failed launch preserves supervisor-
 // owned diagnostics while the validator still rejects it as an invalid batch.
-export function executorWorker(contract, env = process.env) {
+export function executorWorker(contract, env = process.env, stopFiles = []) {
   const strictCodex = contract.toolPolicy === 'none'
     && execBinaryForRoute(contract.route, env) === 'codex'
     && !!schemaPathForContract(contract);
@@ -592,6 +592,7 @@ export function executorWorker(contract, env = process.env) {
     model: contract.route,
     prompt,
     env,
+    stopFiles,
     executionContract: strictCodex ? effectiveContract : null
   });
   if (!r.ok) {
@@ -652,6 +653,8 @@ export function executorWorker(contract, env = process.env) {
   };
 }
 
+const STOPPED_BY_A_PERSON = 'A person pressed stop. Nothing starts until they say so.';
+
 /**
  * Launch ONE allowlisted worker and capture its output. Synchronous on purpose
  * (matches the rest of the engine; one tool call runs at a time over stdio).
@@ -663,8 +666,11 @@ export function runWorker({
   timeoutMs = 600000,
   cwd,
   env = process.env,
+  stopFiles = [],
   executionContract = null
 } = {}) {
+  const stopped = () => stopFiles.some((file) => existsSync(file));
+  if (stopped()) return { ok: false, model, bin: null, reason: 'STOPPED', message: STOPPED_BY_A_PERSON };
   if (!isExecEnabled(env)) {
     return { ok: false, model, bin: null, reason: 'EXEC_DISABLED', message: 'Live execution is off. Set SUPER_LOOP_ALLOW_EXEC=1 to let Loop Factory launch and meter workers itself.' };
   }
@@ -746,7 +752,7 @@ export function runWorker({
     launchedArgv: [...launch.args],
     timeoutCleanup: launch.requiresTreeTermination
       ? 'windows-taskkill-process-tree-before-return'
-      : 'direct-child-signal'
+      : 'process-group-ended-before-return'
   };
   const startNs = process.hrtime.bigint();
   try {
@@ -755,6 +761,7 @@ export function runWorker({
       cwd: workspaceRoot || undefined,
       env: childEnv,
       timeoutMs,
+      stopFiles,
       maxBuffer: 64 * 1024 * 1024,
       encoding: 'utf8'
     });
@@ -788,7 +795,7 @@ export function runWorker({
     const timedOut = e?.loopFactoryTimeout === true
       || (!launch.requiresTreeTermination && e && (e.code === 'ETIMEDOUT' || e.signal === 'SIGKILL' || e.killed === true));
     const cleanupFailed = e?.loopFactoryCleanupFailed === true;
-    const outputLimit = e?.loopFactoryOutputLimit === true;
+    const outputLimit = e?.loopFactoryOutputLimit === true || e?.code === 'ENOBUFS';
     const stdoutText = e && e.stdout ? maskText(e.stdout) : '';
     const stderrText = e && e.stderr ? maskText(e.stderr) : '';
     const exitCode = e && typeof e.status === 'number' ? e.status : null;
@@ -797,10 +804,11 @@ export function runWorker({
     const tokenUsage = parseTokenUsage(stdoutText);
     const tokenUsageDetails = parseTokenUsageDetails(stdoutText);
     const isolation = inspectWorkerIsolation(stdoutText);
-    const reason = timedOut
+    const calledOff = !timedOut && stopped();
+    const reason = calledOff ? 'STOPPED' : timedOut
       ? 'TIMEOUT'
       : (cleanupFailed ? 'TIMEOUT_CLEANUP_FAILED' : (outputLimit ? 'OUTPUT_LIMIT' : 'EXEC_FAILED'));
-    const message = timedOut
+    const message = calledOff ? STOPPED_BY_A_PERSON : timedOut
       ? `worker ${bin} exceeded ${timeoutMs}ms and its process tree was killed`
       : (cleanupFailed
         ? `worker ${bin} exceeded its execution boundary but complete process-tree cleanup could not be confirmed`

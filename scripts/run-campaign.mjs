@@ -93,6 +93,11 @@ const maxBatches = realTestMode
 const home = arg('--home');
 
 const { engine, store } = buildServer(home ? { home } : {});
+if (store.isStopped()) {
+  process.stderr.write(`Everything is stopped. Press Start again on the dashboard, or delete ${store.stopFile}, and run this again.\n`);
+  process.exit(5);
+}
+const stopFiles = [store.stopFile, stopFile].filter(Boolean);
 const continuousMode = config.remineOnEmpty === true && !realTestMode;
 const idlePollMs = normalizeCampaignIdlePollMs(
   Number.isFinite(Number(config.idlePollMs)) ? Number(config.idlePollMs) : DEFAULT_IDLE_POLL_MS
@@ -107,7 +112,7 @@ const idleWait = continuousMode
   : null;
 
 process.stdout.write(`super-loop autonomous supervisor · run ${runId}\n`);
-process.stdout.write(stopFile ? `stop condition: create ${stopFile} (you are the only stop)\n` : 'stop condition: Ctrl-C (no stop-file set; you are the only stop)\n');
+process.stdout.write(`To stop it: Ctrl-C here, the Stop button on the dashboard, or a file called ${stopFiles.at(-1)}. You are the only stop.\n`);
 if (continuousMode) {
   process.stdout.write(`idle policy: zero inference after one saturated mining pass; poll ${idlePollMs}ms\n`);
   process.stdout.write(`target inbox: ${campaignTargetInboxPath(store, runId)}\n`);
@@ -132,9 +137,9 @@ if (!process.argv.includes('--no-dashboard')) {
 }
 
 const result = runSupervisedCampaign(engine, { ...config, runId }, {
-  worker: executorWorker,
+  worker: (contract) => executorWorker(contract, process.env, stopFiles),
   maxBatches,
-  stopCheck: stopFile ? () => existsSync(stopFile) : () => false,
+  stopCheck: () => stopFiles.some((file) => existsSync(file)),
   idleWait,
   log: (m) => process.stdout.write(m + '\n')
 });

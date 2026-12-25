@@ -35,7 +35,7 @@ export const TRY_TOOLS = [
 ];
 
 const CLI = fileURLToPath(new URL('../cli.mjs', import.meta.url));
-const LEASH = fileURLToPath(new URL('./leash.mjs', import.meta.url));
+const LEASH = fileURLToPath(new URL('../leash.mjs', import.meta.url));
 const A_DAY = 24 * 60 * 60;
 const NOT_NOW = 'Do not start';
 const quoted = (text) => (/^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replaceAll('\'', '\'\\\'\'')}'`);
