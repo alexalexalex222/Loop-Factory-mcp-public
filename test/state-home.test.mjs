@@ -41,7 +41,7 @@ test('Windows and macOS user-state paths are writable-location conventions', () 
     join('C:\\Users\\Ace\\AppData\\Local', 'Loop Factory')
   );
   assert.equal(
-    resolveStateHome('/pkg', { platform: 'darwin', env: { HOME: '/Users/ace' } }).homeDir,
-    join('/Users/ace', 'Library', 'Application Support', 'Loop Factory')
+    resolveStateHome('/pkg', { platform: 'darwin', env: { HOME: '/Users/someone' } }).homeDir,
+    join('/Users/someone', 'Library', 'Application Support', 'Loop Factory')
   );
 });
