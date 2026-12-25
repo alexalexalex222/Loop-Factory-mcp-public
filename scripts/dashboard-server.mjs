@@ -292,6 +292,8 @@ if (process.argv[1] && process.argv[1].endsWith('dashboard-server.mjs')) {
     console.error(`Something is already using port ${port}. If it isn't this dashboard, try --port ${port + 1}.`);
     process.exitCode = 1;
   });
+  // Opened by a campaign: that holds the other end of this pipe, and when it is gone, so is this.
+  if (process.argv.includes('--with-campaign')) process.stdin.resume().on('close', () => process.exit(0));
   server.listen(port, '127.0.0.1', () => {
     console.log(`Dashboard: http://127.0.0.1:${port}  (runs in ${home})`);
   });

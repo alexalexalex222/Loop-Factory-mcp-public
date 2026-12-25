@@ -135,10 +135,10 @@ if (continuousMode) {
 let dashChild = null;
 if (!process.argv.includes('--no-dashboard')) {
   const dashPort = arg('--dashboard-port', process.env.SUPER_LOOP_DASHBOARD_PORT || '8787');
-  const dashArgs = [fileURLToPath(new URL('./dashboard-server.mjs', import.meta.url)), '--port', String(dashPort)];
+  const dashArgs = [fileURLToPath(new URL('./dashboard-server.mjs', import.meta.url)), '--with-campaign', '--port', String(dashPort)];
   if (home) dashArgs.push('--home', home);
   try {
-    dashChild = spawn(process.execPath, dashArgs, { stdio: 'inherit' });
+    dashChild = spawn(process.execPath, dashArgs, { stdio: ['pipe', 'inherit', 'inherit'] });
     const killDash = () => { try { if (dashChild && !dashChild.killed) dashChild.kill(); } catch { /* ignore */ } };
     process.on('exit', killDash);
     process.stdout.write(`Dashboard: http://127.0.0.1:${dashPort}. A change that does better waits there for your yes or no.\n`);
@@ -148,8 +148,9 @@ if (!process.argv.includes('--no-dashboard')) {
 // While this file is there, the dashboard leaves your answers to this campaign.
 const noLongerRunning = store.markRunning(runId);
 process.on('exit', noLongerRunning);
-process.on('SIGINT', () => process.exit(130));
-process.on('SIGTERM', () => process.exit(143));
+// Don't handle Ctrl-C here. Waiting for an agent blocks this process, so a handler would only run
+// once that agent is done. Without one the process ends at once, and the pipes it held end its
+// agent (src/leash.mjs) and its dashboard.
 
 const result = runSupervisedCampaign(engine, { ...config, runId }, {
   worker: (contract) => executorWorker(contract, process.env, stopFiles),

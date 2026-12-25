@@ -5,11 +5,13 @@ import {
   mkdtempSync,
   mkdirSync,
   readFileSync,
+  rmSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import { createFakeCli } from './fixtures/fake-cli.mjs';
 
 function waitFor(predicate, timeoutMs = 5000) {
@@ -33,6 +35,36 @@ function waitForExit(child, timeoutMs = 5000) {
     });
   });
 }
+
+test('Ctrl-C ends a campaign at once, with the agent at work and the dashboard', { skip: process.platform === 'win32' }, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'super-loop-ctrl-c-'));
+  writeFileSync(join(root, 'claude'), '#!/bin/sh\necho $$ > "$AGENT_PID"\nsleep 60\n', { mode: 0o755 });
+  const agentPid = join(root, 'pid');
+  const free = await new Promise((done) => {
+    const probe = createServer().listen(0, '127.0.0.1', () => { const { port } = probe.address(); probe.close(() => done(port)); });
+  });
+  const child = spawn(process.execPath, ['scripts/run-campaign.mjs', '--config', 'examples/campaign.json', '--home', join(root, 'home'), '--dashboard-port', String(free)], {
+    cwd: new URL('..', import.meta.url),
+    env: { ...process.env, PATH: `${root}:${process.env.PATH}`, SUPER_LOOP_ALLOW_EXEC: '1', AGENT_PID: agentPid },
+    stdio: 'ignore'
+  });
+  const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  const answers = () => fetch(`http://127.0.0.1:${free}/`).then(() => true, () => false);
+  try {
+    await waitFor(() => existsSync(agentPid) && readFileSync(agentPid, 'utf8').trim());
+    for (let i = 0; i < 50 && !(await answers()); i++) await new Promise((next) => setTimeout(next, 100));
+    assert.ok(await answers(), 'the dashboard is open');
+    const agent = Number(readFileSync(agentPid, 'utf8'));
+    child.kill('SIGINT');
+    await waitFor(() => child.exitCode !== null || child.signalCode !== null);
+    await waitFor(() => !alive(agent));
+    for (let i = 0; i < 30 && await answers(); i++) await new Promise((next) => setTimeout(next, 100));
+    assert.equal(await answers(), false, 'the dashboard went with it');
+  } finally {
+    child.kill('SIGKILL');
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test('standalone CLI idles after one fake Codex mine and exits through the real stop-file', async () => {
   const root = mkdtempSync(join(tmpdir(), 'loop-factory-cli-idle-'));
