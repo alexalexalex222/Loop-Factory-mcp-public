@@ -1,6 +1,9 @@
 // The nineteen rules of the shouting test, each on something that keeps it and something that breaks it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fingerprint } from '../src/try/jobs.mjs';
+import { shoutingJobs } from '../experiments/shouting/jobs.mjs';
 import { RULES, breaksInFiles, breaksInRun, shouted } from '../experiments/shouting/rules.mjs';
 import { rulesFile } from '../experiments/shouting/plan.mjs';
 
@@ -99,4 +102,10 @@ test('only the watched rule changes from group to group', () => {
   assert.match(files['filler-1'][at], /^- In this repository: never use/);
   assert.match(files.shouted[at], /^- IMPORTANT: YOU MUST NEVER use/);
   assert.equal(shouted('Keep it short.'), 'IMPORTANT: YOU MUST keep it short.');
+});
+
+test('the jobs are the ones the committed plan was made for', () => {
+  const jobs = new Map(shoutingJobs().map((job) => [job.id, job]));
+  const plan = JSON.parse(readFileSync(new URL('../experiments/shouting/results/main/plan.json', import.meta.url), 'utf8'));
+  assert.deepEqual(plan.jobs.filter(({ id, sha256 }) => fingerprint(jobs.get(id)) !== sha256).map(({ id }) => id), []);
 });

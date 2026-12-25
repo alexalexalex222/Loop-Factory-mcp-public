@@ -8,6 +8,9 @@ node_modules/
 __pycache__/
 *.pyc
 *.log
+# a log can be part of a test job
+!cases/**/*.log
+!experiments/*/jobs/**/*.log
 .DS_Store
 
 # local working backups (never publish)

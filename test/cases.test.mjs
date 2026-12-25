@@ -48,3 +48,12 @@ for (const job of jobs) {
     assert.equal(after.pass, true);
   });
 }
+
+// A file that git leaves out is missing for everybody else, and nobody here would notice. A
+// plan holds the fingerprint of every job, so on a fresh clone this is where it shows.
+test('the jobs are the ones the committed plans were made for', () => {
+  const shipped = new Map(loadJobs().map((job) => [job.id, job]));
+  const { jobs } = JSON.parse(readFileSync(new URL('../experiments/two-lines/result/plan.json', import.meta.url), 'utf8'));
+  assert.equal(jobs.length, shipped.size);
+  assert.deepEqual(jobs.filter(({ id, sha256 }) => fingerprint(shipped.get(id)) !== sha256).map(({ id }) => id), []);
+});

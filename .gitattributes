@@ -21,3 +21,7 @@ docs/replay/index.html text eol=lf
 *.gif binary
 *.zip binary
 *.tgz binary
+
+# Every byte of a job counts towards its fingerprint, and one job is about line endings.
+cases/** -text
+experiments/** -text
