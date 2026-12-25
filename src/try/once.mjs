@@ -54,6 +54,10 @@ export async function runOnce({ job, rules, agent, path, model, effort = null, l
       return lost(said.kind, said.text);
     }
 
+    // Claude Code can be kept out of the folder with the answers. Codex can't in every version,
+    // so a run in which that folder turns up in what it did or saw is set aside.
+    if (!agent.keepsOut && out.text.includes(JSON.stringify(job.folder).slice(1, -1))) return lost('peeked', 'It came across the folder with the answers.');
+
     cutLinks(work, links);
     const changes = changesBetween(before, work, agent.rulesFile);
     const checked = lookFor ? look(lookFor, changes, seen.said) : await judge(job, work, scratch, env, signal);

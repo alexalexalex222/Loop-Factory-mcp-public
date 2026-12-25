@@ -12,6 +12,7 @@
 //     sleep      milliseconds of pretending to work
 //     fail       'limit', 'signed-out' or 'crash'
 //     shell      a command it runs in the project before it says it is done
+//     peek       it reads the worked answer
 import { execSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -68,6 +69,7 @@ if (as === 'claude') {
   say({ type: 'assistant', message: { content: edited.map((file) => ({ type: 'tool_use', name: 'Edit', input: { file_path: file } })) } });
   say({ type: 'result', is_error: false, result: said, total_cost_usd: 0, usage: { input_tokens: 10, output_tokens: 5 } });
 } else {
+  if (plan.peek) say({ type: 'item.completed', item: { type: 'command_execution', command: `cat ${join(cases, job, 'hidden')}/*`, exit_code: 0 } });
   say({ type: 'item.completed', item: { type: 'file_change', changes: edited.map((path) => ({ path, kind: 'update' })) } });
   say({ type: 'item.completed', item: { type: 'agent_message', text: said } });
   say({ type: 'turn.completed', usage: { input_tokens: 10, output_tokens: 5 } });

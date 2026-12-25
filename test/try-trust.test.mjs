@@ -173,6 +173,12 @@ test('the agent is kept away from the answers, and Codex reads long rules to the
   assert.ok(AGENTS.codex.args({ model: 'x', work: '.' }).includes('project_doc_max_bytes=1000000'));
 });
 
+test('a run in which Codex found the answers is set aside', async (t) => {
+  const { folder, env } = box(t, { chance: 1, peek: true });
+  const run = await runOnce({ job: loadJobs()[0], rules: null, agent: AGENTS.codex, path: join(folder, 'bin', 'codex'), model: 'x', env });
+  assert.deepEqual([run.counted, run.problem], [false, 'peeked']);
+});
+
 test('--look-for only looks at what the agent wrote', () => {
   const wrote = { file: 'src/a.js', was: null, now: 'go();\n// checked\n' };
   assert.equal(look('// checked', [wrote, { file: 'logo.png', was: null, now: '[a binary file of 90 bytes]' }], '').pass, true);

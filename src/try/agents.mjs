@@ -45,6 +45,7 @@ export const AGENTS = Object.freeze({
         '--permission-mode', 'acceptEdits', '--no-session-persistence'
       ];
     },
+    keepsOut: true, // of the folders in `secret`
     // On Linux its sandbox is made of these two. Without them it would run commands in the open.
     needs: (env, platform = process.platform) => (platform === 'linux' ? ['bwrap', 'socat'].filter((name) => !findCommand(name, env)) : []),
     read: readClaude,
