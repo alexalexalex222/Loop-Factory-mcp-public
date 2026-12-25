@@ -270,7 +270,13 @@ export function buildDashboardServer(theStore = store, thePort = port, options =
 
 // Run standalone (not when imported by a test).
 if (process.argv[1] && process.argv[1].endsWith('dashboard-server.mjs')) {
-  buildDashboardServer().listen(port, '127.0.0.1', () => {
+  const server = buildDashboardServer();
+  server.on('error', (error) => {
+    if (error.code !== 'EADDRINUSE') throw error;
+    console.error(`Something is already using port ${port}. If it isn't this dashboard, try --port ${port + 1}.`);
+    process.exitCode = 1;
+  });
+  server.listen(port, '127.0.0.1', () => {
     console.log(`Dashboard: http://127.0.0.1:${port}  (runs in ${home})`);
   });
 }

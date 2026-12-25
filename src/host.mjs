@@ -34,8 +34,10 @@ function isExecutableFile(path) {
 /** Resolve a bare command name against PATH without executing it. */
 export function resolveOnPath(name, pathValue, isWindows) {
   const dirs = String(pathValue || '').split(delimiter).filter(Boolean);
+  // npm puts three files side by side on Windows: claude, claude.cmd and claude.ps1. The one
+  // without an ending is a shell script that Windows can't start, so it must never be picked.
   const candidates = isWindows
-    ? [`${name}.exe`, `${name}.cmd`, `${name}.bat`, name] // npm puts a shell script without an extension next to the .cmd
+    ? [`${name}.exe`, `${name}.cmd`, `${name}.bat`]
     : [name];
   for (const dir of dirs) {
     for (const c of candidates) {

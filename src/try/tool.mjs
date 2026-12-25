@@ -38,7 +38,11 @@ export const TRY_TOOLS = [
 const CLI = fileURLToPath(new URL('../cli.mjs', import.meta.url));
 const A_DAY = 24 * 60 * 60;
 const NOT_NOW = 'Do not start';
-const quoted = (text) => (/^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replaceAll('\'', '\'\\\'\'')}'`);
+const WINDOWS = process.platform === 'win32';
+// On Windows the person may paste this into cmd, PowerShell or Git Bash. Double quotes work in
+// all three, and a plain `node` does too, where a quoted program path fails in PowerShell.
+const NODE = WINDOWS ? 'node' : process.execPath;
+const quoted = (text) => WINDOWS && /[^\w.-]/.test(text) ? `"${text}"` : (/^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replaceAll('\'', '\'\\\'\'')}'`);
 
 export function createTryTools({ home, askPerson, env = process.env, waitMs = 45_000 }) {
   let running = null;
@@ -93,7 +97,7 @@ export function createTryTools({ home, askPerson, env = process.env, waitMs = 45
         'Nothing was started. This spends the person\'s plan, so only they can say yes, and this host has no way for a tool to ask them.',
         '', message, '',
         `Show them this command. It runs the test (${sizes[0]}) after asking them, and leaves the page in ${ready.folder}:`,
-        '', `  ${quoted(process.execPath)} ${quoted(CLI)} try --plan ${quoted(join(ready.folder, 'plan.json'))}`, '',
+        '', `  ${quoted(NODE)} ${quoted(CLI)} try --plan ${quoted(join(ready.folder, 'plan.json'))}`, '',
         `When they have run it, read the answer with try_result, id "${id}".`
       ].join('\n');
     }

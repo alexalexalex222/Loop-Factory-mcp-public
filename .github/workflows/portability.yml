@@ -3,6 +3,7 @@ name: Portability
 on:
   push:
     branches:
+      - main
       - "portability/**"
   pull_request:
     paths:
