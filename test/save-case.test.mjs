@@ -106,5 +106,8 @@ test('a failed check shows what failed, not the totals at the end', async () => 
   assert.match(failedPart(`ok 1 - fine\nnot ok 2 - two spaces\n  error: "'al' == 'AL'"\n${totals}`), /^not ok 2 - two spaces\n {2}error/);
   assert.match(failedPart(`✔ fine\n✖ two spaces\n${totals}\n✖ failing tests:\n\n✖ two spaces\n  AssertionError: 'al' == 'AL'`), /^✖ failing tests:[\s\S]*AssertionError/);
   assert.match(failedPart(`collected 2 items\n=== FAILURES ===\nE  assert 'al' == 'AL'\n${totals}`), /assert 'al'/);
+  assert.match(failedPart(`${totals}\nthread main panicked at src/lib.rs:4:\nassertion failed\n${totals}`), /^thread main panicked/);
+  assert.match(failedPart(`${totals}\nsrc/a.ts(3,7): error TS2322: no\n${totals}`), /^src\/a\.ts/);
+  assert.match(failedPart(`${totals}\n\u001b[31m✖ two spaces\u001b[39m\n${totals}`), /^✖ two spaces\n/);
   assert.match(failedPart(`${totals}\nnothing we know`), /nothing we know$/);
 });

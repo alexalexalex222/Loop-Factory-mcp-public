@@ -61,13 +61,13 @@ export function runCommand(command, cwd, env = process.env, signal = undefined) 
 const lastWords = (text) => text.trim().split('\n').slice(-14).join('\n').slice(-1200);
 
 /** Test runners end with their totals. What went wrong stands where the first failure is. */
-const FAILURES = [/failing tests:|^=+ FAILURES =+/i, /^\s*(not ok\b|✖|✗|×|FAIL\b|--- FAIL)/, /\b\w*(Error|Exception)\b.*:|^panic:/];
+const FAILURES = [/failing tests:|^=+ FAILURES =+/i, /^\s*(not ok\b|✖|✗|×|FAIL\b|--- FAIL)/, /\b\w*(Error|Exception)\b.*:|^panic:|\bpanicked at\b|\berror(\[\w+\]| TS\d+)?: /];
 
 export function failedPart(text) {
-  const lines = text.trim().split('\n');
+  const lines = text.replace(/\x1b\[[\d;]*m/g, '').trim().split('\n'); // without the colours
   for (const mark of FAILURES) {
     const at = lines.findIndex((line) => mark.test(line));
     if (at >= 0) return lines.slice(at, at + 14).join('\n').slice(0, 1200);
   }
-  return lastWords(text);
+  return lastWords(lines.join('\n'));
 }
