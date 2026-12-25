@@ -252,8 +252,7 @@ test('served dashboard: sanitized run API returns ETag and 304 without exposing 
   engine.initialize_loop_run({
     runId: 'api-1',
     task: TASK,
-    userMessages: ['API_USER_MESSAGE_SECRET'],
-    modelPreset: 'gpt-5.6-sol'
+    userMessages: ['API_USER_MESSAGE_SECRET']
   });
   engine.loop_start({ runId: 'api-1', loop: 'loop-de-loop' });
   engine.human_review_request({
@@ -271,7 +270,7 @@ test('served dashboard: sanitized run API returns ETag and 304 without exposing 
     assert.equal(first.status, 200);
     assert.equal(first.json.schemaVersion, 2);
     assert.equal(first.json.run.id, 'api-1');
-    assert.equal(first.json.policy.primary, 'gpt-5.6-sol');
+    assert.equal(first.json.policy.primary, 'gpt-6.2-sol');
     assert.match(first.json.reviews.items[0].decisionBindingSha256, /^[a-f0-9]{64}$/);
     const etag = first.json && first.status === 200
       ? await new Promise((resolve, reject) => {
@@ -297,7 +296,7 @@ test('served dashboard: sanitized run API returns ETag and 304 without exposing 
 test('served dashboard: run selection is a polished, filterable operational index', async () => {
   const store = createStore(mkdtempSync(join(tmpdir(), 'sl-dash-index-')));
   const engine = createEngine(store);
-  engine.initialize_loop_run({ runId: 'campaign-index', task: TASK, modelPreset: 'gpt-5.6-sol' });
+  engine.initialize_loop_run({ runId: 'campaign-index', task: TASK });
   engine.human_review_request({
     runId: 'campaign-index',
     item: { title: 'promotion candidate', kind: 'promotion', hypothesisId: 'hyp-001', evidenceRef: 'test-001' }
@@ -314,7 +313,7 @@ test('served dashboard: run selection is a polished, filterable operational inde
     assert.match(page.text, /One decision is waiting for you/);
     assert.match(page.text, /id="runSearch"/);
     assert.match(page.text, /campaign-index/);
-    assert.match(page.text, /gpt-5\.6-sol/);
+    assert.match(page.text, /gpt-6\.2-sol/);
     assert.match(page.text, /Decision required/i);
     assert.match(page.text, /1 pending/i);
     assert.doesNotMatch(page.text, /<body style=/);

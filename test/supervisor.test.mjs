@@ -8,28 +8,28 @@ import { freshEngine, initThroughBaselineBar, recordMeasurement, BASELINE_BODY, 
 
 const H = (model, title, extra = {}) => ({ title, bottleneck: 'b', operation: 'o', expectedMovement: '+q', route: { model }, ...extra });
 
-test('builds / in-loop gating route to Fable 5 or GPT-5.6 Sol; evaluator-only and host routes are refused', () => {
+test('builds / in-loop gating route to Fable 5 or GPT-6.2 Sol; evaluator-only and host routes are refused', () => {
   const { engine } = freshEngine();
   initThroughBaselineBar(engine, 'b1');
   // Terra is a frontier test worker, but it is not a default builder.
   const bad = engine.register_hypotheses({ runId: 'b1', hypotheses: [
-    H('gpt-5.6-sol', 'a', { builderRoute: 'gpt-5.6-terra' }),
-    H('claude-fable-5', 'b'),
-    H('gpt-5.6-terra', 'c')
+    H('gpt-6.2-sol', 'a', { builderRoute: 'claude-opus-5-6' }),
+    H('claude-fable-5-2', 'b'),
+    H('claude-opus-5-6', 'c')
   ] });
   assert.equal(bad.status, 'BLOCKED');
   assert.equal(bad.code, 'BUILDER_ROUTE');
 
   const codex = engine.register_hypotheses({ runId: 'b1', hypotheses: [
-    H('gpt-5.6-sol', 'a', { builderRoute: 'codex' }), H('claude-fable-5', 'b'), H('gpt-5.6-terra', 'c')
+    H('gpt-6.2-sol', 'a', { builderRoute: 'codex' }), H('claude-fable-5-2', 'b'), H('claude-opus-5-6', 'c')
   ] });
   assert.equal(codex.code, 'BUILDER_ROUTE', 'codex is a host alias, not a model route');
 
   // trusted builder routes pass
   const good = engine.register_hypotheses({ runId: 'b1', hypotheses: [
-    H('gpt-5.6-sol', 'a', { builderRoute: 'claude-fable-5' }),
-    H('claude-fable-5', 'b', { builderRoute: 'gpt-5.6-sol' }),
-    H('gpt-5.6-terra', 'c')
+    H('gpt-6.2-sol', 'a', { builderRoute: 'claude-fable-5-2' }),
+    H('claude-fable-5-2', 'b', { builderRoute: 'gpt-6.2-sol' }),
+    H('claude-opus-5-6', 'c')
   ] });
   assert.equal(good.status, 'OK');
 });
@@ -82,7 +82,7 @@ test('campaign_status exposes the lane queue, retirement threshold, advisory ban
   assert.ok(s.modelPolicy, 'campaign_status exposes the ACTIVE modelPolicy');
   assert.equal(s.modelPolicy.banlist.mode, 'default');
   assert.deepEqual(s.builderGatingRoutes, s.modelPolicy.builderRoutes);
-  assert.deepEqual(s.modelPolicy.builderRoutes, ['claude-fable-5', 'gpt-5.6-sol']);
+  assert.deepEqual(s.modelPolicy.builderRoutes, ['claude-fable-5-2', 'gpt-6.2-sol']);
   assert.match(s.stopCondition, /you are the stop condition/i);
 });
 
@@ -96,15 +96,15 @@ test('operator-only supervisor events persist sanitized invocation receipts and 
       accepted: false,
       code: 'PHASE_SKIP',
       reasons: ['PHASE_SKIP'],
-      route: 'gpt-5.6-sol',
+      route: 'gpt-6.2-sol',
       phase: 1,
       scenario: 'phase-skip',
       invocation: {
-        requestedModel: 'gpt-5.6-sol',
+        requestedModel: 'gpt-6.2-sol',
         modelSelectionAuthority: 'explicit-model-flag',
         binaryFamily: 'codex',
         argv: [
-          'exec', '-m', 'gpt-5.6-sol', '--json', '--skip-git-repo-check',
+          'exec', '-m', 'gpt-6.2-sol', '--json', '--skip-git-repo-check',
           '--ephemeral', '--ignore-rules', '-s', 'read-only',
           '-c', 'suppress_unstable_features_warning=true'
         ],
@@ -119,7 +119,7 @@ test('operator-only supervisor events persist sanitized invocation receipts and 
   assert.equal(rec.ok, true);
   const saved = store.load('sev1').supervisionEvents[0];
   assert.equal(saved.code, 'PHASE_SKIP');
-  assert.equal(saved.invocation.requestedModel, 'gpt-5.6-sol');
+  assert.equal(saved.invocation.requestedModel, 'gpt-6.2-sol');
   assert.equal(saved.invocation.modelSelectionAuthority, 'explicit-model-flag');
   assert.equal(saved.invocation.prompt, undefined);
   assert.equal(typeof engine.recordSupervisorEvent, 'undefined', 'operator event recorder is not model-callable');

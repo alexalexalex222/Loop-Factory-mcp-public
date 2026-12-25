@@ -7,6 +7,9 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { buildProcessLaunch } from '../src/process-launch.mjs';
 import { TOOL_SPECS } from '../src/server.mjs';
+import { TRY_TOOLS } from '../src/try/tool.mjs';
+
+const TOOLS = [...TRY_TOOLS, ...TOOL_SPECS].map((tool) => tool.name).sort();
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const npmCli = process.env.npm_execpath;
@@ -51,17 +54,19 @@ try {
   writeFileSync(join(installDir, 'package.json'), JSON.stringify({ private: true }));
   npm(['install', '--ignore-scripts', '--prefix', installDir, tarball], temp);
 
-  const packageRoot = join(installDir, 'node_modules', 'super-loop-mcp');
+  const packageRoot = join(installDir, 'node_modules', 'loop-factory');
   const required = [
     'package.json', 'LICENSE', 'README.md', 'hosts/registry.json',
     'examples/campaign.json', 'examples/campaign-improve-only.json',
     'loops/strip-miner.txt', 'loops/loop-de-loop.md',
-    'src/server.mjs', 'scripts/run-campaign.mjs'
+    'src/server.mjs', 'src/cli.mjs', 'scripts/run-campaign.mjs', 'src/try/page/page.css', 'src/dashboard/page.css',
+    'cases/check-kit.mjs'
   ];
   for (const rel of required) assert.ok(existsSync(join(packageRoot, rel)), `packed file exists: ${rel}`);
 
   const installedPackage = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'));
   assert.deepEqual(installedPackage.bin, {
+    'loop-factory': 'src/cli.mjs',
     'super-loop-mcp': 'src/server.mjs',
     'super-loop-run': 'scripts/run-campaign.mjs'
   });
@@ -70,6 +75,10 @@ try {
   const runBin = join(binRoot, process.platform === 'win32' ? 'super-loop-run.cmd' : 'super-loop-run');
   assert.ok(existsSync(mcpBin), 'installed MCP command shim exists');
   assert.ok(existsSync(runBin), 'installed campaign command shim exists');
+
+  const jobs = installedCommand(join(binRoot, process.platform === 'win32' ? 'loop-factory.cmd' : 'loop-factory'), ['cases']);
+  assert.equal(jobs.status, 0, `the installed command lists its jobs: ${jobs.stderr}`);
+  assert.match(jobs.stdout, /recipe-links/);
 
   const stateHome = join(temp, 'isolated state with spaces');
   const requests = [
@@ -83,10 +92,10 @@ try {
   });
   assert.equal(child.status, 0, `installed MCP exits cleanly: ${child.stderr}`);
   const responses = child.stdout.trim().split(/\r?\n/).filter(Boolean).map(JSON.parse);
-  assert.equal(responses[0].result.serverInfo.name, 'super-loop');
+  assert.equal(responses[0].result.serverInfo.name, 'loop-factory');
   assert.deepEqual(
-    responses[1].result.tools.map((tool) => tool.name),
-    TOOL_SPECS.map((tool) => tool.name)
+    responses[1].result.tools.map((tool) => tool.name).sort(),
+    TOOLS
   );
   assert.deepEqual(responses[2].result, {});
 
@@ -126,10 +135,10 @@ try {
     files: packed[0].files.length,
     packageBytes: packed[0].size,
     unpackedBytes: packed[0].unpackedSize,
-    tools: TOOL_SPECS.length,
+    tools: TOOLS.length,
     loops: manifest.map((loop) => ({ id: loop.id, sha256: loop.sha256, lines: loop.lines })),
     stateRoundTrip: true,
-    installedEntrypoints: ['super-loop-mcp', 'super-loop-run'],
+    installedEntrypoints: ['loop-factory', 'super-loop-mcp', 'super-loop-run'],
     packageRootStateCreated: false,
     installPathContainedSpaces: true
   }, null, 2)}\n`);

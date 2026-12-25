@@ -114,21 +114,21 @@ export const NEVER_STOP_ON = [
 // (see src/models.mjs). These constants are the DEFAULT policy data only — the
 // active policy for a run lives on that run's state. The agent is still told to
 // web-search current SOTA before committing to a long campaign.
-export const DEFAULT_PRIMARY_MODEL = 'gpt-5.6-sol';
+export const DEFAULT_PRIMARY_MODEL = 'gpt-6.2-sol';
 
 // Named current-frontier routes (advisory only — the active banlist mode is the hard gate).
 export const KNOWN_FRONTIER_EXAMPLES = [
-  'gpt-5.6-sol',
-  'claude-fable-5',
-  'gpt-5.6-terra',
-  'gpt-5.6-luna'
+  'gpt-6.2-sol',
+  'claude-fable-5-2',
+  'claude-opus-5-6',
+  'gpt-6-luna'
 ];
 
 // Default builder / in-loop gating routes. Fable 5 is the default independent
-// builder/judge; GPT-5.6 Sol is also trusted because the final production run
+// builder/judge; GPT-6.2 Sol is also trusted because the final production run
 // demonstrated measured, reverified improvement through that exact route.
 // Operators can still replace this list per run through modelPolicy.
-export const BUILDER_GATING_ROUTES = ['claude-fable-5', 'gpt-5.6-sol'];
+export const BUILDER_GATING_ROUTES = ['claude-fable-5-2', 'gpt-6.2-sol'];
 
 export const DEFAULTS = {
   failurePatience: 12, // consecutive no-improvement full tests before a RISK ADVISORY (spec: 10–15); advisory never stops the run

@@ -36,7 +36,7 @@ Strict mode will not launch workers until all of these are true:
 8. No integrity overrides are present.
 9. The generated plan SHA-256 is supplied back after operator review.
 10. The primary, test, builder, judge, mining, baseline, and challenger routes
-   are all locked to the exact `gpt-5.6-sol` model ID.
+   are all locked to the exact `gpt-6.2-sol` model ID.
 
 The supervisor freezes the approved benchmark through the maker path before any
 worker runs. Worker benchmark proposals are ignored after that point.
@@ -49,7 +49,7 @@ batches. A single conveniently weak baseline response cannot set the bar.
 Before spending the full 5x10 budget, freeze one real finding, one real
 hypothesis, and a deliberately irrelevant sham edit. The canary uses three
 arms: baseline, challenger, and sham. Each arm is pre-registered for five exact
-`gpt-5.6-sol` evaluations against 6-10 frozen cases containing both target and
+`gpt-6.2-sol` evaluations against 6-10 frozen cases containing both target and
 control groups. Promotion is disabled.
 
 Start from:
@@ -197,7 +197,7 @@ Paste this into the new Codex task after naming the real target:
 ```text
 Work only in the Loop Factory repository root.
 Do not publish, push, deploy, or edit the hash-locked loops.
-Use exact model gpt-5.6-sol.
+Use exact model gpt-6.2-sol.
 
 Read docs/REAL_TEST_5X10.md and
 examples/real-test-5x10.template.json.

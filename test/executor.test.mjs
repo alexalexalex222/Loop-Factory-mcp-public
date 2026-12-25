@@ -33,22 +33,22 @@ function fakeBinDir({ sleep = false } = {}) {
 }
 
 test('exec helpers: allowlist mapping + usage parsing + default-off', () => {
-  assert.equal(execBinaryForRoute('claude-fable-5'), 'claude');
+  assert.equal(execBinaryForRoute('claude-fable-5-2'), 'claude');
   assert.equal(execBinaryForRoute('glm-5.2'), 'glm');
-  assert.equal(execBinaryForRoute('gpt-5.6-sol'), 'codex');
+  assert.equal(execBinaryForRoute('gpt-6.2-sol'), 'codex');
   assert.equal(execBinaryForRoute('totally-unknown-model'), null);
   assert.equal(parseTokenUsage('{"usage":{"total_tokens":1234}}'), 1234);
   assert.equal(parseTokenUsage('tokens: 42'), 42);
   assert.equal(parseTokenUsage('no usage here'), null);
   assert.equal(isExecEnabled({}), false);
   assert.equal(isExecEnabled({ SUPER_LOOP_ALLOW_EXEC: '1' }), true);
-  assert.deepEqual(buildArgs('codex', null, 'gpt-5.6-sol'), [
-    'exec', '-m', 'gpt-5.6-sol', '--json', '--skip-git-repo-check',
+  assert.deepEqual(buildArgs('codex', null, 'gpt-6.2-sol'), [
+    'exec', '-m', 'gpt-6.2-sol', '--json', '--skip-git-repo-check',
     '--ephemeral', '--ignore-rules', '-s', 'read-only',
     '-c', 'suppress_unstable_features_warning=true'
   ]);
-  assert.deepEqual(buildArgs('claude', null, 'claude-fable-5'), [
-    '-p', '--output-format', 'json', '--model', 'claude-fable-5'
+  assert.deepEqual(buildArgs('claude', null, 'claude-fable-5-2'), [
+    '-p', '--output-format', 'json', '--model', 'claude-fable-5-2'
   ]);
 });
 
@@ -69,7 +69,7 @@ test('codex execution selects the requested model explicitly and returns a hashe
   const prompt = 'prompt stays on stdin; $(touch SHOULD_NOT_RUN)';
   try {
     const res = runWorker({
-      model: 'gpt-5.6-sol',
+      model: 'gpt-6.2-sol',
       prompt,
       env: {
         ...process.env,
@@ -83,12 +83,12 @@ test('codex execution selects the requested model explicitly and returns a hashe
     assert.equal(readFileSync(stdinPath, 'utf8'), prompt);
     const argv = readFileSync(argvPath, 'utf8').trim().split('\n');
     assert.deepEqual(argv, [
-      'exec', '-m', 'gpt-5.6-sol', '--json', '--skip-git-repo-check',
+      'exec', '-m', 'gpt-6.2-sol', '--json', '--skip-git-repo-check',
       '--ephemeral', '--ignore-rules', '-s', 'read-only',
       '-c', 'suppress_unstable_features_warning=true'
     ]);
     assert.ok(!argv.includes(prompt), 'prompt never reaches argv');
-    assert.equal(res.invocation.requestedModel, 'gpt-5.6-sol');
+    assert.equal(res.invocation.requestedModel, 'gpt-6.2-sol');
     assert.equal(res.invocation.reportedModel, null);
     assert.equal(res.invocation.reportedModelMatchesRequest, null);
     assert.equal(res.invocation.modelSelectionAuthority, 'explicit-model-flag');
@@ -114,13 +114,13 @@ test('Claude execution pins Fable 5 explicitly instead of trusting the ambient d
   writeFileSync(bin, `#!/bin/sh
 printf '%s\\n' "$@" > "$ARGV_OUT"
 cat > "$STDIN_OUT"
-printf '%s\\n' '{"type":"result","result":"verified Fable output","model":"claude-fable-5","usage":{"input_tokens":10,"output_tokens":5}}'
+printf '%s\\n' '{"type":"result","result":"verified Fable output","model":"claude-fable-5-2","usage":{"input_tokens":10,"output_tokens":5}}'
 `);
   chmodSync(bin, 0o755);
   const prompt = 'Fable prompt stays on stdin';
   try {
     const res = runWorker({
-      model: 'claude-fable-5',
+      model: 'claude-fable-5-2',
       prompt,
       env: {
         ...process.env,
@@ -133,10 +133,10 @@ printf '%s\\n' '{"type":"result","result":"verified Fable output","model":"claud
     assert.equal(res.ok, true, res.message);
     assert.equal(readFileSync(stdinPath, 'utf8'), prompt);
     assert.deepEqual(readFileSync(argvPath, 'utf8').trim().split('\n'), [
-      '-p', '--output-format', 'json', '--model', 'claude-fable-5'
+      '-p', '--output-format', 'json', '--model', 'claude-fable-5-2'
     ]);
-    assert.equal(res.invocation.requestedModel, 'claude-fable-5');
-    assert.equal(res.invocation.reportedModel, 'claude-fable-5');
+    assert.equal(res.invocation.requestedModel, 'claude-fable-5-2');
+    assert.equal(res.invocation.reportedModel, 'claude-fable-5-2');
     assert.equal(res.invocation.reportedModelMatchesRequest, true);
     assert.equal(res.invocation.modelSelectionAuthority, 'explicit-model-flag');
     assert.equal(res.invocation.modelIdentityAuthority, 'cli-reported');
@@ -160,7 +160,7 @@ test('a failed Codex launch preserves supervisor-owned stderr and invocation has
   };
   try {
     const result = runWorker({
-      model: 'gpt-5.6-sol',
+      model: 'gpt-6.2-sol',
       prompt: 'x',
       env
     });
@@ -176,7 +176,7 @@ test('a failed Codex launch preserves supervisor-owned stderr and invocation has
     assert.equal(result.invocation.stderrSha256, sha256(result.stderr));
 
     const packet = executorWorker({
-      route: 'gpt-5.6-sol',
+      route: 'gpt-6.2-sol',
       phase: 1,
       kind: 'proposal',
       toolPolicy: 'none',
@@ -210,7 +210,7 @@ test('a failed Codex launch preserves supervisor-owned stderr and invocation has
 
 test('strict Codex argv disables tool surfaces, ignores ambient config, and binds a JSON schema + capsule cwd', () => {
   const schemaPath = schemaPathForContract({ kind: 'evaluation' });
-  const args = buildArgs('codex', null, 'gpt-5.6-sol', {
+  const args = buildArgs('codex', null, 'gpt-6.2-sol', {
     strictIsolation: true,
     schemaPath,
     workspaceRoot: '/tmp/loop-factory-capsule'
@@ -226,14 +226,14 @@ test('strict Codex argv disables tool surfaces, ignores ambient config, and bind
     [...STRICT_CODEX_DISABLED_FEATURES]
   );
   assert.deepEqual(args.slice(args.indexOf('-C'), args.indexOf('-C') + 2), ['-C', '/tmp/loop-factory-capsule']);
-  const maxArgs = buildArgs('codex', null, 'gpt-5.6-luna', {
+  const maxArgs = buildArgs('codex', null, 'gpt-6-luna', {
     strictIsolation: true,
     schemaPath,
     workspaceRoot: '/tmp/loop-factory-luna-capsule',
     reasoningEffort: 'max'
   });
   assert.ok(maxArgs.includes('model_reasoning_effort="max"'));
-  assert.equal(maxArgs[maxArgs.indexOf('-m') + 1], 'gpt-5.6-luna');
+  assert.equal(maxArgs[maxArgs.indexOf('-m') + 1], 'gpt-6-luna');
 });
 
 test('schema-constrained JSON is normalized into the existing supervisor wrapper and remains hashable', () => {
@@ -293,20 +293,20 @@ test('explicit Codex binary override is absolute, basename-locked, and used with
     stdout: '{"type":"agent_message","text":"override output"}\n'
   });
   try {
-    assert.equal(resolveWorkerBinary('gpt-5.6-sol', { SUPER_LOOP_CODEX_BIN: 'relative/codex' }).reason, 'BINARY_OVERRIDE_INVALID');
-    assert.equal(resolveWorkerBinary('gpt-5.6-sol', { SUPER_LOOP_CODEX_BIN: join(dir, 'not-codex') }).reason, 'BINARY_OVERRIDE_INVALID');
-    const resolved = resolveWorkerBinary('gpt-5.6-sol', { SUPER_LOOP_CODEX_BIN: bin });
+    assert.equal(resolveWorkerBinary('gpt-6.2-sol', { SUPER_LOOP_CODEX_BIN: 'relative/codex' }).reason, 'BINARY_OVERRIDE_INVALID');
+    assert.equal(resolveWorkerBinary('gpt-6.2-sol', { SUPER_LOOP_CODEX_BIN: join(dir, 'not-codex') }).reason, 'BINARY_OVERRIDE_INVALID');
+    const resolved = resolveWorkerBinary('gpt-6.2-sol', { SUPER_LOOP_CODEX_BIN: bin });
     assert.equal(resolved.bin, 'codex');
     assert.equal(resolved.binPath, bin);
     const realBin = join(dir, 'codex.real');
     writeFileSync(realBin, readFileSync(bin));
     chmodSync(realBin, 0o755);
     assert.equal(
-      resolveWorkerBinary('gpt-5.6-sol', { SUPER_LOOP_CODEX_BIN: realBin }).binPath,
+      resolveWorkerBinary('gpt-6.2-sol', { SUPER_LOOP_CODEX_BIN: realBin }).binPath,
       realBin
     );
     const result = runWorker({
-      model: 'gpt-5.6-sol',
+      model: 'gpt-6.2-sol',
       prompt: 'x',
       env: {
         SUPER_LOOP_ALLOW_EXEC: '1',
@@ -326,7 +326,7 @@ test('spawned workers never inherit operator authority or real-test approval val
   const bin = createFakeCli(dir, 'codex', { authorityEcho: true });
   try {
     const result = runWorker({
-      model: 'gpt-5.6-sol',
+      model: 'gpt-6.2-sol',
       prompt: 'x',
       env: {
         SUPER_LOOP_ALLOW_EXEC: '1',
@@ -497,7 +497,7 @@ test('allowlisted model argv metacharacters stay inert and never become a comman
     stdout: '{"type":"agent_message","text":"argv remained data"}\n'
   });
   try {
-    const model = `gpt-5.6-sol & echo pwned > ${sentinel}`;
+    const model = `gpt-6.2-sol & echo pwned > ${sentinel}`;
     const result = runWorker({
       model,
       prompt: 'prompt remains stdin',
@@ -518,7 +518,7 @@ test('Windows command shims refuse percent expansion in model argv', { skip: pro
   });
   try {
     const result = runWorker({
-      model: 'gpt-5.6-sol%CMDCMDLINE%',
+      model: 'gpt-6.2-sol%CMDCMDLINE%',
       prompt: 'prompt remains stdin',
       env: { ...process.env, SUPER_LOOP_ALLOW_EXEC: '1', SUPER_LOOP_CODEX_BIN: bin }
     });
@@ -536,7 +536,7 @@ test('large fake-worker output remains bounded by the executor buffer and hash-r
   const bin = createFakeCli(dir, 'codex', { stdout: output });
   try {
     const result = runWorker({
-      model: 'gpt-5.6-sol', prompt: 'x',
+      model: 'gpt-6.2-sol', prompt: 'x',
       env: { ...process.env, SUPER_LOOP_ALLOW_EXEC: '1', SUPER_LOOP_CODEX_BIN: bin }
     });
     assert.equal(result.ok, true, result.message);
@@ -585,7 +585,7 @@ test('a timed-out Windows command shim kills its complete descendant process tre
   });
   try {
     const result = runWorker({
-      model: 'gpt-5.6-sol',
+      model: 'gpt-6.2-sol',
       prompt: 'timeout tree proof',
       timeoutMs: 300,
       env: {

@@ -81,9 +81,9 @@ test('structured worker packets keep tool-owned raw evidence and expose prohibit
   const contract = compilePhaseContract('loop-de-loop', 0, { requires: ['runlog'] });
   const packet = parseWorkerPacket(
     '<WORKER_PACKET>{"phase":1,"claim":{"metrics":{"quality":1},"promoted":true},"finalOutput":"done"}</WORKER_PACKET>',
-    { route: 'gpt-5.6-sol', invocation: { requestedModel: 'gpt-5.6-sol' } }
+    { route: 'gpt-6.2-sol', invocation: { requestedModel: 'gpt-6.2-sol' } }
   );
-  assert.equal(packet.route, 'gpt-5.6-sol');
+  assert.equal(packet.route, 'gpt-6.2-sol');
   assert.equal(packet.artifacts.length, 1);
   assert.match(packet.artifacts[0].content, /WORKER_PACKET/);
   assert.equal(packet.phase, 1);
@@ -95,7 +95,7 @@ test('structured worker packets keep tool-owned raw evidence and expose prohibit
 
 test('malformed worker packet is summary-only and cannot pass the enforcement boundary', () => {
   const contract = compilePhaseContract('loop-de-loop', 0);
-  const packet = parseWorkerPacket('not-json', { route: 'gpt-5.6-sol' });
+  const packet = parseWorkerPacket('not-json', { route: 'gpt-6.2-sol' });
   const verdict = validateWorkerPacket(contract, packet);
   assert.equal(packet.summaryOnly, true);
   assert.equal(verdict.accepted, false);
@@ -122,15 +122,15 @@ test('dispatch emits one immutable verdict event per attempt without changing ac
   const d = dispatchWorker(contract, () => {
     calls++;
     return calls === 1
-      ? { ...okPacket('gpt-5.6-sol', 'bad'), claim: { promoted: true } }
-      : { ...okPacket('gpt-5.6-sol', 'good'), invocation: { requestedModel: 'gpt-5.6-sol' } };
+      ? { ...okPacket('gpt-6.2-sol', 'bad'), claim: { promoted: true } }
+      : { ...okPacket('gpt-6.2-sol', 'good'), invocation: { requestedModel: 'gpt-6.2-sol' } };
   }, { onVerdict: (event) => events.push(event) });
   assert.equal(d.accepted, true);
   assert.equal(events.length, 2);
   assert.equal(events[0].accepted, false);
   assert.deepEqual(events[0].reasons, ['SELF_PROMOTION']);
   assert.equal(events[1].accepted, true);
-  assert.equal(events[1].invocation.requestedModel, 'gpt-5.6-sol');
+  assert.equal(events[1].invocation.requestedModel, 'gpt-6.2-sol');
 });
 
 test('dispatch passes ONE contract arg (attempt inside it) — a worker 2nd param is not clobbered', () => {
@@ -452,8 +452,8 @@ test('a cold parent restart resumes the persisted in-flight target with the same
     task: 'improve',
     noImprovePolicy: 1,
     targets: [
-      { kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY, benchmark, routes: ['gpt-5.6-sol'] },
-      { kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY_V2, benchmark, routes: ['gpt-5.6-sol'] }
+      { kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY, benchmark, routes: ['gpt-6.2-sol'] },
+      { kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY_V2, benchmark, routes: ['gpt-6.2-sol'] }
     ]
   };
   let baselineCalls = 0;
@@ -492,8 +492,8 @@ test('a checkpointed completed target is not repeated after a cold parent restar
     task: 'improve',
     noImprovePolicy: 1,
     targets: [
-      { kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY, benchmark, routes: ['gpt-5.6-sol'] },
-      { kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY_V2, benchmark, routes: ['gpt-5.6-sol'] }
+      { kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY, benchmark, routes: ['gpt-6.2-sol'] },
+      { kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY_V2, benchmark, routes: ['gpt-6.2-sol'] }
     ]
   };
   let baselineCalls = 0;
@@ -565,8 +565,8 @@ test('judge mode: an independent judge scores real outputs; a win QUEUES to the 
   };
   const r = runSupervisedCampaign(engine, {
     runId: 'c-judge', task: 'improve copy',
-    targets: [{ kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY, routes: ['gpt-5.6-sol', 'claude-fable-5', 'gpt-5.6-terra'],
-      benchmark: { mode: 'judge', rubric: 'clearer, more correct', judgeRoute: 'claude-fable-5', threshold: 0.6 } }]
+    targets: [{ kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY, routes: ['gpt-6.2-sol', 'claude-fable-5-2', 'claude-opus-5-6'],
+      benchmark: { mode: 'judge', rubric: 'clearer, more correct', judgeRoute: 'claude-fable-5-2', threshold: 0.6 } }]
   }, { worker: judgeWorker, maxBatches: 10 });
   assert.equal(r.status, 'OK');
   assert.ok(r.transcript.some((t) => t.step === 'judge_verdict' && t.winner === 'challenger'));
@@ -581,8 +581,8 @@ test('judge mode refuses a non-builder judge route (judge must match active mode
     : okPacket(contract.route, 'output');
   const r = runSupervisedCampaign(engine, {
     runId: 'c-jbad', task: 'x',
-    targets: [{ kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY, routes: ['gpt-5.6-sol', 'claude-fable-5', 'gpt-5.6-terra'],
-      benchmark: { mode: 'judge', rubric: 'r', judgeRoute: 'gpt-5.6-terra', threshold: 0.6 } }]
+    targets: [{ kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY, routes: ['gpt-6.2-sol', 'claude-fable-5-2', 'claude-opus-5-6'],
+      benchmark: { mode: 'judge', rubric: 'r', judgeRoute: 'claude-opus-5-6', threshold: 0.6 } }]
   }, { worker: judgeWorker, maxBatches: 3 });
   assert.ok(r.transcript.some((t) => t.step === 'judge_error' && t.reason === 'JUDGE_ROUTE'), 'Terra is a test worker, not a trusted judge under default modelPolicy');
   assert.ok(!r.transcript.some((t) => t.step === 'subjective_win_queued'));

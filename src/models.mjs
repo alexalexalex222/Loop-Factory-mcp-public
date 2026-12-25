@@ -1,4 +1,4 @@
-// Frontier-route policy. Current defaults use GPT-5.6 Sol for primary/test work
+// Frontier-route policy. Current defaults use GPT-6.2 Sol for primary/test work
 // and Fable 5 for independent building and judgment. Cheap/old routes are rejected
 // so a campaign can never quietly downgrade itself to look "done".
 // Operator-chosen modelPolicy (persisted at init) is the single source of truth;
@@ -66,10 +66,6 @@ export const DEFAULT_FRONTIER_HINT_PATTERNS = [
 export const FRONTIER_HINT_PATTERNS = DEFAULT_FRONTIER_HINT_PATTERNS;
 
 const BANLIST_MODES = new Set(['default', 'strict', 'off']);
-export const MODEL_POLICY_PRESETS = Object.freeze({
-  GPT56_SOL: 'gpt-5.6-sol',
-  GPT56: 'gpt-5.6-sol'
-});
 
 function normalizePolicySource(source) {
   const s = String(source || '').trim();
@@ -86,7 +82,7 @@ export function defaultModelPolicy(source = 'defaults') {
     version: 1,
     source: normalizePolicySource(source),
     primary: DEFAULT_PRIMARY_MODEL,
-    testRoutes: [DEFAULT_PRIMARY_MODEL, 'claude-fable-5', 'gpt-5.6-terra'],
+    testRoutes: [DEFAULT_PRIMARY_MODEL, 'claude-fable-5-2', 'claude-opus-5-6'],
     builderRoutes: [...BUILDER_GATING_ROUTES],
     judgeRoute: BUILDER_GATING_ROUTES[0] || DEFAULT_PRIMARY_MODEL,
     banlist: { mode: 'default', extraDeny: [], extraAllow: [] },
@@ -141,24 +137,6 @@ export function normalizeModelPolicy(input, opts = {}) {
     banlist,
     allowUnknownFrontier: input.allowUnknownFrontier === false ? false : true
   };
-}
-
-/**
- * Named policy presets are explicit operator conveniences. They never widen the
- * builder/judge trust boundary unless the preset says so.
- */
-export function modelPolicyPreset(name) {
-  const key = String(name || '').trim().toLowerCase();
-  if (!['gpt-5.6-sol', 'gpt56-sol', 'gpt-5.6', 'gpt56', 'build-week-gpt-5.6', 'build-week'].includes(key)) return null;
-  return normalizeModelPolicy({
-    source: 'preset:gpt-5.6-sol',
-    primary: 'gpt-5.6-sol',
-    testRoutes: ['gpt-5.6-sol', 'claude-fable-5', 'gpt-5.6-terra'],
-    builderRoutes: [...BUILDER_GATING_ROUTES],
-    judgeRoute: BUILDER_GATING_ROUTES[0] || DEFAULT_PRIMARY_MODEL,
-    banlist: { mode: 'default', extraDeny: [], extraAllow: [] },
-    allowUnknownFrontier: true
-  }, { source: 'preset:gpt-5.6-sol' });
 }
 
 /**
@@ -351,11 +329,6 @@ export function parseModelChoiceText(text) {
     return { policy: defaultModelPolicy('defaults'), source: 'defaults', notes };
   }
   const lower = raw.toLowerCase();
-  if (/\b(?:gpt[-_ ]?5\.6(?:[-_ ]?sol)?|gpt56[-_ ]?sol)\b.*\bpreset\b|\bpreset\b.*\b(?:gpt[-_ ]?5\.6(?:[-_ ]?sol)?|gpt56[-_ ]?sol)\b|\bbuild[-_ ]?week\b/i.test(lower)) {
-    const policy = modelPolicyPreset('gpt-5.6-sol');
-    notes.push('gpt-5.6-sol preset selected: GPT-5.6 Sol primary/test worker with Fable 5 as the default independent builder and judge');
-    return { policy, source: policy.source, notes };
-  }
   if (/\bany models?\b|\bno ban(?:list)?\b|\bbanlist\s*off\b|\bdisable (?:the )?banlist\b|\ball models?\b/.test(lower)) {
     const pol = defaultModelPolicy('operator-init');
     pol.banlist.mode = 'off';

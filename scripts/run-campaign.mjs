@@ -9,7 +9,7 @@
 //   SUPER_LOOP_ALLOW_EXEC=1 node scripts/run-campaign.mjs --config campaign.json [--run-id ID] [--stop-file PATH] [--max-batches N] [--home DIR]
 //
 // campaign.json:
-//   { "task":"...", "routes":["claude-opus-4-8","glm-5.2","claude-opus-4-8"],
+//   { "task":"...", "routes":["claude-opus-5-6","gpt-6.2-sol","claude-opus-5-6"],
 //     "benchmark": { "name":"...", "taskValueDimensions":["..."], "resourceDimensions":["..."], "cases":[{"id":"c1"}], "oracle":"..." },
 //     "targets": [
 //       { "kind":"mine", "routes":["..."] },

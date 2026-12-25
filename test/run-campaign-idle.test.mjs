@@ -44,10 +44,10 @@ test('standalone CLI idles after one fake Codex mine and exits through the real 
   const exactModelPolicy = {
     version: 1,
     source: 'operator-init',
-    primary: 'gpt-5.6-sol',
-    testRoutes: ['gpt-5.6-sol'],
-    builderRoutes: ['gpt-5.6-sol'],
-    judgeRoute: 'gpt-5.6-sol',
+    primary: 'gpt-6.2-sol',
+    testRoutes: ['gpt-6.2-sol'],
+    builderRoutes: ['gpt-6.2-sol'],
+    judgeRoute: 'gpt-6.2-sol',
     banlist: { mode: 'strict', extraDeny: [], extraAllow: [] },
     allowUnknownFrontier: false
   };
@@ -63,12 +63,12 @@ test('standalone CLI idles after one fake Codex mine and exits through the real 
   });
   writeFileSync(configPath, JSON.stringify({
     task: 'Mine the configured corpus for novel evidence-backed loop candidates.',
-    model: 'gpt-5.6-sol',
-    routes: ['gpt-5.6-sol'],
+    model: 'gpt-6.2-sol',
+    routes: ['gpt-6.2-sol'],
     modelPolicy: exactModelPolicy,
     remineOnEmpty: true,
     idlePollMs: 250,
-    targets: [{ kind: 'mine', routes: ['gpt-5.6-sol'] }]
+    targets: [{ kind: 'mine', routes: ['gpt-6.2-sol'] }]
   }, null, 2));
 
   const child = spawn(process.execPath, [
@@ -111,7 +111,7 @@ test('standalone CLI idles after one fake Codex mine and exits through the real 
     assert.equal(workerEvents.length, 1);
     assert.equal(idleEvents.length, 1);
     assert.deepEqual(state.config.modelPolicy, exactModelPolicy);
-    assert.equal(workerEvents[0].invocation.requestedModel, 'gpt-5.6-sol');
+    assert.equal(workerEvents[0].invocation.requestedModel, 'gpt-6.2-sol');
     assert.equal(workerEvents[0].invocation.reportedModel, null);
     assert.equal(workerEvents[0].invocation.modelSelectionAuthority, 'explicit-model-flag');
     assert.equal(workerEvents[0].invocation.modelIdentityAuthority, 'explicit-model-flag');

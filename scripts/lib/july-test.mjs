@@ -11,9 +11,12 @@ import {
 } from '../../src/measure.mjs';
 import { checkBaselineIntegrity, checkHypothesisIntegrity } from '../../src/baseline-integrity.mjs';
 import { parseTokenUsage } from '../../src/executor.mjs';
-import { REAL_TEST_MODEL, canonicalJson, resolveEvidenceLocator } from '../../src/real-test.mjs';
+import { canonicalJson, resolveEvidenceLocator } from '../../src/real-test.mjs';
 import { verifyPersistedAgentRun, verifyPersistedProposalRun } from '../../src/run-verifier.mjs';
 import { sha256 } from '../../src/util.mjs';
+
+/** The model of the recorded test. It never follows the defaults of the tool. */
+const JULY_MODEL = 'gpt-5.6-sol';
 
 export const REAL_TEST_CANARY = Object.freeze({
   maxFindings: 1,
@@ -59,7 +62,7 @@ export function buildRealTestCanaryPlan(config = {}) {
   const basis = {
     schemaVersion: 1,
     profile: 'one-finding-three-arm-canary',
-    model: REAL_TEST_MODEL,
+    model: JULY_MODEL,
     ...identity,
     evidenceRefs,
     evidenceManifest: (Array.isArray(config.evidenceManifest) ? config.evidenceManifest : [])
@@ -94,10 +97,10 @@ export function validateRealTestCanaryConfig(config = {}) {
     ? benchmark.oracle.cases
     : [];
   const plan = buildRealTestCanaryPlan(config);
-  if (config.model !== REAL_TEST_MODEL) errors.push(`model must be ${REAL_TEST_MODEL}`);
+  if (config.model !== JULY_MODEL) errors.push(`model must be ${JULY_MODEL}`);
   if (routes.length !== REAL_TEST_CANARY.replicatesPerArm
-    || routes.some((route) => route !== REAL_TEST_MODEL)) {
-    errors.push(`canary routes must contain exactly ${REAL_TEST_CANARY.replicatesPerArm} ${REAL_TEST_MODEL} entries`);
+    || routes.some((route) => route !== JULY_MODEL)) {
+    errors.push(`canary routes must contain exactly ${REAL_TEST_CANARY.replicatesPerArm} ${JULY_MODEL} entries`);
   }
   if (!/^finding-\d{3}$/.test(String(target.findingId || ''))) errors.push('canary target requires one immutable findingId');
   if (!checkBaselineIntegrity(target.baselineContent).ok) errors.push('canary target requires a valid immutable baselineContent');

@@ -14,7 +14,7 @@ import { createStore } from '../src/store.mjs';
 
 function snapshot(overrides = {}) {
   return {
-    queue: [{ kind: 'mine', routes: ['gpt-5.6-sol'] }],
+    queue: [{ kind: 'mine', routes: ['gpt-6.2-sol'] }],
     activeTarget: null,
     stones: [],
     pendingPromotions: [],

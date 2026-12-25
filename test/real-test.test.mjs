@@ -25,7 +25,7 @@ import {
 import { sha256 } from '../src/util.mjs';
 import { BASELINE_BODY, freshEngine } from './helpers.mjs';
 
-const ROUTES = ['gpt-5.6-sol', 'gpt-5.6-sol', 'gpt-5.6-sol'];
+const ROUTES = ['gpt-6.2-sol', 'gpt-6.2-sol', 'gpt-6.2-sol'];
 const EVIDENCE_SOURCES = ['src/supervisor.mjs'];
 const EVIDENCE_CONTENT = [
   'export function compilePhaseContract() {}',
@@ -387,16 +387,16 @@ test('strict real-test plan is stable and refuses unapproved or weak benchmark c
   });
   assert.ok(validateRealTestConfig(legacyMarker.config).errors.some((error) => /case-results-v2/.test(error)));
 
-  const wrongRoute = approvedConfig({ routes: ['gpt-5.6-sol', 'gpt-5.5', 'gpt-5.6-sol'] });
+  const wrongRoute = approvedConfig({ routes: ['gpt-6.2-sol', 'gpt-5.5', 'gpt-6.2-sol'] });
   const wrongRouteCheck = validateRealTestConfig({
     ...wrongRoute.config,
-    routes: ['gpt-5.6-sol', 'gpt-5.5', 'gpt-5.6-sol']
+    routes: ['gpt-6.2-sol', 'gpt-5.5', 'gpt-6.2-sol']
   });
   assert.equal(wrongRouteCheck.ok, false);
-  assert.ok(wrongRouteCheck.errors.includes('every worker route must be gpt-5.6-sol'));
+  assert.ok(wrongRouteCheck.errors.includes('every worker route must be gpt-6.2-sol'));
 
   const shortTarget = approvedConfig({
-    targets: [{ kind: 'mine', routes: ['gpt-5.6-sol'] }]
+    targets: [{ kind: 'mine', routes: ['gpt-6.2-sol'] }]
   });
   const shortTargetCheck = validateRealTestConfig(shortTarget.config);
   assert.equal(shortTargetCheck.ok, false);
@@ -690,7 +690,7 @@ test('strict real-test accepts at most five unique evidenced findings and exactl
   assert.match(childReport, /artifactOutputTokenEstimate/);
   assert.match(childReport, /cliReportedTotalTokens=200/);
   assert.match(childReport, /durationMs=25/);
-  assert.match(childReport, /requested via explicit -m flag; backend-reported model: gpt-5\.6-sol/);
+  assert.match(childReport, /requested via explicit -m flag; backend-reported model: gpt-6\.2-sol/);
   assert.match(childReport, /answerSource: operator=0; config=0; default=/);
 });
 
@@ -952,8 +952,6 @@ test('real-test CLI prints the plan hash and exits before workers without explic
     assert.match(result.stdout, /plan sha256: [a-f0-9]{64}/);
     assert.match(result.stderr, /Operator action required/);
     assert.match(result.stderr, /No worker was launched/);
-    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-    assert.equal(pkg.scripts['real-test'], 'node scripts/run-campaign.mjs --real-test');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -30,7 +30,9 @@ test('portability contract freezes bundled loop hashes and line counts', () => {
 test('portability contract freezes tool names and package binary names', () => {
   assert.deepEqual(TOOL_SPECS.map((tool) => tool.name), EXPECTED_TOOLS);
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(pkg.name, 'loop-factory', 'npx picks the command with the name of the package');
   assert.deepEqual(pkg.bin, {
+    'loop-factory': 'src/cli.mjs',
     'super-loop-mcp': 'src/server.mjs',
     'super-loop-run': 'scripts/run-campaign.mjs'
   });

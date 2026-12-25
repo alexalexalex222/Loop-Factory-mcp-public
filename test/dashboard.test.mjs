@@ -111,7 +111,7 @@ test('choosing is not deciding: an answer is a draft until it is sent, and sent 
 
 test('the page keeps itself true, and holds no task or message', () => {
   const { engine } = freshEngine();
-  engine.initialize_loop_run({ runId: 'd6', task: SPECIFIC_TASK, modelPreset: 'gpt-5.6-sol', userMessages: ['DASHBOARD_USER_SECRET'] });
+  engine.initialize_loop_run({ runId: 'd6', task: SPECIFIC_TASK, userMessages: ['DASHBOARD_USER_SECRET'] });
   engine.loop_start({ runId: 'd6', loop: 'loop-de-loop' });
   const html = readFileSync(engine.update_dashboard({ runId: 'd6' }).path, 'utf8');
   assert.match(html, /data-console-root/);
@@ -130,13 +130,13 @@ test('the strict test shows its limits, its models and its checks', () => {
   engine.initialize_loop_run({
     runId: 'd7',
     task: SPECIFIC_TASK,
-    answers: ['goal', 'mine', 'better', 'preserve', 'gpt-5.6-sol', 'go'],
-    model: 'gpt-5.6-sol',
+    answers: ['goal', 'mine', 'better', 'preserve', 'gpt-6.2-sol', 'go'],
+    model: 'gpt-6.2-sol',
     modelPolicy: {
-      primary: 'gpt-5.6-sol',
-      testRoutes: ['gpt-5.6-sol'],
-      builderRoutes: ['gpt-5.6-sol'],
-      judgeRoute: 'gpt-5.6-sol'
+      primary: 'gpt-6.2-sol',
+      testRoutes: ['gpt-6.2-sol'],
+      builderRoutes: ['gpt-6.2-sol'],
+      judgeRoute: 'gpt-6.2-sol'
     },
     config: {
       maxCycles: 10,
@@ -171,7 +171,7 @@ test('the strict test shows its limits, its models and its checks', () => {
   assert.match(html, /Valid improvement attempts/);
   assert.match(html, /Evidence trust/);
   assert.match(html, /Benchmark integrity/);
-  assert.match(html, /gpt-5\.6-sol/);
+  assert.match(html, /gpt-6\.2-sol/);
 });
 
 test('experiment validity banner renders PASS, FAIL, and UNKNOWN without crashing on legacy state', () => {
@@ -179,7 +179,7 @@ test('experiment validity banner renders PASS, FAIL, and UNKNOWN without crashin
   const init = (runId) => engine.initialize_loop_run({
     runId,
     task: SPECIFIC_TASK,
-    answers: ['goal', 'mine', 'better', 'preserve', 'gpt-5.6-sol', 'go'],
+    answers: ['goal', 'mine', 'better', 'preserve', 'gpt-6.2-sol', 'go'],
     config: {
       realTest: {
         enabled: true,

@@ -4,12 +4,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   classifyRoute, rejectedRoutes, isBuilderGatingRoute, rejectedBuilderRoutes,
-  defaultModelPolicy, normalizeModelPolicy, modelPolicyPreset, parseModelChoiceText, ensureModelPolicy
+  defaultModelPolicy, normalizeModelPolicy, parseModelChoiceText, ensureModelPolicy
 } from '../src/models.mjs';
 import { freshEngine, SPECIFIC_TASK, initThroughBaselineBar, BASELINE_BODY, recordMeasurement } from './helpers.mjs';
 import { DEFAULT_QUALITY_ORACLE } from '../src/measure.mjs';
 import {
-  DEFAULT_POLICY, ROUTES, POLICY_OFF, POLICY_STRICT, GPT56_POLICY, withPolicy
+  DEFAULT_POLICY, ROUTES, POLICY_OFF, POLICY_STRICT, withPolicy
 } from './fixtures/model-policy.mjs';
 
 test('defaultModelPolicy schema matches the v1 contract', () => {
@@ -27,29 +27,13 @@ test('defaultModelPolicy schema matches the v1 contract', () => {
 });
 
 test('normalizeModelPolicy fills missing fields from defaults', () => {
-  const p = normalizeModelPolicy({ primary: 'gpt-5.6-terra', banlist: { mode: 'off' } }, { source: 'operator-init' });
-  assert.equal(p.primary, 'gpt-5.6-terra');
-  assert.equal(p.judgeRoute, 'claude-fable-5');
+  const p = normalizeModelPolicy({ primary: 'claude-opus-5-6', banlist: { mode: 'off' } }, { source: 'operator-init' });
+  assert.equal(p.primary, 'claude-opus-5-6');
+  assert.equal(p.judgeRoute, 'claude-fable-5-2');
   assert.equal(p.banlist.mode, 'off');
   assert.equal(p.source, 'operator-init');
   assert.ok(p.builderRoutes.length >= 1);
   assert.equal(p.version, 1);
-});
-
-test('gpt-5.6-sol preset uses current GPT-5.6 and Fable 5 routes', () => {
-  const p = modelPolicyPreset('gpt-5.6-sol');
-  assert.deepEqual(p, GPT56_POLICY);
-  assert.equal(p.source, 'preset:gpt-5.6-sol');
-  assert.equal(p.primary, 'gpt-5.6-sol');
-  assert.equal(p.testRoutes[0], 'gpt-5.6-sol');
-  assert.ok(p.testRoutes.includes('gpt-5.6-sol'));
-  assert.ok(p.testRoutes.includes('claude-fable-5'));
-  assert.deepEqual(p.builderRoutes, ROUTES.builders);
-  assert.equal(p.judgeRoute, ROUTES.judge);
-  assert.equal(classifyRoute('gpt-5.6-sol', p).ok, true);
-  assert.equal(isBuilderGatingRoute('gpt-5.6-sol', p), true);
-  assert.equal(modelPolicyPreset('gpt-5.6').primary, 'gpt-5.6-sol', 'family alias canonicalizes to Sol');
-  assert.equal(modelPolicyPreset('unknown'), null);
 });
 
 test('banlist mode "default" rejects haiku; mode "off" accepts it', () => {
@@ -75,7 +59,7 @@ test('extraAllow punches a hole; extraDeny always applies', () => {
   assert.equal(classifyRoute('claude-haiku-4-5', allowHaiku).ok, true);
 
   const denyPrimary = normalizeModelPolicy({
-    banlist: { mode: 'off', extraAllow: [], extraDeny: ['gpt-5.6-sol'] }
+    banlist: { mode: 'off', extraAllow: [], extraDeny: ['gpt-6.2-sol'] }
   });
   assert.equal(classifyRoute(ROUTES.primary, denyPrimary).ok, false, 'extraDeny applies even under mode off');
 });
@@ -87,7 +71,7 @@ test('empty route is always rejected (all modes)', () => {
   }
 });
 
-test('isBuilderGatingRoute trusts current Fable 5 and GPT-5.6 Sol defaults only', () => {
+test('isBuilderGatingRoute trusts current Fable 5 and GPT-6.2 Sol defaults only', () => {
   assert.equal(isBuilderGatingRoute(ROUTES.primary, DEFAULT_POLICY), true);
   assert.equal(isBuilderGatingRoute(ROUTES.builders[0], DEFAULT_POLICY), true);
   assert.equal(isBuilderGatingRoute(ROUTES.builders[1], DEFAULT_POLICY), true);
@@ -113,13 +97,10 @@ test('parseModelChoiceText: defaults / any model / primary name', () => {
   assert.equal(parseModelChoiceText('defaults').policy.banlist.mode, 'default');
   assert.equal(parseModelChoiceText('').policy.source, 'defaults');
   assert.equal(parseModelChoiceText('any model').policy.banlist.mode, 'off');
-  const p = parseModelChoiceText('primary: gpt-5.6-terra');
-  assert.equal(p.policy.primary, 'gpt-5.6-terra');
-  assert.equal(p.policy.judgeRoute, 'claude-fable-5');
+  const p = parseModelChoiceText('primary: claude-opus-5-6');
+  assert.equal(p.policy.primary, 'claude-opus-5-6');
+  assert.equal(p.policy.judgeRoute, 'claude-fable-5-2');
   assert.equal(p.source, 'operator-init');
-  const preset = parseModelChoiceText('use the gpt-5.6 sol preset');
-  assert.equal(preset.source, 'preset:gpt-5.6-sol');
-  assert.equal(preset.policy.primary, 'gpt-5.6-sol');
 });
 
 test('policy persists across resume-by-runId', () => {
@@ -139,10 +120,10 @@ test('explicit modelPolicy survives model-looking answer text without route wide
   const { engine, store } = freshEngine();
   const exactPolicy = normalizeModelPolicy({
     source: 'operator-init',
-    primary: 'gpt-5.6-sol',
-    testRoutes: ['gpt-5.6-sol'],
-    builderRoutes: ['gpt-5.6-sol'],
-    judgeRoute: 'gpt-5.6-sol',
+    primary: 'gpt-6.2-sol',
+    testRoutes: ['gpt-6.2-sol'],
+    builderRoutes: ['gpt-6.2-sol'],
+    judgeRoute: 'gpt-6.2-sol',
     banlist: { mode: 'strict', extraDeny: [], extraAllow: [] },
     allowUnknownFrontier: false
   }, { source: 'operator-init' });
@@ -154,11 +135,11 @@ test('explicit modelPolicy survives model-looking answer text without route wide
       'mine once, then idle',
       'sealed empty corpus only',
       'preserve operator control',
-      'gpt-5.6-sol only',
+      'gpt-6.2-sol only',
       'operator stop-file'
     ],
     answerSource: 'config',
-    model: 'gpt-5.6-sol',
+    model: 'gpt-6.2-sol',
     modelPolicy: exactPolicy
   });
 
@@ -210,24 +191,7 @@ test('engine init with modelPolicy:{banlist off} accepts haiku at register_hypot
   assert.equal(r.status, 'OK', r.message);
 });
 
-test('engine init accepts modelPreset:gpt-5.6-sol and persists its source across resume', () => {
-  const { engine, store } = freshEngine();
-  const init = engine.initialize_loop_run({
-    runId: 'mp-gpt56',
-    task: SPECIFIC_TASK,
-    modelPreset: 'gpt-5.6-sol'
-  });
-  assert.equal(init.status, 'OK');
-  assert.equal(init.modelPolicy.source, 'preset:gpt-5.6-sol');
-  assert.equal(init.modelPolicy.primary, 'gpt-5.6-sol');
-  assert.ok(init.modelPolicy.testRoutes.includes('gpt-5.6-sol'));
-  assert.deepEqual(init.modelPolicy.builderRoutes, ROUTES.builders);
-  assert.equal(store.load('mp-gpt56').config.modelPolicy.source, 'preset:gpt-5.6-sol');
-  const resume = engine.initialize_loop_run({ runId: 'mp-gpt56' });
-  assert.equal(resume.modelPolicy.source, 'preset:gpt-5.6-sol');
-});
-
-test('engine init refuses an unknown model preset instead of silently falling back', () => {
+test('engine init refuses a model preset instead of silently ignoring it', () => {
   const { engine, store } = freshEngine();
   const init = engine.initialize_loop_run({
     runId: 'mp-unknown-preset',
@@ -236,7 +200,7 @@ test('engine init refuses an unknown model preset instead of silently falling ba
   });
   assert.equal(init.status, 'BLOCKED');
   assert.equal(init.code, 'BAD_INPUT');
-  assert.match(init.message, /No fallback was applied/);
+  assert.match(init.message, /Nothing was started/);
   assert.equal(store.exists('mp-unknown-preset'), false);
 });
 

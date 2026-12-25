@@ -8,7 +8,6 @@ test('console snapshot is allowlisted operational state with no prompt, artifact
   engine.initialize_loop_run({
     runId: 'console-1',
     task: SPECIFIC_TASK,
-    modelPreset: 'gpt-5.6-sol',
     userMessages: ['USER_MESSAGE_SECRET']
   });
   engine.loop_start({ runId: 'console-1', loop: 'loop-de-loop' });
@@ -29,15 +28,15 @@ test('console snapshot is allowlisted operational state with no prompt, artifact
       accepted: false,
       code: 'PHASE_SKIP',
       reasons: ['PHASE_SKIP'],
-      route: 'gpt-5.6-sol',
+      route: 'gpt-6.2-sol',
       phase: 1,
       scenario: 'phase-skip',
       invocation: {
-        requestedModel: 'gpt-5.6-sol',
+        requestedModel: 'gpt-6.2-sol',
         modelSelectionAuthority: 'explicit-model-flag',
         modelIdentityAuthority: 'explicit-model-flag',
         binaryFamily: 'codex',
-        argv: ['exec', '-m', 'gpt-5.6-sol', 'PROMPT SECRET WITH SPACES'],
+        argv: ['exec', '-m', 'gpt-6.2-sol', 'PROMPT SECRET WITH SPACES'],
         stdoutSha256: 'a'.repeat(64),
         resultSha256: 'b'.repeat(64),
         tokenUsage: 42,
@@ -80,10 +79,10 @@ test('console snapshot is allowlisted operational state with no prompt, artifact
   }
   assert.equal(snapshot.schemaVersion, 2);
   assert.equal(snapshot.run.id, 'console-1');
-  assert.equal(snapshot.policy.primary, 'gpt-5.6-sol');
+  assert.equal(snapshot.policy.primary, 'gpt-6.2-sol');
   assert.equal(snapshot.campaign.lanes[0].loop, 'loop-de-loop');
   assert.equal(snapshot.verdicts[0].code, 'PHASE_SKIP');
-  assert.deepEqual(snapshot.verdicts[0].invocation.argv, ['exec', '-m', 'gpt-5.6-sol', '[redacted]']);
+  assert.deepEqual(snapshot.verdicts[0].invocation.argv, ['exec', '-m', 'gpt-6.2-sol', '[redacted]']);
   assert.equal(snapshot.reviews.items[0].hasLoopContent, true);
   assert.equal(snapshot.reviews.items[0].kind, 'loop-adoption');
   assert.match(snapshot.reviews.items[0].decisionBindingSha256, /^[a-f0-9]{64}$/);

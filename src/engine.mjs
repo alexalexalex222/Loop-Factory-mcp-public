@@ -9,7 +9,7 @@ import {
 import { sha256, hash8, nowIso, wordCount, round, mean, stdev, isPortableId, isSafeId, clone } from './util.mjs';
 import {
   classifyRoute, rejectedRoutes, rejectedBuilderRoutes,
-  defaultModelPolicy, normalizeModelPolicy, ensureModelPolicy, parseModelChoiceText, modelPolicyPreset
+  defaultModelPolicy, normalizeModelPolicy, ensureModelPolicy, parseModelChoiceText
 } from './models.mjs';
 import { evaluatePromotion, selectBestMeasuredTest } from './scorecard.mjs';
 import { resolveLoopId, loadLoop, loopSummary, makeCustomLoop, isMandatedId, verifyAllLoops } from './loops.mjs';
@@ -745,7 +745,7 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
   function modelConfirmationOptions(requested) {
     return {
       useAnyway: `use it anyway — banlist off for this run, keep "${requested}"`,
-      pickAnother: 'name another model (e.g. claude-fable-5 or gpt-5.6-terra)',
+      pickAnother: 'name another model (e.g. claude-fable-5-2 or claude-opus-5-6)',
       defaults: `press enter / say "defaults" for ${DEFAULT_PRIMARY_MODEL} + standard frontier set`
     };
   }
@@ -900,8 +900,7 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
     });
   }
   /**
-   * Build the run's modelPolicy from operator inputs (args.modelPolicy,
-   * args.modelPreset, args.model,
+   * Build the run's modelPolicy from operator inputs (args.modelPolicy, args.model,
    * free-form model answer text). Defaults when nothing is said = today's behavior.
    */
   function resolveModelPolicyFromInit(args, answers, questions) {
@@ -911,15 +910,6 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
     const explicitModelPolicy = args && args.modelPolicy && typeof args.modelPolicy === 'object'
       ? args.modelPolicy
       : null;
-
-    if (args && typeof args.modelPreset === 'string' && args.modelPreset.trim()) {
-      const preset = modelPolicyPreset(args.modelPreset);
-      if (preset) {
-        partial = preset;
-        source = preset.source;
-        notes.push(`model preset "${args.modelPreset.trim()}" selected`);
-      }
-    }
 
     // Scan answers for a model-choice reply (keyword hit, or the dedicated question index).
     const answerTexts = (answers || []).map((a) => String(a && a.text != null ? a.text : a));
@@ -939,7 +929,7 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
       const parsed = parseModelChoiceText(modelAnswer);
       partial = { ...(partial || {}), ...parsed.policy, banlist: parsed.policy.banlist };
       // If parse said defaults and we already had operator modelPolicy args, keep args.
-      if (parsed.source === 'operator-init' || parsed.source.startsWith('preset:')) source = parsed.source;
+      if (parsed.source === 'operator-init') source = parsed.source;
       notes.push(...parsed.notes);
       if (parsed.source === 'defaults') notes.push('model answer resolved to defaults');
       else notes.push('model answer applied from operator reply');
@@ -1325,12 +1315,7 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
   // ============================ TOOLS ====================================
 
   function initialize_loop_run(args = {}) {
-    if (typeof args.modelPreset === 'string' && args.modelPreset.trim() && !modelPolicyPreset(args.modelPreset)) {
-      return blocked(
-        BLOCK.BAD_INPUT,
-        `Unknown modelPreset "${args.modelPreset.trim()}". Supported preset: "gpt-5.6-sol". No fallback was applied.`
-      );
-    }
+    if (args.modelPreset) return blocked(BLOCK.BAD_INPUT, 'There are no model presets any more. Name the models with model or modelPolicy. Nothing was started.');
     const ts = clock();
     const answerSource = ['operator', 'config', 'default'].includes(args.answerSource)
       ? args.answerSource
@@ -2127,7 +2112,7 @@ export function createEngine(store, { clock = nowIso, operatorAuthority = proces
     if (bad.length) return blocked(BLOCK.BANNED_ROUTE, `Route(s) rejected under modelPolicy banlist mode "${pol.banlist.mode}": ${bad.map((b) => b.model).join(', ')}. Default frontier set: ${KNOWN_FRONTIER_EXAMPLES.join(', ')}. Say "any model" at init (banlist off) or add banlist.extraAllow to permit a previously-banned route for this run.`, { rejected: bad, modelPolicy: { banlist: pol.banlist, primary: pol.primary } });
     // Builder/gating routing: a hypothesis MAY name the worker that BUILDS its
     // challenger. If named, it must be a trusted builder/gating route under the
-    // active modelPolicy (defaults: Fable 5 / GPT-5.6 Sol). A bare host alias
+    // active modelPolicy (defaults: Fable 5 / GPT-6.2 Sol). A bare host alias
     // such as "codex" is not a model route; additional builders must be listed
     // in modelPolicy.builderRoutes.
     const builderRoutes = hyps.map((h) => (h.builderRoute && h.builderRoute.model) || h.builderRoute || '').filter(Boolean);

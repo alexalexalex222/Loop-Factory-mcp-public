@@ -232,4 +232,5 @@ section > .wrap > h2 { font-size: clamp(1.875rem, 1.3rem + 1.8vw, 2.75rem); }
 }
 @keyframes drop { from { opacity: 0; transform: translateY(-9px); } }
 @media print { .night { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .slide, .copy button { display: none; } }
+.tested__part:last-child { margin-bottom: 1.5rem; }
 .tested__part { display: block; margin-top: .5rem; padding-left: 1rem; border-left: 2px solid var(--line); }

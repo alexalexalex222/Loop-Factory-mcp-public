@@ -2,7 +2,7 @@
 // hard-coded model hatred — defaults match today's historical banlist; mode "off"
 // accepts routes that mode "default" rejects.
 import {
-  defaultModelPolicy, normalizeModelPolicy, modelPolicyPreset, makePolicy
+  defaultModelPolicy, normalizeModelPolicy, makePolicy
 } from '../../src/models.mjs';
 import { DEFAULT_PRIMARY_MODEL, BUILDER_GATING_ROUTES } from '../../src/constants.mjs';
 
@@ -12,12 +12,12 @@ export const DEFAULT_POLICY = defaultModelPolicy('defaults');
 /** Convenience route names under the default policy. */
 export const ROUTES = {
   primary: DEFAULT_PRIMARY_MODEL,
-  frontier: [DEFAULT_PRIMARY_MODEL, 'claude-fable-5', 'gpt-5.6-terra'],
+  frontier: [DEFAULT_PRIMARY_MODEL, 'claude-fable-5-2', 'claude-opus-5-6'],
   builders: [...BUILDER_GATING_ROUTES],
   judge: BUILDER_GATING_ROUTES[0],
   banned: 'claude-haiku-4-5',
   bannedMini: 'gpt-5.6-mini',
-  nonBuilder: 'gpt-5.6-terra'
+  nonBuilder: 'claude-opus-5-6'
 };
 
 /** Banlist off — previously-banned routes clear classifyRoute. */
@@ -35,9 +35,6 @@ export const POLICY_STRICT = normalizeModelPolicy({
   allowUnknownFrontier: false
 });
 
-/** GPT-5.6 Sol primary/test work with Fable 5 as independent builder/judge. */
-export const GPT56_POLICY = modelPolicyPreset('gpt-5.6-sol');
-
 /**
  * Apply a modelPolicy to a run after init (or at init via initialize_loop_run args).
  * Prefer init-time: engine.initialize_loop_run({ ..., modelPolicy }).
@@ -54,4 +51,4 @@ export function withPolicy(engine, runId, policy, { task } = {}) {
   });
 }
 
-export { defaultModelPolicy, normalizeModelPolicy, modelPolicyPreset, makePolicy, DEFAULT_PRIMARY_MODEL, BUILDER_GATING_ROUTES };
+export { defaultModelPolicy, normalizeModelPolicy, makePolicy, DEFAULT_PRIMARY_MODEL, BUILDER_GATING_ROUTES };

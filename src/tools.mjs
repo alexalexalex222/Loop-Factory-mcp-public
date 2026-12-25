@@ -3,14 +3,13 @@
 export const TOOL_SPECS = [
   {
     name: 'initialize_loop_run',
-    description: 'Ask-once gate. Confirms the task before any loop runs. If the task is underspecified, returns one brief explanation plus a few short questions once (goal; PATH — improve / discover / mine; loop or domain; corpus scope + order; what "better" means; hard limit; ONE model-choice question — primary/test/builder/judge, or press enter for defaults, or say "any model" to disable the banlist; and a deeper-explanation offer); call again with { answers } to begin. Current defaults: GPT-5.6 Sol primary/test work, Fable 5 plus GPT-5.6 Sol build/gating, Fable 5 judge. The supervisor still owns measurement, integrity, and promotion. Stores every user message locally with a sha256 hash. After initialization it does not ask again or mark the campaign complete; the operator remains the stop condition and the dashboard stays available.',
+    description: 'Ask-once gate. Confirms the task before any loop runs. If the task is underspecified, returns one brief explanation plus a few short questions once (goal; PATH — improve / discover / mine; loop or domain; corpus scope + order; what "better" means; hard limit; ONE model-choice question — primary/test/builder/judge, or press enter for defaults, or say "any model" to disable the banlist; and a deeper-explanation offer); call again with { answers } to begin. Current defaults: GPT-6.2 Sol primary/test work, Fable 5 plus GPT-6.2 Sol build/gating, Fable 5 judge. The supervisor still owns measurement, integrity, and promotion. Stores every user message locally with a sha256 hash. After initialization it does not ask again or mark the campaign complete; the operator remains the stop condition and the dashboard stays available.',
     inputSchema: { type: 'object', properties: {
       task: { type: 'string', description: 'what to improve/build' },
       runId: { type: 'string', description: 'reuse to continue a run; omit to create one' },
       userMessages: { type: 'array', items: { type: 'string' }, description: 'verbatim operator messages — stored + hashed for the hook' },
       answers: { type: 'array', items: { type: 'string' }, description: 'answers to the ask-once questions (include the model-choice answer, or "defaults")' },
-      model: { type: 'string', description: 'primary route; defaults to gpt-5.6-sol when omitted / "defaults"' },
-      modelPreset: { type: 'string', description: 'named operator preset; "gpt-5.6-sol" selects GPT-5.6 Sol primary/test work with Fable 5 as the default independent builder and judge' },
+      model: { type: 'string', description: 'primary route; defaults to gpt-6.2-sol when omitted / "defaults"' },
       modelPolicy: { type: 'object', description: 'optional full policy: { primary, testRoutes, builderRoutes, judgeRoute, banlist:{mode,extraDeny,extraAllow}, allowUnknownFrontier }. Omitted → defaults (today\'s historical behavior).' },
       acceptanceCriteria: { type: 'string' },
       config: { type: 'object', description: '{ failurePatience(10-15), comparisonRule, promotion:{...}, mode }' }

@@ -7,13 +7,13 @@ test('native executables retain direct shell-free execFile semantics', () => {
   const prompt = 'never argv; & echo PWNED';
   const spec = buildProcessLaunch({
     binPath: '/opt/tools/codex',
-    args: ['exec', '-m', 'gpt-5.6-sol'],
+    args: ['exec', '-m', 'gpt-6.2-sol'],
     platform: 'linux',
     env: {},
     prompt
   });
   assert.equal(spec.file, '/opt/tools/codex');
-  assert.deepEqual(spec.args, ['exec', '-m', 'gpt-5.6-sol']);
+  assert.deepEqual(spec.args, ['exec', '-m', 'gpt-6.2-sol']);
   assert.equal(spec.shell, false);
   assert.equal(spec.windowsVerbatimArguments, false);
   assert.equal(spec.requiresTreeTermination, false);
@@ -26,7 +26,7 @@ test('Windows command shims use only the narrow cmd.exe adapter', () => {
   const shim = join('C:\\Program Files', 'Loop & Factory', 'codex.cmd');
   const spec = buildProcessLaunch({
     binPath: shim,
-    args: ['exec', '-m', 'gpt-5.6-sol'],
+    args: ['exec', '-m', 'gpt-6.2-sol'],
     platform: 'win32',
     env: { ComSpec: 'C:\\Windows\\System32\\cmd.exe' },
     prompt
@@ -52,7 +52,7 @@ test('Windows adapter refuses non-shims and command-line control characters', ()
     binPath: 'C:\\tools\\codex.cmd', args: ['ok\r\nwhoami'], platform: 'win32'
   }), /control characters/);
   assert.throws(() => buildProcessLaunch({
-    binPath: 'C:\\tools\\codex.cmd', args: ['gpt-5.6-sol%CMDCMDLINE%'], platform: 'win32'
+    binPath: 'C:\\tools\\codex.cmd', args: ['gpt-6.2-sol%CMDCMDLINE%'], platform: 'win32'
   }), /environment expansion syntax/);
   assert.throws(() => buildProcessLaunch({
     binPath: 'C:\\tools%USERNAME%\\codex.cmd', args: [], platform: 'win32'

@@ -14,7 +14,7 @@ export const REAL_TEST_LIMITS = Object.freeze({
   maxFindings: 5,
   maxImprovementAttempts: 10
 });
-export const REAL_TEST_MODEL = 'gpt-5.6-sol';
+export const REAL_TEST_MODEL = 'gpt-6.2-sol';
 // This mode needs Codex: it leans on Codex's switches for turning tools off and pinning the
 // answer's shape. Any model Codex can run will do, as long as every worker uses the same one.
 function strictModel(config) {

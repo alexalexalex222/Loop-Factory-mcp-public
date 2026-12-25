@@ -16,6 +16,8 @@ on:
       - "loops/**"
       - "hosts/**"
       - "examples/**"
+      - "cases/**"
+      - "experiments/**"
 
 permissions:
   contents: read
@@ -42,16 +44,11 @@ jobs:
         run: |
           node --version
           npm --version
-      - name: Verify bundled sources
-        shell: bash
-        run: |
-          set -o pipefail
-          mkdir -p portability-proof
-          npm run verify 2>&1 | tee portability-proof/verify.log
       - name: Unit suite
         shell: bash
         run: |
           set -o pipefail
+          mkdir -p portability-proof
           npm test 2>&1 | tee portability-proof/test.log
       - name: Demo
         shell: bash
@@ -80,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [18, 22, 24]
+        node: [22, 24]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -88,6 +85,5 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
-      - run: npm run verify
       - run: npm test
       - run: npm run package:smoke

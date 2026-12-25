@@ -138,9 +138,9 @@ export function schedule(plan) {
   const order = [];
   for (let round = 1; round <= plan.runsPerJob; round += 1) {
     for (const job of shuffle(plan.jobs, next)) {
-      const wording = (plan.jobs.indexOf(job) + round - 1) % WORDINGS;
+      const turn = plan.jobs.indexOf(job) + round - 1;
       for (const group of shuffle(plan.groups, next)) {
-        order.push({ key: `${job.id}/${group.id}/${round}`, job: job.id, group: group.id, round, ...(group.versions ? { wording } : {}) });
+        order.push({ key: `${job.id}/${group.id}/${round}`, job: job.id, group: group.id, round, ...(group.versions ? { wording: turn % group.versions.length } : {}) });
       }
     }
   }
