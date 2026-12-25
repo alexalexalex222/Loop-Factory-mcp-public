@@ -6,12 +6,12 @@ import { answerFrom, named, rangeInWords } from './answer.mjs';
 import { lineDiff } from './changes.mjs';
 import { RULES } from './math.mjs';
 
-const part = (name) => readFileSync(new URL(`./page/${name}`, import.meta.url), 'utf8');
+export const part = (name) => readFileSync(new URL(`./page/${name}`, import.meta.url), 'utf8');
 const HOME = 'https://github.com/alexalexalex222/Loop-Factory-mcp-public';
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
-const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const mean = (list) => (list.length ? sum(list) / list.length : 0);
 const hundred = (share) => Math.round(share * 100);
@@ -103,7 +103,7 @@ function top({ plan, result }, ended) {
     count(plan.jobs.length, 'job')}, ${groups} groups, ${left ? `${result.counted} of ${plan.runs}` : result.counted} runs${early ? `, ${early}` : ''}</span><span>${day(plan.made)}</span></p>`;
 }
 
-const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+export const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 // ---- the answer ------------------------------------------------------------------------
 
@@ -162,10 +162,10 @@ function ruler({ plan, say }, answer) {
 </div>`;
 }
 
-function scale(answer, most, labels = null) {
+export function scale(answer, most, labels = null, worth = RULES.worthCaringAbout) {
   const at = (share) => `${(((share + most) / (2 * most)) * 100).toFixed(2)}%`;
   const wide = (share) => `${((share / (2 * most)) * 100).toFixed(2)}%`;
-  const care = Math.min(RULES.worthCaringAbout, most);
+  const care = Math.min(worth, most);
   return `<div class="scale" aria-hidden="true">
     <div class="scale__small" style="left:${at(-care)};width:${wide(care * 2)}"></div>
     <div class="scale__line"></div>
@@ -351,7 +351,7 @@ function whatItDid(run) {
 const AROUND = 2;
 const MOST_LINES = 60;
 
-function fileDiff({ file, was, now }) {
+export function fileDiff({ file, was, now }) {
   const lines = lineDiff(was, now);
   const near = lines.map(([kind], i) => kind !== 'same' || lines.slice(Math.max(0, i - AROUND), i + AROUND + 1).some(([other]) => other !== 'same'));
   const out = [];
