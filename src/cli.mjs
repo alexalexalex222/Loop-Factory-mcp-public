@@ -82,6 +82,9 @@ function program(file, argv) {
   });
 }
 
+// `loop-factory cases | head` closes the pipe before we are done. That is not a crash.
+process.stdout.on('error', (error) => { if (error.code !== 'EPIPE') throw error; process.exit(0); });
+
 const [name, ...argv] = process.argv.slice(2);
 if (!name || ['help', '--help', '-h'].includes(name)) {
   console.log(HELP);

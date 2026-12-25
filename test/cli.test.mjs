@@ -21,3 +21,8 @@ test('without a command it says what there is, and a wrong one is not a success'
   assert.equal(wrong.status, 1);
   assert.match(wrong.stderr, /Did you mean: loop-factory try/);
 });
+
+test('a pipe that closes early is not a crash', { skip: process.platform === 'win32' && 'needs a Unix shell' }, () => {
+  const { stderr } = spawnSync('/bin/sh', ['-c', '"$0" "$1" cases | true', process.execPath, cli], { encoding: 'utf8', timeout: 10_000 });
+  assert.equal(stderr, '');
+});
