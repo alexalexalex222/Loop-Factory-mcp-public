@@ -1,3 +1,4 @@
+// Ties an answer from the dashboard to exactly what the person was looking at.
 import { sha256 } from './util.mjs';
 
 export const REVIEW_DECISION_BINDING_VERSION = 1;

@@ -1,9 +1,7 @@
 #!/usr/bin/env node
-// Standalone autonomous harness = the Loop Factory SUPERVISOR driven to completion-or-stop.
-// Unlike the MCP (reactive — a host calls its tools), this OWNS the control loop:
-// intake → mine → improve targets → validate every worker → bank Stones →
-// advance/retire → re-mine — and only stops when the operator drops the stop-file.
-// Requires SUPER_LOOP_ALLOW_EXEC=1 (a self-driving harness must run real workers).
+// Runs a campaign from start to finish: find a workflow, try changes to it, measure each one
+// against the original, queue the ones that measured better, and look for more. It ends when a
+// person stops it, or after --max-batches rounds.
 //
 // Usage:
 //   SUPER_LOOP_ALLOW_EXEC=1 node scripts/run-campaign.mjs --config campaign.json [--run-id ID] [--stop-file PATH] [--max-batches N] [--home DIR]

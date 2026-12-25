@@ -1,15 +1,9 @@
 // Frozen facts the whole server is built around. Pure data only — no logic, no I/O.
 
-// The two mandated, hash-locked FULL PRIVATE loop sources. These hashes are the
-// contract: loops.mjs refuses to start if the bundled bytes do not match, and the
-// test suite re-derives both from disk. Both are byte-identical to the operator's
-// full private sources (no lite/public/summarized/reconstructed text). The
-// supervisor — not edits to the loop text — owns stop policy, so the loops stay
-// verbatim. The 345-line file is The Strip Miner Loop (the local big cross-agent
-// miner, NOT the short 3-paragraph GitHub one); the 75-line file is Loop-de-loop
-// (Loop 2), the full private improvement loop. "Loop hardener" is NOT a product
-// name; the product loop is Loop-de-loop. ("loop-hardener"/"hardener" survive only
-// as back-compat resolution aliases.)
+// The two loops that come with it. The server refuses to start if the bundled files no longer
+// match these hashes, and the tests work both out again from disk. The loop text is never
+// edited: when to stop is decided by the supervisor, not by the text. "loop-hardener" and
+// "hardener" are old names for Loop-de-loop and still work.
 export const MANDATED_LOOPS = {
   'strip-miner': {
     id: 'strip-miner',
@@ -20,8 +14,7 @@ export const MANDATED_LOOPS = {
     aka: ['the-strip-miner-loop', 'strip-miner-loop', 'cross-agent-strip-miner', 'miner'],
     role: 'mine',
     title: 'The Strip Miner Loop',
-    // A few section headers that exist ONLY in the full 345-line miner. Used to
-    // prove the short GitHub miner was not substituted in.
+    // Headers that only the full file has, not the short version that also exists.
     bigMinerMarkers: [
       'DURABLE READER WAVES',
       'CONTRADICTION SWEEP',

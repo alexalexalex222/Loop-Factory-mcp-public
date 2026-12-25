@@ -1,4 +1,4 @@
-// Zero-dep keyword/metadata pre-filter for skill_fetch plan mode (Router 1).
+// Which registered skills fit a question, by the words they share. For skill_fetch in plan mode.
 
 function tokenize(text) {
   return String(text || '')

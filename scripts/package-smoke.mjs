@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Packs the project the way npm would, installs it in an empty folder with a space in its name,
+// and checks that the server and the command work from there.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

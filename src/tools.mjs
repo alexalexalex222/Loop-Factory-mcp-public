@@ -209,7 +209,7 @@ export const TOOL_SPECS = [
       supports_tasks: { type: 'array', items: { type: 'string' }, description: 'task intents this skill helps with' },
       anti_patterns: { type: 'array', items: { type: 'string' }, description: 'outputs the model must not reproduce from the skill' },
       synthesis_guidance: { type: 'string', description: 'how to apply fetched skill knowledge to the current task without copying' },
-      token_budget_hint: { type: 'integer', description: 'expected total skill size hint for Router 1 planning' },
+      token_budget_hint: { type: 'integer', description: 'about how big the whole skill is, in tokens' },
       skillPartition: { type: 'string', description: 'partition — "working" (retrievable in normal runs) or "reference" (held-out, opt-in only). Default working.' },
       source_paths: { type: 'array', items: { type: 'string' }, description: 'optional auxiliary reference file paths for multi-file skills' },
       overwrite: { type: 'boolean', description: 'replace an existing custom loop or skill of the same id with a new local version' },
@@ -225,7 +225,7 @@ export const TOOL_SPECS = [
     name: 'skill_fetch',
     description: 'Retrieve skill knowledge for the current task. Two modes: \'plan\' returns the index (titles, purposes, token estimates) of skills matching your query — read these to decide which sections to fetch; never loads full skill bodies. \'section\' fetches ONE section body by (skill_id, section_id) so you pull only the knowledge you need. Default partition is \'working\'; \'reference\' is opt-in only (held-out skills). Pass runId to pin the exact skill version this run used.',
     inputSchema: { type: 'object', properties: {
-      mode: { type: 'string', description: 'plan (Router 1 index) or section (Router 2 body fetch). Default plan.' },
+      mode: { type: 'string', description: 'plan (the index) or section (one section's text). Default plan.' },
       query: { type: 'string', description: 'for plan mode — what you are working on' },
       skill_id: { type: 'string', description: 'for section mode — skill to fetch from' },
       section_id: { type: 'string', description: 'for section mode — one section to return' },

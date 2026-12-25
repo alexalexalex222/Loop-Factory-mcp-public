@@ -1,3 +1,4 @@
+// Where the factory keeps its files on this computer.
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';

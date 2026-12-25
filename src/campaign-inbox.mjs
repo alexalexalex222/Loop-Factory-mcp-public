@@ -1,3 +1,5 @@
+// Work a person adds to a running campaign: reads inbox-targets.json, takes it over once, and
+// waits quietly when there is nothing left to do.
 import { join } from 'node:path';
 import { sha256 } from './util.mjs';
 

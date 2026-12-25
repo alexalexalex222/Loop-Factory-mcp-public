@@ -66,7 +66,7 @@ function resolveBaselineContent(target, loopId) {
   return floorBaselineScaffold(loopId);
 }
 
-// Loads + hashes the full private loops. Returns the manifest, or the exact
+// Loads and hashes the bundled loops. Returns the manifest, or the exact
 // MISSING_FULL_PRIVATE_LOOPS sentinel if a file is absent / drifted. Never invents a
 // replacement.
 export function requireFullLoops(verify = verifyAllLoops) {

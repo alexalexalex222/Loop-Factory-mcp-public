@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Checks the July 2026 test again from its saved files: fingerprints first, then every score.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';

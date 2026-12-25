@@ -1,5 +1,5 @@
 // Supervisor anti-stop + no-cap guarantees. Loop Factory is the supervisor/harness and
-// OWNS stop policy, so the loop text stays byte-identical to the full private
+// OWNS stop policy, so the loop text stays byte-identical to the full
 // source (we never scrub words out of it). Never-stop is proven on the SUPERVISOR:
 //   - Strip Miner saturation AUTO-TRANSITIONS to the next lane (never stops)
 //   - a branch retires only after 30 VALID no-improvement batches, then PIVOTS
@@ -17,7 +17,7 @@ const H = (model, title) => ({ title, bottleneck: 'b', operation: 'o', expectedM
 const noImproveRuns = (engine, runId, i) => [0, 1, 2].map((k) =>
   ({ model: ['claude-opus-4-8', 'gpt-5.5', 'glm-5.2'][k], measurementRef: recordMeasurement(engine, runId, `t${i}-${k}`, 1000, 0.7) }));
 
-test('the bundled loops are the FULL PRIVATE sources (un-reconstructed, full markers present)', () => {
+test('the bundled loops are the full sources (un-reconstructed, full markers present)', () => {
   const miner = loadLoop('strip-miner');
   // full-only section markers prove this is the long private miner, not a lite/short one
   for (const m of ['DURABLE READER WAVES', 'CONTRADICTION SWEEP', 'CLEAN-CONTEXT REPLAY', 'INDEPENDENT ROOT-TASK PROOF', 'WEB LOOP SCOUTING AND EXTERNAL INSPIRATION', 'PUBLICATION AND SHARING BOUNDARY']) {

@@ -1,4 +1,4 @@
-// Skill format validation + section-id derivation (locked spec: conductor/SKILL_FORMAT_SPEC.md).
+// Checks a skill file and splits it into sections with stable ids.
 import { createHash } from 'node:crypto';
 import { sectionize } from './loops.mjs';
 

@@ -1,7 +1,6 @@
-// Local-first persistence. Everything lives on the operator's own disk under a
-// home dir; nothing leaves the machine. State is plain JSON; artifacts (raw run
-// logs the benchmark measures) are separate files so they can be re-hashed during
-// reverify. Writes are atomic (tmp file + rename) so a crash can't corrupt state.
+// The factory's files: runs, saved output, your own loops and skills, all plain JSON on this
+// computer. Every file is written next to the old one and then swapped in, so a crash can't
+// leave half a file behind.
 import { mkdirSync, writeFileSync, readFileSync, renameSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { isPortableId, isSafeId, portableId, safeId } from './util.mjs';

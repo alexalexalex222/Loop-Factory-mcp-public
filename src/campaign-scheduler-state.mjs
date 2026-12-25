@@ -1,3 +1,5 @@
+// What a campaign was doing, written down after every step, so it can carry on after a crash
+// or a restart without running anything twice.
 import { isSafeId, sha256 } from './util.mjs';
 import {
   closeSync,

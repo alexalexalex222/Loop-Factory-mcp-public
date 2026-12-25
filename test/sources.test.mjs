@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import { MANDATED_LOOPS } from '../src/constants.mjs';
 import { loadLoop, verifyAllLoops, sectionize } from '../src/loops.mjs';
 
-test('strip-miner is the full private 345-line local miner, hash-locked (byte-identical to source)', () => {
+test('strip-miner is the full 345-line miner, hash-locked (byte-identical to source)', () => {
   const l = loadLoop('strip-miner');
   assert.equal(l.lines, 345);
   assert.equal(l.sha256, '5270d691319120758423503e74c5aa6b378409b55f30bc6d2f2f7ca283ed9ec9');
   assert.equal(l.sha256, MANDATED_LOOPS['strip-miner'].sha256);
 });
 
-test('loop-de-loop is the full private 75-line Loop 2, hash-locked (resolves legacy "loop-hardener" alias)', () => {
+test('loop-de-loop is the full 75-line Loop 2, hash-locked (resolves legacy "loop-hardener" alias)', () => {
   const l = loadLoop('loop-de-loop');
   assert.equal(l.lines, 75);
   assert.equal(l.sha256, '70090e033e995374710722771372d1afb17b6f0f823b2ce2911d9bfd38022b44');

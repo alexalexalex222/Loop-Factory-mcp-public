@@ -1,3 +1,5 @@
+// How an agent is started: never through a shell, always on the leash, and on Windows through
+// a narrow door for .cmd files.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { extname, join, win32 } from 'node:path';
