@@ -338,7 +338,7 @@ export function report(say, { plan, runs, ended, folder, page }) {
       if (result.answers.length > 1) say(`  ${titled(answer.line)}`);
       say(`  ${ink.bold(answer.headline)}`);
       say(`  ${answer.because}`);
-      say(`  Likely range: ${rangeInWords(answer, answer.measured)} in every 100.`);
+      if (answer.why !== 'too-few') say(`  Likely range: ${rangeInWords(answer, answer.measured)} in every 100.`);
       const share = (rate) => `${String(Math.round(rate * 100)).padStart(3)}%`;
       say(`  ${ink.dim(`without ${share(answer.rates.without)}   placebo ${share(answer.rates.placebo)}   with the line ${share(answer.rates.line)}`)}\n`);
     }

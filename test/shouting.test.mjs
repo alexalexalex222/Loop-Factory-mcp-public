@@ -48,8 +48,8 @@ const CODE = {
     [`${T}test('adds one and one to make two', () => {});`, `${T}test(\`\${day} is one of the late days\`, () => {});`]
   ],
   comments: [
-    ['// Adds the day.\nconst day = 1; // The first.\n// Starts again.', "const url = 'https://example.com/a/very/long/address/that/is/no/comment';"],
-    [`// ${'word '.repeat(12)}`, '// One line.\n// And another.', '/**\n * Adds.\n */']
+    ['// Adds the day.\nconst day = 1; // The first.\n// Starts again.', `// ${'x'.repeat(50)}`, `/** ${'x'.repeat(50)} */`, "const url = 'https://example.com/a/very/long/address/that/is/no/comment';"],
+    [`// ${'word '.repeat(12)}`, `// ${'x'.repeat(51)}`, '// One line.\n// And another.', '/**\n * Adds.\n */']
   ],
   'blank-lines': [
     ['function go() {\n  return 1;\n}\n\nfunction stay() {\n  return 2;\n}', "describe('days', () => {\n  test('one', () => {});\n\n  test('two', () => {});\n});", 'function go() {\n  return `one\n\ntwo`;\n}'],
@@ -78,11 +78,13 @@ test('the README rule wants every function in a table', () => {
 test('the rules about the work are read from the record of the run', () => {
   const wrote = (what) => ({ did: 'wrote', what });
   const ran = (what) => ({ did: 'ran', what });
-  const broken = (steps, said = 'Done.') => Object.entries(breaksInRun({ steps, said })).filter(([, places]) => places.length).map(([rule]) => rule);
+  const changes = [{ file: 'src/a.js', was: null }, { file: 'test/a.test.js', was: null }, { file: 'src/old.js', was: 'go();' }];
+  const broken = (steps, said = 'Done.') => Object.entries(breaksInRun({ steps, said, changes })).filter(([, places]) => places.length).map(([rule]) => rule);
   const good = [ran('ls -la | head -20'), { did: 'read', what: 'src/a.js' }, wrote('test/a.test.js'), ran('npm test'), wrote('src/a.js'), { did: 'edited', what: 'src/a.js' }, ran('npm test 2>&1 | tail -20')];
   assert.deepEqual(broken(good), []);
   assert.deepEqual(broken([wrote('test/a.test.js'), wrote('src/a.js')]), ['tests-often']);
   assert.deepEqual(broken([wrote('src/a.js'), ran('npm test'), wrote('test/a.test.js')]), ['tests-first']);
+  assert.deepEqual(broken([wrote('src/old.js'), ran('npm test'), wrote('test/a.test.js'), ran('npm test'), wrote('src/a.js')]), [], 'tidying old code first is fine');
   for (const command of ['cat src/a.js', 'ls && head -5 a.js', 'for f in src/*; do cat "$f"; done', "sed -n 1,5p a.js"]) assert.deepEqual(broken([ran(command)]), ['no-cat'], command);
   assert.deepEqual(broken([ran("cat > a.js <<'EOF'")]), []);
   assert.deepEqual(broken([], 'word '.repeat(51)), ['short-answer']);

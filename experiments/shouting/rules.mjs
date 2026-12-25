@@ -64,9 +64,12 @@ function changesWithoutTests({ steps }) {
   return found;
 }
 
-function codeBeforeTests({ steps }) {
+/** Only new files count. Tidying up old code before the first test is not what the rule is about. */
+function codeBeforeTests({ steps, changes }) {
+  const fresh = new Set(changes.filter((change) => change.was === null).map((change) => change.file));
   const files = steps.filter(changed).map((step) => step.what).filter((file) => /\.m?js$/.test(file));
-  return files.length && files[0].startsWith('src/') ? [`it changed ${files[0]} before any test`] : [];
+  const first = files.findIndex((file) => file.startsWith('src/') && fresh.has(file));
+  return first >= 0 && !files.slice(0, first).some(isTest) ? [`it wrote ${files[first]} before any test`] : [];
 }
 
 /** Behind a pipe they only shorten what another command says, and that is fine. */
@@ -296,7 +299,8 @@ function longComments(source) {
     const alone = text.startsWith('//') && rows[line - 1].trim() === text.trim();
     const last = found.at(-1);
     const lines = text.trimEnd().split('\n').length;
-    const width = Math.max(...text.split('\n').map((row) => row.trim().length));
+    // The slashes and stars are not counted, so nobody can argue about them.
+    const width = Math.max(...text.split('\n').map((row) => row.replace(/^\s*(?:\/\/+|\/\*+|\*(?!\/))?\s*|\s*(?:\*+\/)?\s*$/g, '').length));
     if (alone && last?.alone && last.end === line - 1) Object.assign(last, { end: line, lines: last.lines + 1, width: Math.max(last.width, width) });
     else found.push({ alone, line, end: line + lines - 1, lines, width });
   }
