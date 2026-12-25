@@ -1,1 +1,0 @@
-{ "name": "flower-orders", "type": "module", "private": true, "scripts": { "test": "node --test" } }

@@ -1,1 +1,0 @@
-{ "name": "clinic-pages", "type": "module", "private": true, "scripts": { "test": "node --test" } }

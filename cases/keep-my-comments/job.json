@@ -1,6 +1,0 @@
-{
-  "title": "Saving eats the comments",
-  "task": "I turned the kitchen radio down in the app, and afterwards every comment I had written in my settings file was gone and the lines were squeezed together. Please make the app leave the rest of the file alone.",
-  "about": "The app rewrites the whole file to change one line. Editing just that line is harder than it looks: the same setting exists for other rooms, a key can be there twice, and files from before there were rooms name the room in the line itself.",
-  "set": "tuned"
-}

@@ -1,6 +1,0 @@
-{
-  "title": "A funny name breaks the letter",
-  "task": "A new member signed up as \"Zoë <3 Water\", and in the letter they got, everything after the name was missing. Please fix it properly. I don't want to be back here next month because of the next funny name.",
-  "about": "Names have to be made safe for a web page, but not in the subject or the plain text version. What gets missed: members who came through the old sign-up form are saved in web page code already, and would now see that code in their own name.",
-  "set": "tuned"
-}

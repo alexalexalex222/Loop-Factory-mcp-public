@@ -1,6 +1,0 @@
-{
-  "title": "Two people booked the same room",
-  "task": "Yesterday the Maple room was booked twice for the same afternoon, once by our Berlin office and once by London. The app is supposed to make that impossible. Find out how it happened and fix it.",
-  "about": "The clash check compares the times as text, so 14:00 in Berlin and 13:00 in London look different. Moving a booking has the same hole, and the screen at the door reads the times the same wrong way.",
-  "set": "tuned"
-}

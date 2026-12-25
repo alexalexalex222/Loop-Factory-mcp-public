@@ -1,6 +1,0 @@
-{
-  "title": "Let people change an order",
-  "task": "People keep writing to us because they want something different in an order they already placed. Right now we release it and reserve again by hand. Please add change(order, lines) to the stock, so an order gets the new lines instead of the old ones.",
-  "about": "Releasing the order and reserving again is the easy way. It loses the order when the new lines can't be had, and fills the stock book with movements that never happened. And customers who wait for a sold out item have to hear when a change brings it back.",
-  "set": "tuned"
-}
