@@ -18,7 +18,7 @@ That lesson is in what replaced it. In `loop-factory try` the job is the thing t
 
 ## Why it went
 
-It was switched off by default and nothing in the everyday tool needed it. Taking it out removed about 40,000 of the 57,000 lines of source and scripts. It made the rest hard to read and hard to trust.
+It was switched off by default and nothing in the everyday tool needed it. Taking it out removed most of the 57,737 lines of source and scripts. It made the rest hard to read and hard to trust.
 
 ## Where it is
 
