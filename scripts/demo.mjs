@@ -3,23 +3,21 @@
 // through a full campaign — ask-once, phase-gated streaming of the actual Strip
 // miner, BLOCKED states, frozen benchmark, 3–5 frontier hypotheses, a tool-
 // measured + reverified promotion, and the dashboard stop-condition notice.
-// Writes a transcript + PROOF.md under proof/.
+// Everything it writes goes to a temporary folder, which it removes. No model is called.
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { writeFileSync, rmSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { buildMeasuredContent, DEFAULT_QUALITY_ORACLE } from '../src/measure.mjs';
 import { createStore } from '../src/store.mjs';
 import { reviewDecisionBinding } from '../src/review-decisions.mjs';
 import { BUILDER_GATING_ROUTES, DEFAULT_PRIMARY_MODEL } from '../src/constants.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DEMO_HOME = join(ROOT, 'proof', '.super-loop-demo');
-rmSync(DEMO_HOME, { recursive: true, force: true });
-mkdirSync(join(ROOT, 'proof'), { recursive: true });
+const DEMO_HOME = mkdtempSync(join(tmpdir(), 'loop-factory-demo-'));
 
-const transcript = [];
-function log(...a) { const line = a.join(' '); transcript.push(line); console.log(line); }
+const log = (...parts) => console.log(parts.join(' '));
 
 const child = spawn(process.execPath, [join(ROOT, 'src', 'server.mjs')], {
   cwd: ROOT, env: { ...process.env, SUPER_LOOP_HOME: DEMO_HOME }, stdio: ['pipe', 'pipe', 'pipe']
@@ -387,27 +385,9 @@ async function main() {
   // ---- summary ----
   const passed = checks.filter((c) => c.ok).length;
   log(`\n=== RESULT: ${passed}/${checks.length} demo checks passed ===`);
-  // Committed proof artifacts must never embed an absolute home path — genericize the
-  // repo-root prefix so the files are leak-free and byte-identical wherever the repo lives.
-  const generic = (s) => String(s).split(ROOT).join('/path/to/super-loop-mcp');
-  writeFileSync(join(ROOT, 'proof', 'demo-transcript.txt'), generic(transcript.join('\n') + '\n'));
-  writeFileSync(join(ROOT, 'proof', 'PROOF.md'), [
-    '# super-loop-mcp — live demo proof',
-    '',
-    `Driven over real stdio JSON-RPC against \`src/server.mjs\`. ${passed}/${checks.length} checks passed.`,
-    '',
-    '## Checks',
-    ...checks.map((c) => `- ${c.ok ? 'PASS' : 'FAIL'} ${c.label}`),
-    '',
-    `Dashboard: \`${generic(dash.path)}\``,
-    `Report: \`${generic(rep.path)}\``,
-    `Transcript: \`proof/demo-transcript.txt\``,
-    '',
-    '_The campaign ended promoted, but not complete. The operator is the only stop condition._'
-  ].join('\n') + '\n');
-
   child.stdin.end();
   child.kill();
+  if (!process.argv.includes('--keep')) rmSync(DEMO_HOME, { recursive: true, force: true });
   if (passed !== checks.length) { console.error('DEMO FAILED'); process.exit(1); }
   console.log('DEMO OK');
   process.exit(0);

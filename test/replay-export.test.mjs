@@ -24,6 +24,6 @@ test('committed replay data and HTML match a fresh export', (t) => {
       `${file} differs from the replay export. Run npm run replay:export.`
     );
   }
-  assert.match(readFileSync(join(replay, 'index.html'), 'utf8'), /href="\.\.\/release-2026-12\/RESTART-INVARIANT\.md"/);
-  assert.ok(readFileSync(join(replay, '..', 'release-2026-12', 'RESTART-INVARIANT.md')).length);
+  assert.match(readFileSync(join(replay, 'index.html'), 'utf8'), /href="\.\.\/restart-invariant\.md"/);
+  assert.ok(readFileSync(join(replay, '..', 'restart-invariant.md')).length);
 });

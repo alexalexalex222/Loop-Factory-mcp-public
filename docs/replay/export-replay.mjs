@@ -467,14 +467,14 @@ const tallies = {
   anyArmLostControlGround: derived(anyControlLoss, 'repeats where changed or control-edit control score < original control score', controlInputs),
   maxChangedTarget: derived(maxChangedTarget, 'highest changed target score over the repeats', scoreInputs),
   benchmarks: derived(1, 'state.json holds one frozen benchmark object', [{ file: F.state19.id, ptr: '/benchmark/name', line: F.state19.index.get('/benchmark/name') }]),
-  signTest: derived(sign, 'one-sided sign test on paired (changed - original) target differences; ties dropped; same formula as src/adaptive-recursive-statistics.mjs signTest', scoreInputs)
+  signTest: derived(sign, 'one-sided sign test on paired (changed - original) target differences; ties dropped', scoreInputs)
 };
 
-// Canary outcome rule: src/real-test.mjs evaluateRealTestCanaryOutcome
+// Canary outcome rule: scripts/lib/july-test.mjs evaluateRealTestCanaryOutcome
 let winThreshold = null;
 let ruleFrom = null;
-if (repoRoot && existsSync(join(repoRoot, 'src', 'real-test.mjs'))) {
-  const rt = load('src/real-test.mjs', join(repoRoot, 'src', 'real-test.mjs'));
+if (repoRoot && existsSync(join(repoRoot, 'scripts', 'lib', 'july-test.mjs'))) {
+  const rt = load('scripts/lib/july-test.mjs', join(repoRoot, 'scripts', 'lib', 'july-test.mjs'));
   const m = lineFact(rt, /pairedTargetWins >= (\d+)/, (x) => Number(x[1]));
   if (m) { winThreshold = m.value; ruleFrom = m.from; }
 }
@@ -704,36 +704,12 @@ const july20 = {
   stages: stages20
 };
 
-// ---------------------------------------------------------------- statistics-flaw numbers (from code, if the repository is present)
-
-let flaw = null;
-if (repoRoot && existsSync(join(repoRoot, 'src', 'adaptive-recursive-statistics.mjs'))) {
-  const st = load('src/adaptive-recursive-statistics.mjs', join(repoRoot, 'src', 'adaptive-recursive-statistics.mjs'));
-  const tasks = lineFact(st, /summary\.taskCount === (\d+)/, (m) => Number(m[1]));
-  const reps = lineFact(st, /summary\.replicatesPerTask === (\d+)/, (m) => Number(m[1]));
-  const blocks = lineFact(st, /summary\.blockCount === (\d+)/, (m) => Number(m[1]));
-  const blockInputs = lineFact(st, /const candidateDeltas = (blocks|taskGroups)\.map/, (m) => m[1]);
-  const placeboInputs = lineFact(st, /const placeboDeltas = (blocks|taskGroups)\.map/, (m) => m[1]);
-  const adjustedInput = lineFact(st, /^\s+adjusted: confidence\((\w+)\)/, (m) => m[1]);
-  const qualifyingSign = lineFact(st, /const (taskSign|blockSign) = summary\.(adjusted\w+SignTest)/, (m) => m[2]);
-  const qualifyingRule = lineFact(st, /(taskSign|blockSign)\.wins > \1\.losses && \1\.pOneSided <= ([\d.]+)/, (m) => `${m[1]}.pOneSided <= ${m[2]}`);
-  flaw = {
-    tasks, repeatsPerTask: reps, blocks,
-    estimatorInput: blockInputs,
-    placeboInput: placeboInputs,
-    adjustedInput,
-    qualifyingSign,
-    qualifyingRule,
-    averagesWithinTask: blockInputs?.value === 'taskGroups' && placeboInputs?.value === 'taskGroups' && adjustedInput?.value === 'taskAdjusted' && qualifyingSign?.value === 'adjustedTaskSignTest' && /^taskSign/.test(qualifyingRule?.value || '')
-  };
-}
-
 // ---------------------------------------------------------------- the release note's link target
 
-const INVARIANT = join('docs', 'release-2026-12', 'RESTART-INVARIANT.md');
+const INVARIANT = join('docs', 'restart-invariant.md');
 const invariant = existsSync(join(repoRoot, INVARIANT))
-  ? { href: '../release-2026-12/RESTART-INVARIANT.md', file: load(toPosix(INVARIANT), join(repoRoot, INVARIANT)).id, exists: true }
-  : { href: '../release-2026-12/RESTART-INVARIANT.md', file: toPosix(INVARIANT), exists: false };
+  ? { href: '../restart-invariant.md', file: load(toPosix(INVARIANT), join(repoRoot, INVARIANT)).id, exists: true }
+  : { href: '../restart-invariant.md', file: toPosix(INVARIANT), exists: false };
 
 // ---------------------------------------------------------------- assemble
 
@@ -782,7 +758,7 @@ const july19 = {
   repeats,
   tallies,
   verdict: {
-    canaryOutcome: derived(outcomePass == null ? null : (outcomePass ? 'PASS' : 'FAIL'), 'src/real-test.mjs evaluateRealTestCanaryOutcome rule applied to the tallies, with the verifier\'s experimentValidity result as the gate input', [ruleFrom].filter(Boolean)),
+    canaryOutcome: derived(outcomePass == null ? null : (outcomePass ? 'PASS' : 'FAIL'), 'scripts/lib/july-test.mjs evaluateRealTestCanaryOutcome rule applied to the tallies, with the verifier\'s experimentValidity result as the gate input', [ruleFrom].filter(Boolean)),
     winThreshold: winThreshold == null ? null : { value: winThreshold, from: ruleFrom },
     note: 'state.json keeps verification and outcome as null: the public projection removed precomputed verdict fields (submissionProjection.omittedPrecomputedFields).',
     omitted: fact(F.state19, '/submissionProjection/omittedPrecomputedFields')
@@ -830,8 +806,6 @@ const wordChecks = [
   { sentence: 'Promotion was switched off for this run.', ok: promoEnabled.value === false && promoRecorded.value === false, data: `promotionEnabled ${promoEnabled.value}, recorded ${promoRecorded.value}` },
   { sentence: 'Two revisions of a different workflow were tested. Both passed re-verification and were queued for operator review. Neither was applied.', ok: challengerNames.length === 2 && allReverified && pending20 === 2 && promotions20.value === 0, data: `${challengerNames.length} challengers, reverified ${allReverified}, pending ${pending20}, promotions ${promotions20.value}` },
   { sentence: 'checks every file against its recorded hash', ok: !verifier || (verifier.checks.find((c) => c.key === 'bundleManifest').status.value === 'PASS' && verifier.checks.find((c) => c.key === 'productionSupplement').status.value === 'PASS'), data: verifier ? 'bundleManifest and productionSupplement gates PASS' : 'verifier not run' },
-  { sentence: 'counted three repeats of each of five tasks as fifteen independent results', ok: !flaw || (flaw.tasks?.value === 5 && flaw.repeatsPerTask?.value === 3 && flaw.blocks?.value === 15), data: flaw ? `taskCount ${flaw.tasks?.value}, replicatesPerTask ${flaw.repeatsPerTask?.value}, blockCount ${flaw.blocks?.value} (src/adaptive-recursive-statistics.mjs)` : 'statistics source not present' },
-  { sentence: 'It now averages the repeats within each task first.', ok: !!flaw?.averagesWithinTask, data: flaw ? `src/adaptive-recursive-statistics.mjs: candidate deltas from ${flaw.estimatorInput?.value} (line ${flaw.estimatorInput?.from.line}), placebo deltas from ${flaw.placeboInput?.value} (line ${flaw.placeboInput?.from.line}), adjusted interval from ${flaw.adjustedInput?.value} (line ${flaw.adjustedInput?.from.line}), qualification on ${flaw.qualifyingSign?.value} (line ${flaw.qualifyingSign?.from.line}) with ${flaw.qualifyingRule?.value} (line ${flaw.qualifyingRule?.from.line})` : 'statistics source not present' },
   { sentence: 'A small edit that should change nothing.', ok: diffs.control.stats.wordsAdded + diffs.control.stats.wordsRemoved < diffs.challenger.stats.wordsAdded + diffs.challenger.stats.wordsRemoved, data: `change: +${diffs.challenger.stats.wordsAdded}/-${diffs.challenger.stats.wordsRemoved} words; control edit: +${diffs.control.stats.wordsAdded}/-${diffs.control.stats.wordsRemoved} words` },
   { sentence: 'Read the invariant (link target)', ok: invariant.exists, data: `${invariant.file} ${invariant.exists ? 'exists' : 'is missing'} in the repository` }
 ];
@@ -848,7 +822,6 @@ const data = {
   july19,
   verifier,
   july20,
-  flaw,
   invariant,
   numberWords: NUM,
   wordChecks
@@ -869,7 +842,7 @@ writeFileSync(join(OUT, 'index.html'), html);
 
 const bad = wordChecks.filter((c) => !c.ok);
 console.log(`wrote replay-data.js (${Buffer.byteLength(jsOut)} bytes) and index.html (${Buffer.byteLength(html)} bytes) beside export-replay.mjs`);
-console.log(`statistics sentence check: ${flaw?.averagesWithinTask ? 'PASS' : 'FAIL'}; invariant link target: ${invariant.exists ? 'present' : 'MISSING'}`);
+console.log(`invariant link target: ${invariant.exists ? 'present' : 'MISSING'}`);
 console.log(`instruction hashes match state.json: ${july19.checksNow.textHashesMatch}`);
 console.log(`recomputed scores match recorded scores (15 evaluations x 3 fields): ${july19.checksNow.scoresMatchRecorded}`);
 console.log(`artifact content hashes match: ${july19.checksNow.artifactContentHashesMatch}`);

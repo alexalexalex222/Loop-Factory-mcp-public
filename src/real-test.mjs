@@ -15,32 +15,19 @@ export const REAL_TEST_LIMITS = Object.freeze({
   maxImprovementAttempts: 10
 });
 export const REAL_TEST_MODEL = 'gpt-5.6-sol';
-export const REAL_TEST_CANARY = Object.freeze({
-  maxFindings: 1,
-  realHypotheses: 1,
-  replicatesPerArm: 5,
-  minCases: 6,
-  maxCases: 10,
-  arms: Object.freeze(['baseline', 'challenger', 'sham']),
-  blinded: true,
-  retriesPerDispatch: 0,
-  promotionEnabled: false
-});
-export const REAL_TEST_CANARY_SCHEDULE = Object.freeze([
-  Object.freeze(['baseline', 'challenger', 'sham']),
-  Object.freeze(['challenger', 'sham', 'baseline']),
-  Object.freeze(['sham', 'baseline', 'challenger']),
-  Object.freeze(['baseline', 'sham', 'challenger']),
-  Object.freeze(['challenger', 'baseline', 'sham'])
-]);
+// This mode needs Codex: it leans on Codex's switches for turning tools off and pinning the
+// answer's shape. Any model Codex can run will do, as long as every worker uses the same one.
+function strictModel(config) {
+  return /^gpt-[a-z0-9.-]+$/i.test(String(config.model || '')) ? config.model : REAL_TEST_MODEL;
+}
 
-function strictModelPolicy() {
+function strictModelPolicy(model) {
   return {
     source: 'operator-init',
-    primary: REAL_TEST_MODEL,
-    testRoutes: [REAL_TEST_MODEL],
-    builderRoutes: [REAL_TEST_MODEL],
-    judgeRoute: REAL_TEST_MODEL,
+    primary: model,
+    testRoutes: [model],
+    builderRoutes: [model],
+    judgeRoute: model,
     banlist: { mode: 'default', extraDeny: [], extraAllow: [] },
     allowUnknownFrontier: true
   };
@@ -120,7 +107,7 @@ export function resolveEvidenceCapsule(repositoryRoot, evidenceSources = []) {
   return { ...resolved, capsule };
 }
 
-function resolveEvidenceLocator(content, locator) {
+export function resolveEvidenceLocator(content, locator) {
   const text = String(content || '');
   const needle = String(locator || '').trim();
   if (!needle) return null;
@@ -201,209 +188,11 @@ export function buildRealTestPlan(config = {}) {
   };
 }
 
-export function buildRealTestCanaryPlan(config = {}) {
-  const target = config.target && typeof config.target === 'object' ? config.target : {};
-  const hypothesis = target.hypothesis && typeof target.hypothesis === 'object' ? target.hypothesis : {};
-  const benchmark = config.benchmark && typeof config.benchmark === 'object' ? config.benchmark : null;
-  const evidenceRefs = (Array.isArray(target.evidenceRefs) ? target.evidenceRefs : [])
-    .map((item) => ({
-      path: item && item.path || null,
-      locator: item && item.locator || null
-    }))
-    .sort((a, b) => `${a.path}:${a.locator}`.localeCompare(`${b.path}:${b.locator}`));
-  const identity = {
-    findingId: target.findingId || null,
-    baselineSha256: typeof target.baselineContent === 'string' ? sha256(target.baselineContent) : null,
-    hypothesisSha256: sha256(canonicalJson(hypothesis)),
-    shamSha256: typeof target.shamContent === 'string' ? sha256(target.shamContent) : null,
-    benchmarkSha256: benchmark ? sha256(canonicalJson(benchmark)) : null
-  };
-  const blindSeed = sha256(canonicalJson(identity));
-  const blindLabels = Object.fromEntries(REAL_TEST_CANARY.arms.map((arm) => [
-    arm,
-    `arm-${sha256(`${blindSeed}:${arm}`).slice(0, 12)}`
-  ]));
-  const basis = {
-    schemaVersion: 1,
-    profile: 'one-finding-three-arm-canary',
-    model: REAL_TEST_MODEL,
-    ...identity,
-    evidenceRefs,
-    evidenceManifest: (Array.isArray(config.evidenceManifest) ? config.evidenceManifest : [])
-      .map((item) => ({
-        path: item && item.path || null,
-        bytes: Number.isInteger(item && item.bytes) ? item.bytes : null,
-        sha256: item && item.sha256 || null
-      }))
-      .sort((a, b) => String(a.path).localeCompare(String(b.path))),
-    routes: Array.isArray(config.routes) ? config.routes : [],
-    contract: {
-      ...REAL_TEST_CANARY,
-      blindLabels,
-      schedule: REAL_TEST_CANARY_SCHEDULE.map((row) => [...row])
-    }
-  };
-  return { ...basis, sha256: sha256(canonicalJson(basis)) };
-}
-
-export function validateRealTestCanaryConfig(config = {}) {
-  const errors = [];
-  const target = config.target && typeof config.target === 'object' ? config.target : {};
-  const hypothesis = target.hypothesis && typeof target.hypothesis === 'object' ? target.hypothesis : {};
-  const benchmark = config.benchmark && typeof config.benchmark === 'object' ? config.benchmark : null;
-  const routes = Array.isArray(config.routes) ? config.routes : [];
-  const evidenceSources = Array.isArray(config.evidenceSources) ? config.evidenceSources : [];
-  const evidenceManifest = Array.isArray(config.evidenceManifest) ? config.evidenceManifest : [];
-  const evidenceCapsule = Array.isArray(config.evidenceCapsule) ? config.evidenceCapsule : [];
-  const evidenceRefs = Array.isArray(target.evidenceRefs) ? target.evidenceRefs : [];
-  const cases = Array.isArray(benchmark && benchmark.cases) ? benchmark.cases : [];
-  const oracleCases = Array.isArray(benchmark && benchmark.oracle && benchmark.oracle.cases)
-    ? benchmark.oracle.cases
-    : [];
-  const plan = buildRealTestCanaryPlan(config);
-  if (config.model !== REAL_TEST_MODEL) errors.push(`model must be ${REAL_TEST_MODEL}`);
-  if (routes.length !== REAL_TEST_CANARY.replicatesPerArm
-    || routes.some((route) => route !== REAL_TEST_MODEL)) {
-    errors.push(`canary routes must contain exactly ${REAL_TEST_CANARY.replicatesPerArm} ${REAL_TEST_MODEL} entries`);
-  }
-  if (!/^finding-\d{3}$/.test(String(target.findingId || ''))) errors.push('canary target requires one immutable findingId');
-  if (!checkBaselineIntegrity(target.baselineContent).ok) errors.push('canary target requires a valid immutable baselineContent');
-  if (!checkBaselineIntegrity(target.shamContent).ok
-    || String(target.shamContent || '') === String(target.baselineContent || '')) {
-    errors.push('canary target requires a distinct, floor-valid shamContent');
-  }
-  if (!checkHypothesisIntegrity(hypothesis, [hypothesis]).ok) errors.push('canary target requires one substantive hypothesis');
-  if (!benchmark || benchmark.oracle?.kind !== CASE_RESULTS_ORACLE_KIND_V2
-    || !isCaseResultsOracle(benchmark.oracle)) {
-    errors.push('canary benchmark must use case-results-v2');
-  }
-  if (cases.length < REAL_TEST_CANARY.minCases || cases.length > REAL_TEST_CANARY.maxCases) {
-    errors.push(`canary benchmark must contain ${REAL_TEST_CANARY.minCases}-${REAL_TEST_CANARY.maxCases} cases`);
-  }
-  if (oracleCases.length !== cases.length) errors.push('canary visible cases and hidden oracle cases must have identical counts');
-  const visibleCaseIds = cases.map((item) => String(item && item.id || ''));
-  const oracleCaseIds = oracleCases.map((item) => String(item && item.caseId || ''));
-  if (new Set(visibleCaseIds).size !== visibleCaseIds.length
-    || new Set(oracleCaseIds).size !== oracleCaseIds.length
-    || visibleCaseIds.some((caseId) => !caseId || !oracleCaseIds.includes(caseId))) {
-    errors.push('canary visible and oracle case IDs must be unique and identical');
-  }
-  const groups = new Set(oracleCases.map((item) => String(item && item.group || '')));
-  for (const required of ['target', 'control']) {
-    if (!groups.has(required)) errors.push(`canary oracle requires at least one ${required} case`);
-  }
-  if (/\[(?:OPERATOR|REPLACE|REAL_|CASE_|ORACLE_|SUBSTANTIAL|EXPECTED)|PLACEHOLDER|TODO/i.test(canonicalJson({
-    target,
-    benchmark
-  }))) {
-    errors.push('canary target and benchmark must not contain unresolved placeholders');
-  }
-  if (!evidenceSources.length || new Set(evidenceSources).size !== evidenceSources.length) {
-    errors.push('canary evidenceSources must contain unique repository-relative paths');
-  }
-  const manifestByPath = new Map();
-  for (const item of evidenceManifest) {
-    const path = String(item && item.path || '');
-    if (!path || isAbsolute(path) || path.includes('\0') || path.split(/[\\/]/).includes('..')
-      || !Number.isInteger(item && item.bytes) || item.bytes < 0
-      || !/^[a-f0-9]{64}$/i.test(String(item && item.sha256 || ''))
-      || manifestByPath.has(path)) {
-      errors.push(`invalid canary evidenceManifest entry: ${path || '<missing>'}`);
-      continue;
-    }
-    manifestByPath.set(path, item);
-  }
-  if (evidenceManifest.length !== evidenceSources.length
-    || evidenceSources.some((path) => !manifestByPath.has(path))) {
-    errors.push('canary evidenceManifest must seal every evidenceSources path exactly once');
-  }
-  const capsuleByPath = new Map();
-  for (const item of evidenceCapsule) {
-    const path = String(item && item.path || '');
-    const content = item && typeof item.content === 'string' ? item.content : null;
-    const sealed = manifestByPath.get(path);
-    if (!sealed || content == null || capsuleByPath.has(path)
-      || Buffer.byteLength(content) !== sealed.bytes
-      || sha256(Buffer.from(content)) !== String(sealed.sha256 || '').toLowerCase()) {
-      errors.push(`canary evidenceCapsule does not match the sealed manifest: ${path || '<missing>'}`);
-      continue;
-    }
-    capsuleByPath.set(path, item);
-  }
-  if (evidenceCapsule.length !== evidenceManifest.length) {
-    errors.push('canary evidenceCapsule must include every sealed source');
-  }
-  if (!evidenceRefs.length) {
-    errors.push('canary target requires at least one evidenceRef');
-  } else {
-    for (const ref of evidenceRefs) {
-      const path = String(ref && ref.path || '');
-      const locator = String(ref && ref.locator || '').trim();
-      const source = capsuleByPath.get(path);
-      if (!source || !locator || !resolveEvidenceLocator(source.content, locator)) {
-        errors.push(`canary evidenceRef does not resolve inside the sealed capsule: ${path || '<missing>'}`);
-      }
-    }
-  }
-  if (config.approvedPlanSha256 !== plan.sha256) errors.push('canary plan is not operator-approved');
-  return { ok: errors.length === 0, errors, plan };
-}
-
-export function evaluateRealTestCanaryOutcome(input = {}) {
-  const baseline = Array.isArray(input.baseline) ? input.baseline : [];
-  const challenger = Array.isArray(input.challenger) ? input.challenger : [];
-  const sham = Array.isArray(input.sham) ? input.sham : [];
-  const gates = input.gates && typeof input.gates === 'object' ? input.gates : {};
-  const seriesValid = [baseline, challenger, sham].every((series) => (
-    series.length === REAL_TEST_CANARY.replicatesPerArm
-    && series.every((row) => Number.isFinite(row && row.targetQuality)
-      && Number.isFinite(row && row.controlQuality))
-  ));
-  const pairedTargetWins = seriesValid
-    ? challenger.filter((row, index) => row.targetQuality > baseline[index].targetQuality).length
-    : 0;
-  const shamWins = seriesValid
-    ? sham.filter((row, index) => row.targetQuality > baseline[index].targetQuality).length
-    : 0;
-  const controlRegressions = seriesValid
-    ? challenger.filter((row, index) => row.controlQuality < baseline[index].controlQuality).length
-    : REAL_TEST_CANARY.replicatesPerArm;
-  const requiredGates = [
-    'scorerFixtures',
-    'receipts',
-    'isolation',
-    'schemaIdentity',
-    'stateConsistency'
-  ];
-  const failedGates = requiredGates.filter((name) => gates[name] !== true);
-  const pass = seriesValid
-    && failedGates.length === 0
-    && pairedTargetWins >= 4
-    && shamWins === 0
-    && controlRegressions === 0;
-  return {
-    status: pass ? 'PASS' : 'FAIL',
-    promotionEnabled: false,
-    seriesValid,
-    pairedTargetWins,
-    shamWins,
-    controlRegressions,
-    failedGates,
-    reasons: [
-      ...(!seriesValid ? ['Each arm must contain exactly five paired target/control measurements.'] : []),
-      ...(pairedTargetWins < 4 ? ['The challenger must beat baseline on target cases in at least four of five paired evaluations.'] : []),
-      ...(shamWins > 0 ? ['The irrelevant-edit sham beat baseline and the harness remains gameable.'] : []),
-      ...(controlRegressions > 0 ? ['The challenger regressed at least one paired control evaluation.'] : []),
-      ...failedGates.map((gate) => `Required canary gate failed: ${gate}.`)
-    ]
-  };
-}
-
 export function withRealTestProfile(config = {}, approvedPlanSha256 = null) {
   const base = {
     ...config,
-    model: REAL_TEST_MODEL,
-    modelPolicy: strictModelPolicy(),
+    model: strictModel(config),
+    modelPolicy: strictModelPolicy(strictModel(config)),
     remineOnEmpty: false,
     realTest: {
       enabled: true,
@@ -442,6 +231,7 @@ export function validateRealTestConfig(config = {}) {
   const realTest = config.realTest || {};
   if (realTest.enabled !== true) return { ok: true, enabled: false, errors: [], plan: null };
   const errors = [];
+  const model = strictModel(config);
   const plan = buildRealTestPlan(config);
   const benchmark = config.benchmark;
   const routes = Array.isArray(config.routes) ? config.routes : [];
@@ -460,17 +250,17 @@ export function validateRealTestConfig(config = {}) {
 
   if (realTest.maxFindings !== REAL_TEST_LIMITS.maxFindings) errors.push(`maxFindings must be ${REAL_TEST_LIMITS.maxFindings}`);
   if (realTest.maxImprovementAttempts !== REAL_TEST_LIMITS.maxImprovementAttempts) errors.push(`maxImprovementAttempts must be ${REAL_TEST_LIMITS.maxImprovementAttempts}`);
-  if (config.model !== REAL_TEST_MODEL) errors.push(`model must be ${REAL_TEST_MODEL}`);
-  if (routes.some((route) => route !== REAL_TEST_MODEL)) errors.push(`every worker route must be ${REAL_TEST_MODEL}`);
-  if (modelPolicy.primary !== REAL_TEST_MODEL
-    || modelPolicy.judgeRoute !== REAL_TEST_MODEL
+  if (config.model !== model) errors.push(`model must be ${model}`);
+  if (routes.some((route) => route !== model)) errors.push(`every worker route must be ${model}`);
+  if (modelPolicy.primary !== model
+    || modelPolicy.judgeRoute !== model
     || !Array.isArray(modelPolicy.testRoutes)
     || modelPolicy.testRoutes.length !== 1
-    || modelPolicy.testRoutes.some((route) => route !== REAL_TEST_MODEL)
+    || modelPolicy.testRoutes.some((route) => route !== model)
     || !Array.isArray(modelPolicy.builderRoutes)
     || modelPolicy.builderRoutes.length !== 1
-    || modelPolicy.builderRoutes.some((route) => route !== REAL_TEST_MODEL)) {
-    errors.push(`modelPolicy must be locked to ${REAL_TEST_MODEL}`);
+    || modelPolicy.builderRoutes.some((route) => route !== model)) {
+    errors.push(`modelPolicy must be locked to ${model}`);
   }
   if (config.remineOnEmpty !== false) errors.push('remineOnEmpty must be false');
   if (!benchmark || typeof benchmark !== 'object') errors.push('benchmark is required');
@@ -532,8 +322,8 @@ export function validateRealTestConfig(config = {}) {
       if (target.routes.length < 3 || target.routes.length > 5) {
         errors.push(`target ${target.loop || target.kind || '<unknown>'} routes must contain 3-5 worker runs`);
       }
-      if (target.routes.some((route) => route !== REAL_TEST_MODEL)) {
-        errors.push(`target ${target.loop || target.kind || '<unknown>'} contains a non-${REAL_TEST_MODEL} route`);
+      if (target.routes.some((route) => route !== model)) {
+        errors.push(`target ${target.loop || target.kind || '<unknown>'} contains a non-${model} route`);
       }
     }
     if (target.kind === 'improve') {

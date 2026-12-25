@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
 import { freshEngine, SPECIFIC_TASK, BASELINE_BODY } from './helpers.mjs';
 import { DEFAULT_QUALITY_ORACLE } from '../src/measure.mjs';
 import { sha256 } from '../src/util.mjs';
@@ -16,8 +15,6 @@ import {
   isGatePartitioned
 } from '../scripts/trajectory-capture.mjs';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const VERIFY = join(HERE, '..', 'scripts', 'verify-trajectory.mjs');
 
 const BENCH = {
   name: 'precision',
@@ -73,25 +70,6 @@ test('gate run: the engine backstops even without the store pre-check', () => {
   assert.equal(cap.captured, false);
   const files = readdirSync(store.runDir('cap-gate2')).filter((f) => f.startsWith('trajectory-'));
   assert.deepEqual(files, []);
-});
-
-test('verify-trajectory CLI: exit 0 on the real hash, exit 1 on a tampered hash', () => {
-  const { engine, store } = freshEngine();
-  initWithTrajectory(engine, 'cap-verify');
-  const cap = captureTrajectory(engine, 'cap-verify', { store, ts: 'VTS' });
-  assert.equal(cap.captured, true);
-
-  const good = spawnSync(process.execPath, [VERIFY, '--file', cap.path, '--expected-sha256', cap.sha256], { encoding: 'utf8' });
-  assert.equal(good.status, 0, `expected exit 0 on the real hash; stderr=${good.stderr}`);
-
-  const tampered = 'deadbeef'.repeat(8); // 64 hex chars, not the real digest
-  const bad = spawnSync(process.execPath, [VERIFY, '--file', cap.path, '--expected-sha256', tampered], { encoding: 'utf8' });
-  assert.equal(bad.status, 1, 'expected exit 1 on a mismatched hash');
-});
-
-test('verify-trajectory CLI: missing/unreadable file exits 2 (usage), never a false match', () => {
-  const r = spawnSync(process.execPath, [VERIFY, '--file', '/nonexistent/trajectory.jsonl', '--expected-sha256', 'deadbeef'.repeat(8)], { encoding: 'utf8' });
-  assert.equal(r.status, 2);
 });
 
 test('campaignHasCaptureMilestone: true for a promotion or branch-retired step, false otherwise', () => {

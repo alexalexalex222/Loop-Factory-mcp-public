@@ -3,12 +3,12 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verifyCanaryRun } from '../src/canary-runner.mjs';
 import { parseTokenUsage } from '../src/executor.mjs';
 import {
   buildRealTestCanaryPlan,
-  validateRealTestCanaryConfig
-} from '../src/real-test.mjs';
+  validateRealTestCanaryConfig,
+  verifyCanaryRun
+} from './lib/july-test.mjs';
 import { createStore } from '../src/store.mjs';
 import { isMainModule, sha256 } from '../src/util.mjs';
 

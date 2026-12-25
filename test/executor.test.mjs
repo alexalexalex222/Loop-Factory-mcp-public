@@ -96,8 +96,6 @@ test('codex execution selects the requested model explicitly and returns a hashe
     assert.equal(res.invocation.executableBasename, 'codex');
     assert.equal(res.invocation.executableSha256, sha256(readFileSync(bin)));
     assert.equal(res.invocation.executableBytes, readFileSync(bin).length);
-    assert.equal(res.invocation.authMode, null);
-    assert.equal(res.invocation.oauthAuthoritySha256, null);
     assert.equal(res.invocation.promptSha256, sha256(prompt));
     assert.equal(res.invocation.tokenUsage, 20);
     assert.match(res.invocation.stdoutSha256, /^[a-f0-9]{64}$/);
@@ -289,35 +287,6 @@ test('strict evaluation prompt requires canonical decision words', () => {
   assert.match(prompt, /"disposition":"ACCEPTED or REJECTED only"/);
 });
 
-test('executor renders only the explicitly assigned mechanism capsule', () => {
-  const assigned = buildExecutorPrompt({
-    kind: 'proposal',
-    proposalTreatmentInstruction:
-      'Use the assigned treatment. If it is a nonbehavioral control, preserve behavior.',
-    mechanismCapsule: {
-      schemaVersion: 'mechanism-capsule-v1',
-      mechanismCapsuleSha256: 'a'.repeat(64),
-      item: {
-        familyId: 'family-111111111111111111111111',
-        instruction: 'Apply the evidence-bound intervention.'
-      }
-    }
-  });
-  assert.match(assigned, /ASSIGNED IMPROVEMENT MECHANISM/);
-  assert.match(assigned, /family-111111111111111111111111/);
-  assert.match(assigned, /Apply the evidence-bound intervention/);
-  assert.match(assigned, /assigned treatment/);
-  assert.match(assigned, /nonbehavioral control/);
-  assert.match(assigned, /specific assigned-treatment change/);
-  assert.doesNotMatch(assigned, /only according to the assigned hypothesis/);
-
-  const control = buildExecutorPrompt({ kind: 'proposal', mechanismCapsule: null });
-  assert.match(control, /ASSIGNED IMPROVEMENT MECHANISM\nNONE/);
-  assert.doesNotMatch(control, /family-111111111111111111111111/);
-  assert.match(control, /only according to the assigned hypothesis/);
-  assert.match(control, /specific hypothesis-linked change/);
-});
-
 test('explicit Codex binary override is absolute, basename-locked, and used without widening execution', () => {
   const dir = mkdtempSync(join(tmpdir(), 'superloop-codex-override-'));
   const bin = createFakeCli(dir, 'codex', {
@@ -347,71 +316,6 @@ test('explicit Codex binary override is absolute, basename-locked, and used with
     });
     assert.equal(result.ok, true, result.message);
     assert.equal(result.resultText, 'override output');
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('OAuth-locked Codex workers omit API credentials and bind the authority receipt', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'superloop-worker-oauth-'));
-  const bin = join(dir, 'codex.real');
-  writeFileSync(bin, `#!/bin/sh
-printf '%s\\n' "{\\"type\\":\\"agent_message\\",\\"text\\":\\"\${OPENAI_API_KEY:-clean}:\${OPENAI_BASE_URL:-clean}:\${CODEX_ACCESS_TOKEN:-clean}:\${SUPER_LOOP_CODEX_OAUTH_AUTHORITY_SHA256:-clean}\\"}"
-`);
-  chmodSync(bin, 0o755);
-  try {
-    const authoritySha256 = 'a'.repeat(64);
-    const executableSha256 = sha256(readFileSync(bin));
-    const result = runWorker({
-      model: 'gpt-5.6-sol',
-      prompt: 'x',
-      env: {
-        SUPER_LOOP_ALLOW_EXEC: '1',
-        SUPER_LOOP_CODEX_BIN: bin,
-        SUPER_LOOP_REQUIRE_CHATGPT_OAUTH: '1',
-        SUPER_LOOP_CODEX_OAUTH_AUTHORITY_SHA256: authoritySha256,
-        SUPER_LOOP_CODEX_EXECUTABLE_SHA256: executableSha256,
-        OPENAI_API_KEY: 'api-secret',
-        OPENAI_BASE_URL: 'https://wrong.example',
-        CODEX_ACCESS_TOKEN: 'token-secret',
-        PATH: ''
-      }
-    });
-    assert.equal(result.ok, true, result.message);
-    assert.equal(result.resultText, 'clean:clean:clean:clean');
-    assert.equal(result.invocation.authMode, 'chatgpt-oauth');
-    assert.equal(result.invocation.oauthAuthoritySha256, authoritySha256);
-    assert.equal(result.invocation.executableBasename, 'codex.real');
-    assert.equal(result.invocation.executableSha256, executableSha256);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('OAuth authority mismatch stops before the Codex executable launches', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'superloop-worker-oauth-mismatch-'));
-  const bin = join(dir, 'codex.real');
-  const marker = join(dir, 'launched');
-  writeFileSync(bin, `#!/bin/sh
-touch "${marker}"
-`);
-  chmodSync(bin, 0o755);
-  try {
-    const result = runWorker({
-      model: 'gpt-5.6-sol',
-      prompt: 'x',
-      env: {
-        SUPER_LOOP_ALLOW_EXEC: '1',
-        SUPER_LOOP_CODEX_BIN: bin,
-        SUPER_LOOP_REQUIRE_CHATGPT_OAUTH: '1',
-        SUPER_LOOP_CODEX_OAUTH_AUTHORITY_SHA256: 'a'.repeat(64),
-        SUPER_LOOP_CODEX_EXECUTABLE_SHA256: 'b'.repeat(64),
-        PATH: ''
-      }
-    });
-    assert.equal(result.ok, false);
-    assert.equal(result.reason, 'OAUTH_AUTHORITY_MISMATCH');
-    assert.equal(existsSync(marker), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -703,7 +607,8 @@ test('a timed-out Windows command shim kills its complete descendant process tre
 });
 
 test('a failed launch is an INVALID batch that does not reach the retirement counter', () => {
-  // exec enabled but the binary is absent on a scrubbed PATH → BINARY_MISSING → EXEC_FAILED
+  // Execution is on, but nothing called claude is on this PATH. Under node --test only the given
+  // PATH is searched, so this can never find the real one and spend somebody's plan.
   const origPath = process.env.PATH;
   process.env.PATH = mkdtempSync(join(tmpdir(), 'superloop-empty-')); // no claude/glm here
   process.env.SUPER_LOOP_ALLOW_EXEC = '1';

@@ -18,10 +18,11 @@
 //   - PATH resolution by filesystem stat (reused from host.mjs); a missing binary is
 //     refused, not guessed.
 //   - hard timeout + kill, bounded output buffer.
-import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
-import { homedir, tmpdir } from 'node:os';
+import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
+import { basename, isAbsolute, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { findCommand } from './find-command.mjs';
 import { resolveOnPath } from './host.mjs';
 import { buildProcessLaunch, executeProcessSync } from './process-launch.mjs';
 import { sha256 } from './util.mjs';
@@ -42,40 +43,6 @@ function executableEvidence(path) {
   EXECUTABLE_EVIDENCE_CACHE.clear();
   EXECUTABLE_EVIDENCE_CACHE.set(cacheKey, evidence);
   return evidence;
-}
-
-// Resolve worker binaries robustly even when the MCP server was launched with a
-// minimal PATH (the common case: a GUI/launchd-spawned host hands the stdio server
-// an env with no Homebrew/nvm/~/.local bin dirs, so claude/codex/gemini silently
-// fail to launch and every batch dies as BINARY_MISSING). This does NOT widen the
-// allowlist — only the four named binaries can ever run — it widens WHERE those
-// exact binaries are looked up. Returns the inherited PATH with well-known frontier
-// CLI install dirs appended (existing dirs only, de-duplicated, inherited PATH first).
-function augmentedPath(env = process.env) {
-  if (process.platform === 'win32') return env.PATH || env.Path || '';
-  const home = env.HOME || homedir() || '';
-  const extra = [
-    dirname(process.execPath),          // the node running this server (e.g. ~/.local/bin)
-    home && join(home, '.local', 'bin'),
-    '/opt/homebrew/bin',                 // Apple Silicon Homebrew
-    '/usr/local/bin',                    // Intel Homebrew / general
-    '/usr/bin', '/bin',
-    home && join(home, '.bun', 'bin')
-  ].filter(Boolean);
-  // nvm installs CLIs under a version-specific bin (claude commonly lives here).
-  const nvmRoot = home && join(home, '.nvm', 'versions', 'node');
-  if (nvmRoot && existsSync(nvmRoot)) {
-    try {
-      for (const v of readdirSync(nvmRoot)) {
-        const b = join(nvmRoot, v, 'bin');
-        if (existsSync(b) && statSync(b).isDirectory()) extra.push(b);
-      }
-    } catch { /* unreadable nvm dir → just skip it */ }
-  }
-  const seen = new Set();
-  const dirs = String(env.PATH || env.Path || '').split(delimiter).filter(Boolean);
-  for (const d of extra) if (existsSync(d)) dirs.push(d);
-  return dirs.filter((d) => (seen.has(d) ? false : (seen.add(d), true))).join(delimiter);
 }
 
 // Route family → the ONE binary allowed to run it.
@@ -149,7 +116,7 @@ export function resolveWorkerBinary(model, env = process.env) {
   }
   return {
     bin,
-    binPath: resolveOnPath(bin, augmentedPath(env), process.platform === 'win32'),
+    binPath: findCommand(bin, env),
     reason: null
   };
 }
@@ -187,7 +154,6 @@ export const STRICT_CODEX_DISABLED_FEATURES = Object.freeze([
 
 const STRICT_SCHEMA_BY_KIND = Object.freeze({
   mine: 'mine-output.schema.json',
-  'mechanism-mutation': 'mechanism-mutation-output.schema.json',
   proposal: 'proposal-output.schema.json',
   evaluation: 'evaluation-output.schema.json',
   baseline: 'baseline-output.schema.json',
@@ -480,10 +446,6 @@ export function buildExecutorPrompt(contract = {}) {
         `--- end ${item.path} ---`
       ].join('\n')).join('\n\n')
     : 'NONE';
-  const mechanismCapsuleText = contract.mechanismCapsule
-    && typeof contract.mechanismCapsule === 'object'
-    ? JSON.stringify(contract.mechanismCapsule, null, 2)
-    : 'NONE';
   const hypothesisText = hypothesis ? JSON.stringify(hypothesis, null, 2) : 'NONE';
   const procedureText = typeof contract.procedureContent === 'string'
     ? contract.procedureContent
@@ -493,11 +455,8 @@ export function buildExecutorPrompt(contract = {}) {
     : (contract.requirements || []).filter((item) => /FROZEN CASES/i.test(String(item))).join('\n') || 'NONE';
   const caseResultShape = '{"caseId":"case id","disposition":"ACCEPTED or REJECTED only","code":"observed supervisor code","evidencePaths":["repository-relative evidence path"]}';
   const structuredOutput = contract.outputSchemaMode === true;
-  const treatmentBoundProposal = kind === 'proposal'
-    && typeof contract.proposalTreatmentInstruction === 'string'
-    && contract.proposalTreatmentInstruction.trim();
   const requiredSchema = kind === 'proposal'
-    ? `${structuredOutput ? '' : '<IMPROVEMENT>\n'}{"findingId":"${target && target.findingId || ''}","hypothesisId":"${hypothesis && hypothesis.id || ''}","baselineSha256":"${target && target.baselineSha256 || ''}","revisedContent":"complete revised procedure","changeSummary":"${treatmentBoundProposal ? 'specific assigned-treatment change' : 'specific hypothesis-linked change'}"}${structuredOutput ? '' : '\n</IMPROVEMENT>'}`
+    ? `${structuredOutput ? '' : '<IMPROVEMENT>\n'}{"findingId":"${target && target.findingId || ''}","hypothesisId":"${hypothesis && hypothesis.id || ''}","baselineSha256":"${target && target.baselineSha256 || ''}","revisedContent":"complete revised procedure","changeSummary":"specific hypothesis-linked change"}${structuredOutput ? '' : '\n</IMPROVEMENT>'}`
     : (kind === 'evaluation'
         ? `${structuredOutput ? '' : '<EVALUATION>\n'}{"arm":"${contract.evaluationArm || ''}","findingId":"${target && target.findingId || ''}","hypothesisId":"${hypothesis && hypothesis.id || ''}","baselineSha256":"${target && target.baselineSha256 || ''}","procedureSha256":"${contract.procedureSha256 || ''}","caseResults":[${caseResultShape}]}${structuredOutput ? '' : '\n</EVALUATION>'}`
         : (kind === 'baseline'
@@ -508,9 +467,7 @@ export function buildExecutorPrompt(contract = {}) {
                     ? '{"candidates":[{"loop":"loop-de-loop","title":"substantial finding","baselineContent":"complete baseline procedure","evidenceRefs":[{"path":"sealed/path","locator":"exact locator"}],"hypotheses":[{"title":"hypothesis one","bottleneck":"specific mechanism","operation":"specific change","expectedMovement":"predeclared movement","falsifier":"rejecting observation"},{"title":"hypothesis two","bottleneck":"specific mechanism","operation":"specific change","expectedMovement":"predeclared movement","falsifier":"rejecting observation"}]}]}'
                     : '<CANDIDATES>[...]</CANDIDATES>'))));
   const phaseInstruction = kind === 'proposal'
-    ? (treatmentBoundProposal
-        ? contract.proposalTreatmentInstruction.trim()
-        : 'Revise the locked baseline only according to the assigned hypothesis. Do not evaluate cases in this proposal phase.')
+    ? 'Revise the locked baseline only according to the assigned hypothesis. Do not evaluate cases in this proposal phase.'
     : (kind === 'evaluation'
         ? 'Apply the active procedure exactly as written to every frozen case. Do not revise the procedure or add proposal fields.'
         : (kind === 'baseline'
@@ -533,9 +490,6 @@ export function buildExecutorPrompt(contract = {}) {
     '',
     'SEALED EVIDENCE CAPSULE',
     capsuleText,
-    '',
-    'ASSIGNED IMPROVEMENT MECHANISM',
-    mechanismCapsuleText,
     '',
     'HYPOTHESIS',
     hypothesisText,
@@ -759,44 +713,14 @@ export function runWorker({
   // codex's wrapper alias unsets OPENAI_BASE_URL; replicate that for the child so a
   // stray base-url env can't redirect the worker to the wrong endpoint.
   const childEnv = { ...env };
-  const requireChatGptOAuth = bin === 'codex'
-    && env.SUPER_LOOP_REQUIRE_CHATGPT_OAUTH === '1';
-  if (bin === 'codex') {
-    delete childEnv.OPENAI_BASE_URL;
-    if (requireChatGptOAuth) {
-      delete childEnv.OPENAI_API_KEY;
-      delete childEnv.CODEX_ACCESS_TOKEN;
-    }
-  }
+  if (bin === 'codex') delete childEnv.OPENAI_BASE_URL;
   // Operator-only authority and plan-lock values belong to the supervisor process,
   // never to a spawned worker. A worker cannot be allowed to inherit the credentials
   // that distinguish operator decisions from model proposals.
   delete childEnv.SUPER_LOOP_OPERATOR_AUTHORITY;
   delete childEnv.SUPER_LOOP_REAL_TEST_APPROVAL;
-  delete childEnv.SUPER_LOOP_REQUIRE_CHATGPT_OAUTH;
-  delete childEnv.SUPER_LOOP_CODEX_OAUTH_AUTHORITY_SHA256;
-  delete childEnv.SUPER_LOOP_CODEX_EXECUTABLE_SHA256;
   delete childEnv.SUPER_LOOP_CODEX_BIN;
   const executable = executableEvidence(binPath);
-  if (requireChatGptOAuth) {
-    const authoritySha256 = String(
-      env.SUPER_LOOP_CODEX_OAUTH_AUTHORITY_SHA256 || ''
-    );
-    const expectedExecutableSha256 = String(
-      env.SUPER_LOOP_CODEX_EXECUTABLE_SHA256 || ''
-    );
-    if (!/^[a-f0-9]{64}$/.test(authoritySha256)
-        || expectedExecutableSha256 !== executable.sha256) {
-      return {
-        ok: false,
-        model,
-        bin,
-        binPath,
-        reason: 'OAUTH_AUTHORITY_MISMATCH',
-        message: 'ChatGPT OAuth execution requires the sealed authority and executable hashes before launch'
-      };
-    }
-  }
   const receiptBase = {
     requestedModel: String(model || ''),
     reasoningEffort: strictIsolation
@@ -811,10 +735,6 @@ export function runWorker({
     executableBasename: executable.basename,
     executableSha256: executable.sha256,
     executableBytes: executable.bytes,
-    authMode: requireChatGptOAuth ? 'chatgpt-oauth' : null,
-    oauthAuthoritySha256: requireChatGptOAuth
-      ? String(env.SUPER_LOOP_CODEX_OAUTH_AUTHORITY_SHA256)
-      : null,
     strictIsolation,
     disabledFeatures: strictIsolation ? [...STRICT_CODEX_DISABLED_FEATURES] : [],
     workspaceRoot,

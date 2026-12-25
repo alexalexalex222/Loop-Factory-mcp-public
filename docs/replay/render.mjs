@@ -21,7 +21,7 @@ const WORDS = {
   shows: 'It shows the same movement five times on one frozen benchmark: five wins out of five, a one-sided sign test of p = 0.03125.',
   doesNot: 'It does not show that the change helps on other tasks. The changed workflow still did not solve every target case.',
   second: 'Two revisions of a different workflow were tested. Both passed re-verification and were queued for operator review. Neither was applied. The per-case outputs are not in this repository, so this page shows the recorded summary and the hashes that pin it, and cannot recompute those scores.',
-  flaw: 'An earlier version of the Recursive V2 code counted three repeats of each of five tasks as fifteen independent results, which overstates confidence. It now averages the repeats within each task first. No result published in this repository depends on the old calculation.',
+  flaw: 'An earlier version of our research code counted three repeats of each of five tasks as fifteen independent results, which overstates confidence. No result published in this repository depends on it, and that code has since been removed. The try command first boils each job down to one number, however many times it was repeated, and compares only those.',
   run: 'One command, no keys, no model calls. It recomputes the July 19 scores from the saved files and checks every file against its recorded hash.'
 };
 
@@ -372,7 +372,7 @@ export function renderPage(data) {
     ${sectionHead('stopped', 'Where it stopped', ['rec', 'replay'])}
     <div class="pair">
       ${stageRail(j.stages)}
-      ${note(`Promotion settings from ${joinList(citeGroup(data, [j.promotion.planEnabled.from, j.promotion.recorded.from]))}. The verdict is recomputed now because the public state keeps it empty (<code>verification</code> and <code>outcome</code> are null); the rule is ${j.verdict.winThreshold ? `<code>src/real-test.mjs</code> line ${j.verdict.winThreshold.from.line}` : 'not available'}.`)}
+      ${note(`Promotion settings from ${joinList(citeGroup(data, [j.promotion.planEnabled.from, j.promotion.recorded.from]))}. The verdict is recomputed now because the public state keeps it empty (<code>verification</code> and <code>outcome</code> are null); the rule is ${j.verdict.winThreshold ? `<code>scripts/lib/july-test.mjs</code> line ${j.verdict.winThreshold.from.line}` : 'not available'}.`)}
     </div>
     <p class="claim">${esc(WORDS.stoppedLine)}</p>
   </section>`;

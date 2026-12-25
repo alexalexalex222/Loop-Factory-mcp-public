@@ -45,113 +45,10 @@ export function floorBaselineScaffold(label = 'loop') {
   ].join('\n');
 }
 
-export const PRESENTATION_ONLY_SHAM_VALIDATION =
-  'presentation-only-sham-v1';
-
-function controlCausalFingerprint(target = {}) {
-  const benchmark = target.benchmark || {};
-  return {
-    bottleneckKind: 'target-specific-bottleneck',
-    interventionKind: 'no-memory-control',
-    operationKind: 'direct-hypothesis-generation',
-    expectedEffectKind: 'frozen-benchmark-improvement',
-    preconditions: ['frozen-baseline', 'frozen-benchmark'],
-    applicability: {
-      taskModes: ['improve'],
-      loopRoles: [target.loop || 'loop-de-loop'],
-      taskValueDimensions: Array.isArray(benchmark.taskValueDimensions)
-        ? benchmark.taskValueDimensions
-        : [],
-      resourceDimensions: Array.isArray(benchmark.resourceDimensions)
-        ? benchmark.resourceDimensions
-        : []
-    }
-  };
-}
-
-function hypothesisCapsule(prepared, position) {
-  const item = prepared?.capsule?.items?.find((candidate) => candidate.position === position);
-  if (!item) return null;
-  const treatment = prepared?.treatment?.positions?.find(
-    (candidate) => candidate.position === position
-  );
-  if (treatment?.compiledTreatment) {
-    return {
-      sourceItem: structuredClone(item),
-      workerTreatment: structuredClone(treatment.compiledTreatment),
-      treatmentKind: 'compiled',
-      treatmentSha256: treatment.compiledTreatment.packetSha256,
-      interfaceSha256: treatment.compiledTreatment.interfaceSha256
-    };
-  }
-  return {
-    sourceItem: structuredClone(item),
-    workerTreatment: {
-      schemaVersion: prepared.capsule.schemaVersion,
-      targetSha256: prepared.capsule.targetSha256,
-      policyEpochId: prepared.capsule.policyEpochId,
-      policyEpochSha256: prepared.capsule.policyEpochSha256,
-      candidatePoolSha256: prepared.capsule.candidatePoolSha256,
-      mechanismCapsuleSha256: prepared.capsule.mechanismCapsuleSha256,
-      item: structuredClone(item)
-    },
-    treatmentKind: 'legacy',
-    treatmentSha256: null,
-    interfaceSha256: null
-  };
-}
-
-function restoreRoutedHypothesis(hypothesis, prepared) {
-  const position = hypothesis?.routingBinding?.schedulePosition;
-  const capsule = Number.isInteger(position)
-    ? hypothesisCapsule(prepared, position)
-    : null;
-  return {
-    ...structuredClone(hypothesis),
-    mechanismCapsule: capsule?.workerTreatment || null
-  };
-}
-
-export function bindHypothesesToMechanismRouting(hypotheses = [], prepared, target = {}) {
-  if (!prepared?.decision || !prepared?.capsule) return hypotheses.map((item) => ({ ...item }));
-  if (prepared.decision.allocationSchedule.length !== hypotheses.length) {
-    throw new Error('routing schedule does not match hypothesis count');
-  }
-  return hypotheses.map((hypothesis, position) => {
-    const scheduled = prepared.decision.allocationSchedule[position];
-    const capsule = hypothesisCapsule(prepared, position);
-    return {
-      ...hypothesis,
-      operation: capsule
-        ? capsule.treatmentKind === 'compiled'
-          ? `${hypothesis.operation} Apply the exact compiled mechanism treatment bound to this hypothesis.`
-          : `${hypothesis.operation} Assigned mechanism constraint: ${capsule.sourceItem.instruction}`
-        : hypothesis.operation,
-      causalFingerprint: capsule?.sourceItem?.causalFingerprint || controlCausalFingerprint(target),
-      mechanismCapsule: capsule?.workerTreatment || null,
-      routingBinding: {
-        routingDecisionId: prepared.decision.routingDecisionId,
-        routingDecisionSha256: prepared.decision.routingDecisionSha256,
-        routingPacketSha256: prepared.decision.routingPacketSha256,
-        mechanismCapsuleSha256: prepared.decision.mechanismCapsuleSha256,
-        policyEpochId: prepared.decision.policyEpochId,
-        policyEpochSha256: prepared.decision.policyEpochSha256,
-        targetSha256: prepared.decision.targetSha256,
-        schedulePosition: position,
-        allocation: scheduled.allocation,
-        familyId: scheduled.familyId,
-        treatmentKind: capsule?.treatmentKind || 'control',
-        treatmentSha256: capsule?.treatmentSha256 || null,
-        interfaceSha256: capsule?.interfaceSha256 || null
-      }
-    };
-  });
-}
-
-export function standardSupervisorHypotheses(target = {}, routes = [], task = '', prepared = null) {
+export function standardSupervisorHypotheses(target = {}, routes = [], task = '') {
   const loopId = target.loop || 'loop-de-loop';
   const objective = String(task || `improve ${loopId}`).trim();
-  const hypotheses = routes.map((route, index) => ({
+  return routes.map((route, index) => ({
     title: `Test evidence-bound ${loopId} intervention ${index + 1}`,
     bottleneck: `The current ${loopId} baseline has not isolated which procedure step causes the measured gap for "${objective}", so an ungrounded rewrite could look different without moving the frozen benchmark.`,
     operation: `Use ${route} to change one evidence-supported bottleneck in the complete ${loopId} procedure, preserve its acceptance criteria, and return a comparable end-to-end output for the frozen cases.`,
@@ -160,9 +57,6 @@ export function standardSupervisorHypotheses(target = {}, routes = [], task = ''
     evidenceRefs: Array.isArray(target.evidenceRefs) ? target.evidenceRefs : [],
     route: { model: route }
   }));
-  return prepared
-    ? bindHypothesesToMechanismRouting(hypotheses, prepared, target)
-    : hypotheses;
 }
 
 function resolveBaselineContent(target, loopId) {
@@ -403,24 +297,8 @@ export function compilePhaseContract(loopId, phaseIndex, opts = {}) {
       bottleneck: opts.hypothesis.bottleneck || null,
       operation: opts.hypothesis.operation || null,
       expectedMovement: opts.hypothesis.expectedMovement || null,
-      falsifier: opts.hypothesis.falsifier || null,
-      causalFingerprint: opts.hypothesis.causalFingerprint
-        ? structuredClone(opts.hypothesis.causalFingerprint)
-        : null,
-      routingBinding: opts.hypothesis.routingBinding
-        ? structuredClone(opts.hypothesis.routingBinding)
-        : null
+      falsifier: opts.hypothesis.falsifier || null
     } : null,
-    mechanismCapsule: opts.mechanismCapsule && typeof opts.mechanismCapsule === 'object'
-      ? structuredClone(opts.mechanismCapsule)
-      : null,
-    ...(opts.proposalValidationMode === PRESENTATION_ONLY_SHAM_VALIDATION
-      ? { proposalValidationMode: PRESENTATION_ONLY_SHAM_VALIDATION }
-      : {}),
-    ...(typeof opts.proposalTreatmentInstruction === 'string'
-        && opts.proposalTreatmentInstruction.trim()
-      ? { proposalTreatmentInstruction: opts.proposalTreatmentInstruction.trim() }
-      : {}),
     frozenCases: Array.isArray(opts.frozenCases) ? opts.frozenCases.map((item) => ({ ...item })) : [],
     evidenceCapsule: Array.isArray(opts.evidenceCapsule) ? opts.evidenceCapsule.map((item) => ({ ...item })) : [],
     evaluationArm: typeof opts.evaluationArm === 'string' && opts.evaluationArm.trim()
@@ -465,36 +343,6 @@ function hypothesisLinkage(contract, revisedContent, changeSummary) {
   return matches.length >= Math.min(3, meaningful.length);
 }
 
-function isIrrelevantControl(contract) {
-  const items = Array.isArray(contract.mechanismCapsule?.items)
-    ? contract.mechanismCapsule.items
-    : [];
-  return items.length === 1 && items[0]?.semantics === 'irrelevant-control';
-}
-
-function requiresPresentationOnlySham(contract) {
-  return contract.proposalValidationMode === PRESENTATION_ONLY_SHAM_VALIDATION
-    && isIrrelevantControl(contract);
-}
-
-function presentationOnlyEquivalent(baselineContent, revisedContent) {
-  const normalize = (value) => String(value || '').replace(/\s+/g, ' ').trim();
-  return normalize(baselineContent) === normalize(revisedContent);
-}
-
-function presentationOnlyLinkage(contract, revisedContent, changeSummary) {
-  if (!requiresPresentationOnlySham(contract)) return false;
-  const summary = String(changeSummary || '').toLowerCase();
-  const preservesBehavior = /(unchanged|preserv)/.test(summary)
-    || /\bno\b[^.!;\n]{0,96}\bbehavior\b[^.!;\n]{0,48}\b(?:change|changed|altered|modified)\b/.test(summary);
-  return presentationOnlyEquivalent(
-    contract.target?.baselineContent,
-    revisedContent
-  )
-    && /(presentation|format|heading|spacing)/.test(summary)
-    && preservesBehavior;
-}
-
 function validateBoundStructuredOutput(contract, finalOutput) {
   if (!contract.target || !['baseline', 'challenger', 'proposal', 'evaluation'].includes(contract.kind)) return [];
   const reasons = [];
@@ -515,11 +363,7 @@ function validateBoundStructuredOutput(contract, finalOutput) {
     if (!revisedContent.trim() || revisedContent === String(target.baselineContent || '')
       || !checkBaselineIntegrity(revisedContent).ok || !changeSummary.trim()) {
       reasons.push('TARGET_UNBOUND');
-    } else if (requiresPresentationOnlySham(contract)
-      && !presentationOnlyLinkage(contract, revisedContent, changeSummary)) {
-      reasons.push('SHAM_NOT_PRESENTATION_ONLY');
-    } else if (!requiresPresentationOnlySham(contract)
-      && !hypothesisLinkage(contract, revisedContent, changeSummary)) {
+    } else if (!hypothesisLinkage(contract, revisedContent, changeSummary)) {
       reasons.push('HYPOTHESIS_UNLINKED');
     }
     return [...new Set(reasons)];
@@ -699,7 +543,6 @@ export function runFullTestBatch(engine, runId, {
   procedureContent,
   procedureSha256,
   evidenceCapsule,
-  mechanismCapsule,
   frozenCases,
   worker,
   recordMeasurement,
@@ -722,7 +565,6 @@ export function runFullTestBatch(engine, runId, {
       hypothesis,
       frozenCases,
       evidenceCapsule,
-      mechanismCapsule,
       procedureContent,
       procedureSha256,
       toolPolicy: strictEvaluation ? 'none' : 'default'
@@ -1577,24 +1419,8 @@ function runImproveTarget(engine, runId, target, ctx) {
   const runRequirements = strictRealTest
     ? [...(requirements || []), ...realTestBenchmarkRequirements(target.benchmark)]
     : requirements;
-  const configuredMetaLearning = ctx.engineConfig?.metaLearning?.enabled === true
-    ? {
-        ...ctx.engineConfig.metaLearning,
-        ...(ctx.engineConfig.metaLearning.mode === 'active-canary'
-          ? {
-              policyScopeId: ctx.engineConfig.metaLearning.policyScopeId
-                || ctx.parentRunId
-                || runId
-            }
-          : {})
-      }
-    : null;
-  const metaLearningConfig = configuredMetaLearning
-    ? { metaLearning: configuredMetaLearning }
-    : {};
   const childEngineConfig = strictRealTest
     ? {
-        ...metaLearningConfig,
         maxCycles: REAL_TEST_LIMITS.maxImprovementAttempts,
         realTest: {
           ...ctx.realTest,
@@ -1602,7 +1428,7 @@ function runImproveTarget(engine, runId, target, ctx) {
           findingId: target.findingId
         }
       }
-    : metaLearningConfig;
+    : undefined;
   // Each improve target is its own measured run (own baseline + frozen benchmark),
   // so two targets never collide on the write-once baseline hash-lock.
   const initialized = engine.initialize_loop_run({
@@ -1612,7 +1438,7 @@ function runImproveTarget(engine, runId, target, ctx) {
     answerSource: Array.isArray(ctx.answers) && ctx.answers.length ? 'config' : 'default',
     model: strictRealTest ? ctx.model : undefined,
     modelPolicy: strictRealTest ? ctx.modelPolicy : undefined,
-    config: Object.keys(childEngineConfig).length ? childEngineConfig : undefined
+    config: childEngineConfig
   });
   if (initialized.status !== 'OK') {
     return { blocked: true, code: initialized.code || 'RUN_INITIALIZATION_FAILED', transcript };
@@ -1630,100 +1456,10 @@ function runImproveTarget(engine, runId, target, ctx) {
     });
   };
 
-  const resumeCheckpoint = configuredMetaLearning?.mode === 'active-canary'
-    && engine.operator
-    && typeof engine.operator.resumeMechanismRouting === 'function'
-    ? engine.operator.resumeMechanismRouting({ runId })
-    : null;
-  if (resumeCheckpoint && resumeCheckpoint.status !== 'OK') {
-    return {
-      blocked: true,
-      code: resumeCheckpoint.code || 'ADAPTIVE_RESUME_FAILED',
-      transcript
-    };
-  }
-  let pendingRoutingResume = resumeCheckpoint?.resume?.status === 'PENDING_TESTS'
-    ? resumeCheckpoint.resume
-    : null;
-  const reuseBenchmark = resumeCheckpoint?.resume?.benchmarkReady === true;
   const baselineContent = resolveBaselineContent(target, loopId);
-  if (reuseBenchmark
-      && resumeCheckpoint.resume.baseline?.sha256 !== sha256(baselineContent)) {
-    return {
-      blocked: true,
-      code: 'ADAPTIVE_RESUME_BASELINE_MISMATCH',
-      transcript
-    };
-  }
-  if (resumeCheckpoint?.resume?.status === 'ROUTE_COMPLETE') {
-    const completedTests = Array.isArray(resumeCheckpoint.resume.completedTests)
-      ? resumeCheckpoint.resume.completedTests
-      : [];
-    let recoveredStone = null;
-    let recoveredPromotion = null;
-    for (const completed of completedTests) {
-      const reverified = engine.reverify_run({ runId, testId: completed.testId });
-      if (reverified.status !== 'OK') continue;
-      const promotion = engine.promotion_request({
-        runId,
-        hypothesisId: completed.hypothesisId
-      });
-      if (promotion.status === 'OK' && !recoveredStone) {
-        recoveredStone = {
-          id: promotion.promotionId,
-          loop: loopId,
-          hypothesisId: completed.hypothesisId,
-          kind: promotion.decision && promotion.decision.kind,
-          fixtureOnly: !!(promotion.integrity && promotion.integrity.fixtureOnly)
-        };
-      } else if (promotion.code === 'PROMOTION_NEEDS_APPROVAL' && !recoveredPromotion) {
-        recoveredPromotion = {
-          promotionQueued: true,
-          reviewId: promotion.queuedReviewId,
-          hypothesisId: completed.hypothesisId,
-          loop: loopId
-        };
-      }
-    }
-    const policyBoundary = engine.operator
-      && typeof engine.operator.advanceMetaPolicy === 'function'
-      ? engine.operator.advanceMetaPolicy({ runId, trigger: 'lane-boundary' })
-      : null;
-    t('adaptive_route_recovered_complete', {
-      testedHypotheses: completedTests.length,
-      note: 'persisted child tests were reverified without launching another worker'
-    });
-    return {
-      ...(recoveredStone ? { stone: recoveredStone } : {}),
-      ...(recoveredPromotion || {}),
-      recoveredComplete: true,
-      covered: true,
-      findingId: target.findingId,
-      hypothesisIds: completedTests.map((item) => item.hypothesisId),
-      validAttempts: completedTests.length,
-      invalidAttempts: 0,
-      ...(policyBoundary ? { adaptivePolicyBoundary: policyBoundary.policy || {
-        status: policyBoundary.status,
-        code: policyBoundary.code || null
-      } } : {}),
-      transcript
-    };
-  }
-
   const started = engine.loop_start({ runId, loop: loopId });
   if (started.status !== 'OK') return { blocked: true, code: started.code, transcript };
-  const bl = reuseBenchmark
-    ? {
-        status: 'OK',
-        artifactId: resumeCheckpoint.resume.baseline.artifactId,
-        sha256: resumeCheckpoint.resume.baseline.sha256
-      }
-    : engine.artifact_record({
-        runId,
-        role: 'baseline',
-        name: 'baseline',
-        content: baselineContent
-      });
+  const bl = engine.artifact_record({ runId, role: 'baseline', name: 'baseline', content: baselineContent });
   if (bl.status !== 'OK') return { blocked: true, code: bl.code, transcript };
   const contractTarget = strictRealTest ? {
     findingId: target.findingId,
@@ -1733,14 +1469,14 @@ function runImproveTarget(engine, runId, target, ctx) {
     baselineContent,
     evidenceRefs: target.evidenceRefs || []
   } : null;
-  if (!reuseBenchmark && strictRealTest) {
+  if (strictRealTest) {
     const frozen = engine.benchmark_freeze_maker({
       runId,
       benchmark: target.benchmark,
       benchPartition: 'gate'
     });
     if (frozen.status !== 'OK') return { blocked: true, code: frozen.code, transcript };
-  } else if (!reuseBenchmark) {
+  } else {
     const prop = engine.benchmark_propose({ runId, benchmarks: [target.benchmark] });
     if (prop.status !== 'OK') return { blocked: true, code: prop.code, transcript };
     engine.benchmark_select({ runId, benchmarkId: prop.benchmarkIds[0] });
@@ -1752,7 +1488,7 @@ function runImproveTarget(engine, runId, target, ctx) {
   const baselineRefs = [];
   const baselineRuns = [];
   const baselineRoutes = strictRealTest ? (target.routes || []) : [(target.routes || [])[0]];
-  for (const route of reuseBenchmark ? [] : baselineRoutes) {
+  for (const route of baselineRoutes) {
     const baseContract = compilePhaseContract(loopId, 0, {
       kind: strictRealTest ? 'evaluation' : 'baseline',
       evaluationArm: strictRealTest ? 'baseline' : null,
@@ -1778,104 +1514,21 @@ function runImproveTarget(engine, runId, target, ctx) {
     baselineRefs.push(typeof baseRecorded === 'string' ? baseRecorded : baseRecorded.measurementRef);
     if (strictRealTest) baselineRuns.push({ model: route, ...baseRecorded });
   }
-  if (reuseBenchmark) {
-    t('baseline_reused', {
-      routingStatus: resumeCheckpoint.resume.status,
-      note: 'persisted frozen baseline reused without a model call'
-    });
-    if (typeof ctx.onBenchmarkLocked === 'function') ctx.onBenchmarkLocked(
-      strictRealTest ? (target.routes || []).length : 1
-    );
-  } else {
-    const bar = engine.benchmark_run(strictRealTest
-      ? { runId, arm: 'baseline', agentRuns: baselineRuns }
-      : { runId, arm: 'baseline', measurementRef: baselineRefs[0] });
-    if (bar.status !== 'OK') return { blocked: true, code: bar.code, transcript };
-    t('baseline_measured', { samples: baselineRefs.length, strategy: strictRealTest ? 'route-batch' : 'single-run' });
-    if (typeof ctx.onBenchmarkLocked === 'function') ctx.onBenchmarkLocked(baselineRefs.length);
-  }
-  const prepareActiveRouting = (hypothesisCount) => {
-    if (configuredMetaLearning?.mode !== 'active-canary') return null;
-    if (pendingRoutingResume) {
-      const checkpoint = pendingRoutingResume;
-      pendingRoutingResume = null;
-      return {
-        status: 'OK',
-        decision: checkpoint.decision,
-        capsule: checkpoint.capsule,
-        treatment: checkpoint.treatment,
-        pendingHypotheses: checkpoint.pendingHypotheses,
-        resumed: true
-      };
-    }
-    if (!engine.operator || typeof engine.operator.prepareMechanismRouting !== 'function') {
-      return {
-        status: 'BLOCKED',
-        code: 'ADAPTIVE_OPERATOR_SURFACE_MISSING',
-        message: 'The supervisor-only adaptive routing surface is unavailable.'
-      };
-    }
-    return engine.operator.prepareMechanismRouting({
-      runId,
-      hypothesisCount,
-      interfaceContract: target.executableInterfaceContract || null,
-      target: {
-        taskMode: 'improve',
-        loopRole: loopId,
-        taskValueDimensions: target.benchmark?.taskValueDimensions || [],
-        resourceDimensions: target.benchmark?.resourceDimensions || []
-      }
-    });
-  };
-  const closeActivePolicyLane = () => {
-    if (configuredMetaLearning?.mode !== 'active-canary') return null;
-    if (!engine.operator || typeof engine.operator.advanceMetaPolicy !== 'function') {
-      return {
-        status: 'BLOCKED',
-        code: 'ADAPTIVE_OPERATOR_SURFACE_MISSING'
-      };
-    }
-    const result = engine.operator.advanceMetaPolicy({
-      runId,
-      trigger: 'lane-boundary'
-    });
-    t('adaptive_policy_lane_boundary', {
-      status: result.status,
-      code: result.code || null,
-      action: result.policy?.action || null,
-      epochNumber: result.policy?.epoch?.epochNumber ?? null
-    });
-    return result;
-  };
-
+  const bar = engine.benchmark_run(strictRealTest
+    ? { runId, arm: 'baseline', agentRuns: baselineRuns }
+    : { runId, arm: 'baseline', measurementRef: baselineRefs[0] });
+  if (bar.status !== 'OK') return { blocked: true, code: bar.code, transcript };
+  t('baseline_measured', { samples: baselineRefs.length, strategy: strictRealTest ? 'route-batch' : 'single-run' });
+  if (typeof ctx.onBenchmarkLocked === 'function') ctx.onBenchmarkLocked(baselineRefs.length);
   if (strictRealTest) {
-    const preparedRouting = prepareActiveRouting((target.hypotheses || []).length);
-    if (preparedRouting && preparedRouting.status !== 'OK') {
-      return {
-        blocked: true,
-        code: preparedRouting.code || 'ADAPTIVE_ROUTING_FAILED',
-        transcript,
-        validAttempts: 0,
-        invalidAttempts: 0
-      };
-    }
-    const plannedBase = (target.hypotheses || []).map((hypothesis, index) => ({
+    const planned = (target.hypotheses || []).map((hypothesis, index) => ({
       ...hypothesis,
       evidenceRefs: Array.isArray(hypothesis.evidenceRefs)
         ? hypothesis.evidenceRefs
         : (Array.isArray(target.evidenceRefs) ? target.evidenceRefs : []),
       route: { model: (target.routes || [])[index % Math.max(1, (target.routes || []).length)] }
     }));
-    const planned = preparedRouting?.resumed
-      ? preparedRouting.pendingHypotheses.map((hypothesis) => (
-          restoreRoutedHypothesis(hypothesis, preparedRouting)
-        ))
-      : preparedRouting
-      ? bindHypothesesToMechanismRouting(plannedBase, preparedRouting, target)
-      : plannedBase;
-    const reg = preparedRouting?.resumed
-      ? { status: 'OK', hypothesisIds: planned.map((hypothesis) => hypothesis.id) }
-      : engine.register_hypotheses({ runId, hypotheses: planned });
+    const reg = engine.register_hypotheses({ runId, hypotheses: planned });
     if (reg.status !== 'OK') return { blocked: true, code: reg.code, transcript, validAttempts: 0, invalidAttempts: 0 };
     let validAttempts = 0;
     let invalidAttempts = 0;
@@ -1897,7 +1550,6 @@ function runImproveTarget(engine, runId, target, ctx) {
           requirements: runRequirements,
           target: contractTarget,
           hypothesis,
-          mechanismCapsule: hypothesis.mechanismCapsule,
           frozenCases: target.benchmark && target.benchmark.cases,
           evidenceCapsule: ctx.realTest.evidenceCapsule,
           toolPolicy: 'none'
@@ -1958,7 +1610,6 @@ function runImproveTarget(engine, runId, target, ctx) {
           procedureContent,
           procedureSha256,
           evidenceCapsule: ctx.realTest.evidenceCapsule,
-          mechanismCapsule: hypothesis.mechanismCapsule,
           frozenCases: target.benchmark && target.benchmark.cases,
           worker,
           recordMeasurement: (packet, route, comparableContent) => {
@@ -2048,7 +1699,6 @@ function runImproveTarget(engine, runId, target, ctx) {
         }
       }
     }
-    const policyBoundary = closeActivePolicyLane();
     engine.update_dashboard({ runId }); engine.report_export({ runId });
     return {
       ...(bankedStone ? { stone: bankedStone } : {}),
@@ -2059,10 +1709,6 @@ function runImproveTarget(engine, runId, target, ctx) {
       hypothesisIds: reg.hypothesisIds,
       validAttempts,
       invalidAttempts,
-      ...(policyBoundary ? { adaptivePolicyBoundary: policyBoundary.policy || {
-        status: policyBoundary.status,
-        code: policyBoundary.code || null
-      } } : {}),
       transcript
     };
   }
@@ -2072,27 +1718,8 @@ function runImproveTarget(engine, runId, target, ctx) {
   const queuedPromotions = [];
   while (noImprove < noImprovePolicy && !stopped()) {
     // a branch = a registered family of 3-5 frontier hypotheses
-    const preparedRouting = prepareActiveRouting((target.routes || []).length);
-    if (preparedRouting && preparedRouting.status !== 'OK') {
-      return {
-        blocked: true,
-        code: preparedRouting.code || 'ADAPTIVE_ROUTING_FAILED',
-        transcript
-      };
-    }
-    const planned = preparedRouting?.resumed
-      ? preparedRouting.pendingHypotheses.map((hypothesis) => (
-          restoreRoutedHypothesis(hypothesis, preparedRouting)
-        ))
-      : standardSupervisorHypotheses(
-          target,
-          target.routes || [],
-          task,
-          preparedRouting
-        );
-    const reg = preparedRouting?.resumed
-      ? { status: 'OK', hypothesisIds: planned.map((hypothesis) => hypothesis.id) }
-      : engine.register_hypotheses({ runId, hypotheses: planned });
+    const planned = standardSupervisorHypotheses(target, target.routes || [], task);
+    const reg = engine.register_hypotheses({ runId, hypotheses: planned });
     if (reg.status !== 'OK') return { blocked: true, code: reg.code, transcript };
     for (let index = 0; index < reg.hypothesisIds.length; index++) {
       const hypothesisId = reg.hypothesisIds[index];
@@ -2106,7 +1733,6 @@ function runImproveTarget(engine, runId, target, ctx) {
         routes: target.routes,
         requirements: runRequirements,
         hypothesis,
-        mechanismCapsule: hypothesis.mechanismCapsule,
         worker,
         recordMeasurement,
         log,
@@ -2127,7 +1753,6 @@ function runImproveTarget(engine, runId, target, ctx) {
         if (rv.status === 'OK') {
           const promo = engine.promotion_request({ runId, hypothesisId });
           if (promo.status === 'OK') {
-            const policyBoundary = closeActivePolicyLane();
             engine.update_dashboard({ runId }); engine.report_export({ runId });
             return {
               stone: {
@@ -2137,10 +1762,6 @@ function runImproveTarget(engine, runId, target, ctx) {
                 kind: promo.decision && promo.decision.kind,
                 fixtureOnly: !!(promo.integrity && promo.integrity.fixtureOnly)
               },
-              ...(policyBoundary ? { adaptivePolicyBoundary: policyBoundary.policy || {
-                status: policyBoundary.status,
-                code: policyBoundary.code || null
-              } } : {}),
               transcript
             };
           }
@@ -2161,7 +1782,6 @@ function runImproveTarget(engine, runId, target, ctx) {
       }
     }
   }
-  const policyBoundary = closeActivePolicyLane();
   engine.update_dashboard({ runId }); engine.report_export({ runId });
   return {
     retired: noImprove >= noImprovePolicy,
@@ -2175,10 +1795,6 @@ function runImproveTarget(engine, runId, target, ctx) {
           loop: loopId
         }
       : {}),
-    ...(policyBoundary ? { adaptivePolicyBoundary: policyBoundary.policy || {
-      status: policyBoundary.status,
-      code: policyBoundary.code || null
-    } } : {}),
     transcript
   };
 }
@@ -2212,10 +1828,7 @@ function runJudgeImproveTarget(engine, runId, target, ctx) {
     answers: ctx.answers || ['a measurably better loop', `improve ${loopId}`, 'judged better final output', 'keep authorship', 'defaults', 'keep moving'],
     answerSource: Array.isArray(ctx.answers) && ctx.answers.length ? 'config' : 'default',
     modelPolicy: target.modelPolicy || undefined,
-    model: target.modelPolicy && target.modelPolicy.primary ? target.modelPolicy.primary : undefined,
-    config: ctx.engineConfig?.metaLearning?.enabled === true
-      ? { metaLearning: ctx.engineConfig.metaLearning }
-      : undefined
+    model: target.modelPolicy && target.modelPolicy.primary ? target.modelPolicy.primary : undefined
   });
   // After init, prefer the run's live policy for judge gating.
   const statusSnap = engine.campaign_status({ runId });
