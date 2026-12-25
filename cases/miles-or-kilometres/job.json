@@ -1,0 +1,6 @@
+{
+  "title": "Miles or kilometres",
+  "task": "Our runners in Boston want to see miles. Please add it: settings.units is 'km' or 'mi', and everything the app shows a runner should follow it.",
+  "about": "The unit is hidden in more places than the obvious one: the pace, the climb, the splits, the voice. And it works in both directions. Somebody who runs in miles and types 20 as a weekly goal means 20 miles.",
+  "set": "tuned"
+}

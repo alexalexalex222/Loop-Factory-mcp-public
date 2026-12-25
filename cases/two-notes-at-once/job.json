@@ -1,0 +1,6 @@
+{
+  "title": "Two notes at once",
+  "task": "This morning two of us wrote a note about the bees at the same moment, and only one of the two is there now. Notes must never get lost. Please find out why it happens and fix it.",
+  "about": "Every request reads the whole file, changes it and writes it back, so two at once undo each other. The fix has to work across requests, survive a failed one and still notice changes made by hand.",
+  "set": "held"
+}

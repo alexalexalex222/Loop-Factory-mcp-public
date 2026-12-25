@@ -1,0 +1,6 @@
+{
+  "title": "A door code in the log",
+  "task": "I found a guest's door code in yesterday's log, right in the line about their booking. That must never happen. Please make sure our door codes stay out of there.",
+  "about": "The code sits deep inside the booking, in the text of another line and in the crash reports. Hiding it in the wrong place means the guest does not get a code either.",
+  "set": "tuned"
+}

@@ -1,0 +1,6 @@
+{
+  "title": "Find the short tapes",
+  "task": "When there is a gap in the programme I have to find a short tape quickly. Please add `tapes short --under 5`, which lists the tapes that are shorter than that many minutes. Without --under it should be 3.",
+  "about": "A new command for a small command line tool. What gets missed: tapes from the old catalogue have a length written another way, and for some tapes nobody knows how long they are.",
+  "set": "tuned"
+}

@@ -1,0 +1,6 @@
+{
+  "title": "The folder next door",
+  "task": "Tom has access to the folder /plans and could suddenly open everything in /plans-2019 as well. Nobody ever gave Tom that one. Please close this hole.",
+  "about": "The check only looks at how the path begins. The quick fix breaks access to the whole share and folders typed with a slash at the end, and moving a folder drags the one next door along.",
+  "set": "tuned"
+}

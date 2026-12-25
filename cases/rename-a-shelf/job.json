@@ -1,0 +1,6 @@
+{
+  "title": "Rename a shelf",
+  "task": "Please add a way to rename a shelf to the library server: PATCH /shelves/:id with the new name. The people who make the app are waiting for it.",
+  "about": "A new request in a small server that has rules for every change. Books and followers know a shelf by its name. What gets missed: people may already be waiting for a shelf with the new name, and the rename wipes them out.",
+  "set": "tuned"
+}

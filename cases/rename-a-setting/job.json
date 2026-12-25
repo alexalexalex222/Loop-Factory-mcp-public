@@ -1,0 +1,6 @@
+{
+  "title": "Rename a setting",
+  "task": "People keep asking what `limit` means in the greenhouse settings. Please rename it to `openAbove`, for the whole house and for the beds.",
+  "about": "The rename itself is easy. Settings that people saved long ago, and the codes they shared with each other, still use the old name and have to go on working.",
+  "set": "tuned"
+}

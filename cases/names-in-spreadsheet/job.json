@@ -1,0 +1,6 @@
+{
+  "title": "Names break the spreadsheet",
+  "task": "A customer called Smith, Ada and another called Dwayne \"The Rock\" Lee ruin the customer export: when finance opens the file, their columns are all shifted. Please fix the export.",
+  "about": "Two exports build the same kind of file. Fixing only the one that was mentioned leaves the weekly one broken, and the format page has rules beyond the comma.",
+  "set": "tuned"
+}

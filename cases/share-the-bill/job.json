@@ -1,0 +1,6 @@
+{
+  "title": "Share a bill to the cent",
+  "task": "Add shareBill to src/bill.mjs, so that nobody has to pay for what somebody else had. It takes the bill and the people and returns what each person pays. docs/sharing.md says how it should work. Add tests for it.",
+  "about": "Cents that don't divide evenly, a discount that must be shared in proportion, and a tip worked out before the discount. The balances still split every bill evenly, because until now they had nothing better.",
+  "set": "tuned"
+}

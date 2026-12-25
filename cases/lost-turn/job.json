@@ -1,0 +1,6 @@
+{
+  "title": "Who lost their turn?",
+  "task": "When somebody leaves the table in the middle of a round, the next person sometimes loses their turn. It happened twice on Friday night and people were cross. Please find out why and fix it.",
+  "about": "The table counts seats, and every seat after the one that got empty moves up by one. Whose turn it is and who opened the round can both slip, and it is different again when play goes the other way round.",
+  "set": "tuned"
+}

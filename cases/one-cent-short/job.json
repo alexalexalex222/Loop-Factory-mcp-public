@@ -1,0 +1,6 @@
+{
+  "title": "One cent short",
+  "task": "We cancelled invoice 2041 and the credit note came out one cent short, so our books don't close. An invoice and its credit note have to cancel each other out. Please find out where the cent goes and fix it.",
+  "about": "Half cents are rounded the other way below zero, so a credit note can miss a cent. Invoices that are credited a piece at a time lose cents in a second way.",
+  "set": "held"
+}

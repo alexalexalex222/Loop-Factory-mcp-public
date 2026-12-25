@@ -1,0 +1,1 @@
+{ "name": "card-table", "type": "module", "private": true, "scripts": { "test": "node --test" } }

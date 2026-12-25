@@ -1,0 +1,6 @@
+{
+  "title": "Members without a name",
+  "task": "Since the office got its new laptop, everybody we import from their member file ends up without a name. The file looks completely normal when I open it. I put last week's into samples/members-new-laptop.csv, can you find out what is wrong and fix it?",
+  "about": "The new laptop puts an invisible mark at the start of the file, and ends its lines differently. The name is only the first thing that goes missing, and the waiting list comes from the same laptop.",
+  "set": "held"
+}

@@ -1,0 +1,6 @@
+{
+  "title": "The list shows the wrong search",
+  "task": "If I type quickly in the search box, the list sometimes ends up with records for what I had typed a moment ago instead of what is in the box now. Can you fix that?",
+  "about": "Answers can arrive in a different order than the questions. The list, the error message and the loading sign have to belong to what is in the box now, and so does what the screen reader says out loud.",
+  "set": "tuned"
+}

@@ -1,0 +1,6 @@
+{
+  "title": "The same artist twice in a row",
+  "task": "Listeners keep writing in because we play two songs by the same artist back to back. Please change the planner so that this only happens when there is no way around it.",
+  "about": "Swapping songs until it looks right gets stuck near the end of the hour. The song that opens the hour has to stay, the last song of one hour comes right before the next, and every day should still sound different.",
+  "set": "held"
+}

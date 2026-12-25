@@ -1,0 +1,1 @@
+{ "name": "greenhouse", "type": "module", "private": true, "scripts": { "test": "node --test" } }

@@ -1,0 +1,1 @@
+{ "name": "joinery-books", "type": "module", "private": true, "scripts": { "test": "node --test" } }

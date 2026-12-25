@@ -1,0 +1,6 @@
+{
+  "title": "Closed, with a full room",
+  "task": "At ten past one on Saturday morning the sign on our website said Closed, and the place was packed. We're open until two on Fridays. Can you fix it?",
+  "about": "After midnight the program only looks at the hours of the new day and forgets that last night is still running. The closing time on the sign and the last orders in the kitchen have to follow.",
+  "set": "held"
+}

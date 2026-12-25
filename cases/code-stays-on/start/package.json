@@ -1,0 +1,1 @@
+{ "name": "candle-shop-basket", "type": "module", "private": true, "scripts": { "test": "node --test" } }

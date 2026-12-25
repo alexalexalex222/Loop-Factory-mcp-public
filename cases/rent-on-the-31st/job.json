@@ -1,0 +1,6 @@
+{
+  "title": "Rent on the 31st",
+  "task": "My rent reminder is set for the 31st of every month. In February it came on the 28th, which is right, but since then it has come on the 28th every month. It should go back to the 31st when the month has one.",
+  "about": "Each date is worked out from the one before, so one short month moves the reminder for good. The day has to be remembered, also in the saved file, and it has to change when somebody picks a new date.",
+  "set": "tuned"
+}

@@ -1,0 +1,1 @@
+{ "name": "harbour-radio", "type": "module", "private": true, "scripts": { "test": "node --test" } }

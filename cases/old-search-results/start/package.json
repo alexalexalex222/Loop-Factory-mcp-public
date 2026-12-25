@@ -1,0 +1,1 @@
+{ "name": "record-shop-search", "type": "module", "private": true, "scripts": { "test": "node --test" } }

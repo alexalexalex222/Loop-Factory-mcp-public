@@ -1,0 +1,6 @@
+{
+  "title": "The same question all day",
+  "task": "On Tuesday the song service blocked us again for asking too often. We are supposed to remember its answers, but the log (logs/tuesday.log) is full of the same questions. Please make us ask only once per song.",
+  "about": "Songs the service does not know, many listeners at once and titles in capitals all cause repeats. What gets missed: once everybody shares one answer, each listener's page is written into that same answer and hearts turn up on the wrong pages.",
+  "set": "tuned"
+}

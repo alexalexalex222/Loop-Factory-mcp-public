@@ -1,0 +1,6 @@
+{
+  "title": "The slow address book",
+  "task": "When somebody brings their phone, getting its address book into ours takes a quarter of an hour, and the disk rattles the whole time. It was quick when we were a small club. Please make it fast again.",
+  "about": "The whole book is saved again after every single person. Saving once at the end is fast, but when the import stops halfway, everybody before that point has to be in the book already.",
+  "set": "tuned"
+}

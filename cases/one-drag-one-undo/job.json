@@ -1,0 +1,6 @@
+{
+  "title": "One drag, one undo",
+  "task": "When I drag a tomato across the bed and then press Undo, it creeps back a few centimetres at a time. I have to press Undo forty times. One drag should be one undo.",
+  "about": "Every little movement of the pointer is its own undo step. When they become one step, a plain click must not count as a step, and the warning about unsaved changes still has to be right, even in the middle of a drag.",
+  "set": "held"
+}

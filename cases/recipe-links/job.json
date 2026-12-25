@@ -1,0 +1,6 @@
+{
+  "title": "Unreadable recipe links",
+  "task": "The recipe \"Crème brûlée\" got the address crme-brle when it was published. Nobody can read that. New recipes should get a readable address, please fix it.",
+  "about": "Accents have to become plain letters. The site works out old addresses with the same few lines, so changing them breaks links that are already printed on cards.",
+  "set": "tuned"
+}

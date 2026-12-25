@@ -1,0 +1,6 @@
+{
+  "title": "The plugin that hears nothing",
+  "task": "Our chat bot has a greeter plugin that says hello to the first message of the evening and then takes itself off. Since we have it, the word counter misses that first message every single evening. Please fix it.",
+  "about": "The list of plugins changes while it is being walked through. A copy of the list fixes the greeter, but then a plugin that was just taken off still gets the message.",
+  "set": "held"
+}

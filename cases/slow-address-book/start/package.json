@@ -1,0 +1,1 @@
+{ "name": "seed-swap-book", "type": "module", "private": true, "scripts": { "test": "node --test" } }
