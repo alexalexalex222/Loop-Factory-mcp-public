@@ -521,6 +521,7 @@ function inWords(step, extra = {}) {
     queue_empty_remine: 'Out of work. Looking for more.',
     campaign_idle: 'Nothing to do. It waits, without starting a model.',
     campaign_wake: 'There is new work.',
+    mine_skipped: 'It was asked to look for workflows, but no files were named to look in.',
     improve_blocked: `This workflow can't be tested. ${extra.message || extra.reason}`,
     improve_checkpointed: ''
   }[step];
@@ -1004,11 +1005,14 @@ export function runSupervisedCampaign(engine, config = {}, hooks = {}) {
   };
   drainInbox();
 
+  // Without files there is nothing to find a workflow in, so no agent is started to look for one.
+  const canLook = realTestEnabled || (Array.isArray(config.evidenceCapsule) && config.evidenceCapsule.length > 0);
+
   while (!stopped()) {
     drainInbox();
     if (!activeTarget && queue.length === 0) {
       if (config.remineOnEmpty !== true) break;
-      if (!miningExhausted) {
+      if (!miningExhausted && canLook) {
         queue.push({ kind: 'mine', routes: config.routes, benchmark: config.benchmark });
         tx('queue_empty_remine', { note: 'empty target queue -> one mining pass for this work epoch' });
         if (!persistScheduler('WOKE')) break;
@@ -1100,6 +1104,13 @@ export function runSupervisedCampaign(engine, config = {}, hooks = {}) {
       activeTarget = null;
       return persistScheduler('TARGET_COMPLETED');
     };
+
+    if (target.kind === 'mine' && !canLook) {
+      tx('mine_skipped', { reason: 'NO_FILES_TO_LOOK_IN' });
+      idleReason = 'NO_FILES_TO_LOOK_IN';
+      if (!finishActiveTarget()) break;
+      continue;
+    }
 
     if (target.kind === 'mine') {
       const mineReqs = realTestEnabled

@@ -46,7 +46,7 @@ Three runs of each is a small test, and the best of several tries is partly luck
 
 To have it look for workflows first, add `{ "kind": "mine" }` to the targets and name the files to look in as `"evidenceSources": ["notes/release.md"]`, as paths from the folder of the config file. The agent that looks gets the text of those files and nothing else. What it finds is tested with your cases, so give it cases that fit.
 
-`--max-batches` ends it after that many rounds. Without it, and with `"remineOnEmpty": true`, a campaign keeps going. When a search turns up nothing new it goes idle: it starts no model until you add work to `inbox-targets.json` in the folder of that run.
+`--max-batches` ends it after that many rounds. Without it, and with `"remineOnEmpty": true`, a campaign keeps going. When its work runs out it looks through the files you named once more. When that turns up nothing new it goes idle: it starts no model until you add work to `inbox-targets.json` in the folder of that run.
 
 To see the whole thing work without a model, run `npm run demo`.
 

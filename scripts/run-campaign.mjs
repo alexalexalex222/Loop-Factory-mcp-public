@@ -48,7 +48,8 @@ if (config.stopFile !== undefined) {
   process.stderr.write('stopFile in the config file is ignored. Name it yourself with --stop-file or SUPER_LOOP_STOP_FILE.\n');
 }
 const realTestMode = process.argv.includes('--real-test');
-if (!realTestMode && (config.targets || []).some((target) => target.kind === 'mine')) {
+const mayLook = (config.evidenceSources || []).length > 0 || (config.targets || []).some((target) => target.kind === 'mine');
+if (!realTestMode && mayLook) {
   // The agent that looks for workflows sees these files and nothing else.
   const found = resolveEvidenceCapsule(dirname(resolve(configPath)), config.evidenceSources);
   if (!found.ok || !found.capsule.length) {

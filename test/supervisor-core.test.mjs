@@ -18,6 +18,7 @@ const okPacket = (route, out) => ({ route, artifacts: [{ role: 'runlog', content
 const benchmark = { name: 'b', taskValueDimensions: ['quality'], resourceDimensions: ['token-cost'], cases: [{ id: 'c1' }], oracle: DEFAULT_QUALITY_ORACLE };
 
 // A configurable mock worker: baseline runs score 0.70; challengers score per `mode`.
+const FILES = [{ path: 'notes/release.md', content: 'Every Tuesday we tag, build, then watch the errors.' }];
 function mockWorker(mode = 'win') {
   return writesChanges((contract) => {
     if (contract.kind === 'mine') return { route: contract.route, artifacts: [{ role: 'runlog', content: 'mined' }], finalOutput: 'mined', candidates: mode === 'saturate' ? [] : [{ loop: 'loop-de-loop', title: 'cand' }] };
@@ -215,7 +216,7 @@ test('Strip Miner saturation auto-transitions (phase edge, NOT completion)', () 
   const { engine } = freshEngine();
   const r = runSupervisedCampaign(engine, {
     runId: 'c-sat', task: 'mine',
-    targets: [{ kind: 'mine', routes: ['claude-opus-4-8', 'gpt-5.5', 'glm-5.2'], benchmark },
+    evidenceCapsule: FILES, targets: [{ kind: 'mine', routes: ['claude-opus-4-8', 'gpt-5.5', 'glm-5.2'], benchmark },
       { kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY, benchmark, routes: ['claude-opus-4-8', 'gpt-5.5', 'glm-5.2'] }]
   }, { worker: mockWorker('saturate'), maxBatches: 10 });
   assert.equal(r.status, 'OK');
@@ -233,7 +234,7 @@ test('remineOnEmpty enters zero-inference idle after one accepted empty mining p
     task: 'mine',
     routes: ['claude-opus-4-8'],
     remineOnEmpty: true,
-    targets: [{ kind: 'mine', routes: ['claude-opus-4-8'], benchmark }]
+    evidenceCapsule: FILES, targets: [{ kind: 'mine', routes: ['claude-opus-4-8'], benchmark }]
   }, {
     worker: (contract) => {
       workerCalls++;
@@ -266,7 +267,7 @@ test('idle polling keeps the scheduler alive without making another worker call'
     task: 'mine',
     routes: ['claude-opus-4-8'],
     remineOnEmpty: true,
-    targets: [{ kind: 'mine', routes: ['claude-opus-4-8'], benchmark }]
+    evidenceCapsule: FILES, targets: [{ kind: 'mine', routes: ['claude-opus-4-8'], benchmark }]
   }, {
     worker: (contract) => {
       workerCalls++;
@@ -316,7 +317,7 @@ test('a new target wakes an idle campaign and resumes automatically', () => {
     routes: ['claude-opus-4-8', 'gpt-5.5', 'glm-5.2'],
     remineOnEmpty: true,
     noImprovePolicy: 1,
-    targets: [{ kind: 'mine', routes: ['claude-opus-4-8'], benchmark }]
+    evidenceCapsule: FILES, targets: [{ kind: 'mine', routes: ['claude-opus-4-8'], benchmark }]
   }, {
     worker: writesChanges(worker),
     idleWait: () => {
@@ -379,7 +380,7 @@ test('repeated mined candidates are deduplicated and cannot restart the same bra
     routes: ['claude-opus-4-8', 'gpt-5.5', 'glm-5.2'],
     remineOnEmpty: true,
     noImprovePolicy: 1,
-    targets: [{ kind: 'mine', routes: ['claude-opus-4-8'], benchmark }]
+    evidenceCapsule: FILES, targets: [{ kind: 'mine', routes: ['claude-opus-4-8'], benchmark }]
   }, { worker, maxBatches: 10 });
 
   assert.equal(miningCalls, 2, 'the duplicate mining result is observed once, then retired');
@@ -414,6 +415,7 @@ test('mining cannot rediscover and rerun an improve target already queued by the
     task: 'improve',
     routes: ['claude-opus-4-8', 'gpt-5.5', 'glm-5.2'],
     remineOnEmpty: true,
+    evidenceCapsule: FILES,
     noImprovePolicy: 1,
     targets: [{
       kind: 'improve',
@@ -533,7 +535,7 @@ test('the supervisor never self-completes; stop is the operator / safety cap', (
   const r = runSupervisedCampaign(engine, {
     runId: 'c-stop', task: 'improve',
     targets: [{ kind: 'improve', loop: 'loop-de-loop', baselineContent: BASELINE_BODY, benchmark, routes: ['claude-opus-4-8', 'gpt-5.5', 'glm-5.2'] }],
-    remineOnEmpty: true, noImprovePolicy: 50
+    remineOnEmpty: true, noImprovePolicy: 50, evidenceCapsule: FILES
   }, { worker: mockWorker('noimprove'), maxBatches: 4 });
   assert.equal(r.status, 'OK');
   assert.match(r.stoppedBy, /maxBatches-safety-cap \(NOT completion\)/);

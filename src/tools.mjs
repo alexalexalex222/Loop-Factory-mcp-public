@@ -139,7 +139,7 @@ export const TOOL_SPECS = [
     description: 'Run a whole campaign in one call: go through the targets, start the agents, measure and recheck every change, and queue the good ones for the person. Off unless the person set SUPER_LOOP_ALLOW_EXEC=1. It never waits for a review. When there is nothing new to do it returns IDLE_NO_NEW_WORK and starts no more agents. maxBatches is a limit on the work, and reaching it does not mean the campaign is finished. For a campaign that stays up and picks up new work by itself, use the command `loop-factory run`.',
     inputSchema: { type: 'object', required: ['runId', 'config'], properties: {
       runId: { type: 'string' },
-      config: { type: 'object', description: '{ task, routes: [three to five models], benchmark: { name, taskValueDimensions, resourceDimensions, cases, oracle }, targets: [{ kind: "mine" or "improve", loop?, baselineContent?, benchmark?, routes? }], noImprovePolicy? (30), remineOnEmpty?, realTest?: { enabled, maxFindings: 5, maxImprovementAttempts: 10, planSha256, approvedPlanSha256, planApproved } }' }
+      config: { type: 'object', description: '{ task, routes: [three to five models], benchmark: { name, taskValueDimensions, resourceDimensions, cases, oracle }, targets: [{ kind: "improve", baselineContent: the whole workflow to improve, saveAs: the name an approved change gets, benchmark?, routes? } or { kind: "mine" } to look for workflows first], evidenceCapsule?: [{ path, content }], the files "mine" looks in and needs, noImprovePolicy? (30), remineOnEmpty?, realTest?: { enabled, maxFindings: 5, maxImprovementAttempts: 10, planSha256, approvedPlanSha256, planApproved } }' }
     } }
   },
   {

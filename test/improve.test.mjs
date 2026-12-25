@@ -160,6 +160,16 @@ test('the one who looks for workflows gets the files that were named', () => {
   assert.match(asked, /<file path="notes\/release\.md">\nEvery Tuesday we tag/);
 });
 
+test('no agent is ever started to look for workflows in nothing', () => {
+  const { engine } = freshEngine();
+  let started = 0;
+  for (const [runId, targets] of [['asked', [{ kind: 'mine' }]], ['out-of-work', []]]) {
+    const result = runSupervisedCampaign(engine, { ...config, runId, targets, remineOnEmpty: true }, { maxBatches: 1, worker: () => { started++; return {}; } });
+    assert.equal(result.transcript.filter((entry) => entry.step === 'campaign_idle').length, 1, 'it waits for work instead');
+  }
+  assert.equal(started, 0);
+});
+
 test('a campaign with nothing to look in is refused before any agent starts', () => {
   const dir = mkdtempSync(join(tmpdir(), 'lf-nothing-'));
   const start = (more) => {
