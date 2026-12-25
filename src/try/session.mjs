@@ -81,7 +81,7 @@ export async function runPlan({ plan, jobs, agent, path, folder, signal, onProgr
  * anything, and it would be the person's money. Written into the plan's rule for "too easy".
  */
 function firstRoundWasTooEasy(plan, runs) {
-  if (plan.runsPerJob < 2) return false;
+  if (plan.runsPerJob < 2 || plan.measure.kind === 'rules-kept') return false;
   const first = runs.filter((run) => run.counted && run.round === 1);
   if (first.length < plan.groups.length * plan.jobs.length) return false;
   if (runs.some((run) => run.counted && run.round > 2)) return false;

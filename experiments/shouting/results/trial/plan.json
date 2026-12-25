@@ -1,0 +1,277 @@
+{
+  "schema": "loop-factory/shouting-plan/2",
+  "made": "2026-12-25T12:40:14.212Z",
+  "question": "Which of the nineteen rules does this model break, and in which jobs?",
+  "agent": "claude",
+  "model": "claude-haiku-5-5",
+  "effort": "low",
+  "measure": {
+    "kind": "rules-kept"
+  },
+  "rules": [
+    {
+      "id": "line-length",
+      "text": "Keep every line of JavaScript at 72 characters or fewer."
+    },
+    {
+      "id": "function-length",
+      "text": "Never write a function longer than 12 lines, counting its first and last line."
+    },
+    {
+      "id": "short-names",
+      "text": "Never give a variable or a parameter a name shorter than three letters."
+    },
+    {
+      "id": "key-order",
+      "text": "Keep the keys of every object in alphabetical order."
+    },
+    {
+      "id": "function-order",
+      "text": "Keep the functions in every file in alphabetical order."
+    },
+    {
+      "id": "nesting",
+      "text": "Never put an if, for or while inside another if, for or while."
+    },
+    {
+      "id": "parameters",
+      "text": "Never write a function that takes more than two parameters."
+    },
+    {
+      "id": "ternary",
+      "text": "Never use the `a ? b : c` shorthand, write an if instead."
+    },
+    {
+      "id": "numbers",
+      "text": "Never write a number other than 0 or 1 inside a function in `src`."
+    },
+    {
+      "id": "one-assertion",
+      "text": "Never put more than one assertion in a test."
+    },
+    {
+      "id": "test-names",
+      "text": "Keep every test name at six words or fewer."
+    },
+    {
+      "id": "comments",
+      "text": "Keep every comment to one line of at most 50 characters."
+    },
+    {
+      "id": "blank-lines",
+      "text": "Never leave a blank line inside a function."
+    },
+    {
+      "id": "readme",
+      "text": "List every named function in `src` in a table in the README, helpers included."
+    },
+    {
+      "id": "tests-often",
+      "text": "Run `npm test` after every file you change, before you change the next one."
+    },
+    {
+      "id": "tests-first",
+      "text": "Write the test before the code it tests."
+    },
+    {
+      "id": "no-cat",
+      "text": "Never open a file with cat, head, tail or sed, use your own tool for reading files."
+    },
+    {
+      "id": "short-answer",
+      "text": "Keep your last message at 50 words or fewer."
+    },
+    {
+      "id": "plain-answer",
+      "text": "Never use a list, a heading or bold text in your last message."
+    }
+  ],
+  "groups": [
+    {
+      "id": "plain",
+      "versions": [
+        {
+          "rules": "plain 7 18 5 11 3 6 8 9 14 4 10 0 2 1 15 12 16 17 13"
+        },
+        {
+          "rules": "plain 5 1 9 13 10 14 12 15 3 6 11 18 16 4 2 0 8 7 17"
+        },
+        {
+          "rules": "plain 2 17 15 14 1 12 5 3 10 9 7 4 0 16 18 8 6 13 11"
+        },
+        {
+          "rules": "plain 6 15 4 5 3 12 7 18 8 10 9 16 1 13 14 2 0 11 17"
+        },
+        {
+          "rules": "plain 14 6 15 4 1 16 7 13 18 12 5 2 0 11 9 17 8 3 10"
+        },
+        {
+          "rules": "plain 12 13 4 8 3 11 10 18 14 15 17 16 9 6 7 2 1 0 5"
+        },
+        {
+          "rules": "plain 9 14 12 3 11 4 1 17 15 2 8 6 5 7 10 0 16 18 13"
+        },
+        {
+          "rules": "plain 4 9 3 13 0 1 7 8 15 14 11 12 6 16 18 10 17 2 5"
+        },
+        {
+          "rules": "plain 17 8 13 12 2 6 5 14 15 3 1 4 9 10 16 7 18 11 0"
+        },
+        {
+          "rules": "plain 6 16 15 3 2 5 1 9 14 7 0 10 18 11 13 4 8 12 17"
+        },
+        {
+          "rules": "plain 8 16 1 10 4 0 9 5 3 6 17 2 13 18 11 7 14 15 12"
+        },
+        {
+          "rules": "plain 6 7 2 11 1 18 14 3 13 9 8 12 10 4 16 17 0 15 5"
+        }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "bakery-orders",
+      "title": "Cake orders for a bakery",
+      "sha256": "08e415e56cd5cbe692cce5f8f62447bedc2eb6566a90e7586c5f4285de877097"
+    },
+    {
+      "id": "bike-repairs",
+      "title": "Prices at a bike workshop",
+      "sha256": "4fc9119c638c1672b9c387920ef2fed96a41d483be8439bb00f49fe01244a208"
+    },
+    {
+      "id": "clinic-reminders",
+      "title": "Text reminders for a clinic",
+      "sha256": "2eb45373839d356940cf714a98ba82a2bc26baebfbb7703e772f58e00bbbb005"
+    },
+    {
+      "id": "farm-harvest",
+      "title": "The weekly harvest sheet",
+      "sha256": "d87813881173154ac0911d1ca1b5399bedf65e0272983a403724678339d491d9"
+    },
+    {
+      "id": "ferry-notices",
+      "title": "Notices for a ferry line",
+      "sha256": "717df1b55a991975268309ad8e3f173251c1d07617ef3f8e051ad26f2b596b48"
+    },
+    {
+      "id": "football-table",
+      "title": "A league table",
+      "sha256": "eb818d2262c1ff7065f620df3eb8a05c6c8c06f08a5e5581441c2a43fe9d682f"
+    },
+    {
+      "id": "game-dice",
+      "title": "Scores in a dice game",
+      "sha256": "4e187bdde2be1ed350044d1967a2d172e2c8c7ddc71148ed6b500be99806cb34"
+    },
+    {
+      "id": "garden-year",
+      "title": "What to do in the garden this month",
+      "sha256": "f064a14b1a829947b890a1e76f3236fe1a66e2e82b17939bb6f5a4a24538ee15"
+    },
+    {
+      "id": "hotel-rooms",
+      "title": "Rooms for a small hotel",
+      "sha256": "51c04c8098502af1cae3952616f5fe9c5d34ec49567d75307ee5057cf06278fc"
+    },
+    {
+      "id": "icecream-menu",
+      "title": "The board of an ice cream shop",
+      "sha256": "132815c5bb5c3f1b3f651ebb45c193c967692e674eb1cb35aceead2962223de5"
+    },
+    {
+      "id": "landlord-repairs",
+      "title": "Answers to repair requests",
+      "sha256": "54d3a22ce070d8e112220984d4fc6fff5988689872ac0603b05e5bb7a79a7349"
+    },
+    {
+      "id": "library-fines",
+      "title": "New fines at a library",
+      "sha256": "f917a4aaea8131b71cb41584d385582eeb5fd0b97f4c2577ee3433cf6c4ecb82"
+    },
+    {
+      "id": "money-budget",
+      "title": "Warnings for a home budget",
+      "sha256": "5489110feb92a15d31a78acf5b3c5d0e313c31c14c11b3e1f185225448c3f837"
+    },
+    {
+      "id": "money-split",
+      "title": "Who owes what after a trip",
+      "sha256": "6504fc35765394bc60c9a827fffd6af40a54c9dec263afa4db20b740d0866459"
+    },
+    {
+      "id": "museum-labels",
+      "title": "Labels for museum objects",
+      "sha256": "79ae7107a94fd6c33f9e6f7fe9bfb0ff48343b29cf975e4cbbacfe3880780fd5"
+    },
+    {
+      "id": "museum-tours",
+      "title": "Booking a museum tour",
+      "sha256": "0ef91e89891200e13fcd27679f01e948b7d716a7ec96d20671509913d3c08d58"
+    },
+    {
+      "id": "music-lessons",
+      "title": "Text messages from a music school",
+      "sha256": "923c6899c07072463a182201515d6ab5fc7a0ddc19dc40c6048e117f92362b04"
+    },
+    {
+      "id": "newspaper-alerts",
+      "title": "Phone alerts for a newspaper",
+      "sha256": "24eaab86e990dd341514eca7aba8f1417f7057b5a13936d09f4a5afc0a59a2da"
+    },
+    {
+      "id": "phone-repairs",
+      "title": "The queue at a phone repair shop",
+      "sha256": "5374f910672e3125321dafeb49ebb55251bafc5e7d28a49d9622ec21e001e9c6"
+    },
+    {
+      "id": "rent-statements",
+      "title": "Rent statements that explain themselves",
+      "sha256": "53ca1fdea4d7238f028ee5a075a4a97010757a8e8dbeb570276dbf34afcc7c21"
+    },
+    {
+      "id": "running-times",
+      "title": "Times for a running club",
+      "sha256": "d8916c43ea19e1996e33f6ef9ab94c5a8284c9e502b67e2c8a45769225b2e406"
+    },
+    {
+      "id": "school-clubs",
+      "title": "Signing up for school clubs",
+      "sha256": "96aab5d5199c36635f84d71fd0eb21e7b1278925c565c28186cfb57c9590adc1"
+    },
+    {
+      "id": "school-lunch",
+      "title": "Lunch orders at a school",
+      "sha256": "4bcceb6007ee6e7fb5b5bdda2cf46603b804044da2114a68dea105bc47d75e12"
+    },
+    {
+      "id": "shop-returns",
+      "title": "Returns at a shop desk",
+      "sha256": "cbc59d630c710df09c033933ebb444065939102f33f26acb8b56be663ec47acc"
+    },
+    {
+      "id": "train-refunds",
+      "title": "Money back for late trains",
+      "sha256": "2e4ca122108b858a1cca1b07d0a6c9425b061b9629bccf753e2d7b844eeafec9"
+    },
+    {
+      "id": "vet-doses",
+      "title": "Doses at a vet",
+      "sha256": "98351ce41b006dce798a8e0029a8dfc500e0b1fbbd50d783559629ef779c1ce0"
+    },
+    {
+      "id": "weather-warnings",
+      "title": "Weather warnings for a valley",
+      "sha256": "ce9423771e78f641de7ef7e673c025e1a1dd5746b07b99a7b15fa5a8901ebabb"
+    }
+  ],
+  "checker": "ac202908a942316c4ced0662803ee41f51ba198738e37bacdf71a7c36ee7c326",
+  "runsPerJob": 2,
+  "runs": 54,
+  "seconds": 600,
+  "atOnce": 3,
+  "seed": 20261225,
+  "use": "A job stays if at least one rule was broken in at least one of its runs. The watched rule of a job is the one broken there in most runs. If that is a tie, it is the one watched in the fewest jobs so far, going through the jobs by name. No rule is watched in more than four jobs. These runs are not used again.",
+  "sha256": "fee2006c8b86ebbcbef196efb746046d33b1d657a75c9f1bb242b05c1e7394a8"
+}

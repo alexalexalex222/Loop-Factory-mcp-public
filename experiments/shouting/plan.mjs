@@ -37,7 +37,7 @@ function shuffledOrders(seed) {
 }
 
 /** jobs: [{ ...job, target }], where target is the id of the rule that is watched. */
-export function shoutingPlan({ jobs, runsPerJob, trial = false, model, atOnce = 3, seed, made = new Date().toISOString() }) {
+export function shoutingPlan({ jobs, runsPerJob, trial = false, model, effort = null, atOnce = 3, seed, made = new Date().toISOString() }) {
   const orders = shuffledOrders(seed);
   const group = (id, kind) => ({ id, versions: orders.map((order, i) => ({ rules: `${kind(i)} ${order}` })) });
   const groups = [group('plain', () => 'plain'), ...(trial ? [] : [group('filler', (i) => `filler-${i % FILLERS.length}`), group('shouted', () => 'shouted')])];
@@ -49,7 +49,8 @@ export function shoutingPlan({ jobs, runsPerJob, trial = false, model, atOnce = 
       : 'Does shouting one rule make an agent keep it more often, and does it make the agent break more of the quiet rules around it?',
     agent: 'claude',
     model,
-    measure: { kind: 'jobs-done' },
+    ...(effort ? { effort } : {}),
+    measure: { kind: 'rules-kept' },
     rules: RULES.map(({ id, text }) => ({ id, text })),
     groups,
     jobs: jobs.map((job) => ({ id: job.id, title: job.title, ...(trial ? {} : { target: job.target }), sha256: fingerprint(job) })),
@@ -60,7 +61,7 @@ export function shoutingPlan({ jobs, runsPerJob, trial = false, model, atOnce = 
     atOnce,
     seed,
     ...(trial ? {
-      use: 'A job stays if at least one rule was broken in at least one of its runs. The watched rule of a job is one of the rules broken there: the one watched least so far, going through the jobs by name. These runs are not used again.'
+      use: 'A job stays if at least one rule was broken in at least one of its runs. The watched rule of a job is the one broken there in most runs. If that is a tie, it is the one watched in the fewest jobs so far, going through the jobs by name. No rule is watched in more than four jobs. These runs are not used again.'
     } : {
       canNotice: roundUp(smallestEffect({ jobs: jobs.length, runsPerJob, tested: 2 })),
       counts: {

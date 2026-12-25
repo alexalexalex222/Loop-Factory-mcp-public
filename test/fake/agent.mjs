@@ -3,7 +3,8 @@
 // It speaks each agent's own output format, does a job right or wrong by a fixed rule,
 // and writes one line to FAKE_LOG, with its process id at the end, every time it is started.
 //
-//   FAKE_PLAN  JSON: { chance, seed, spread, whenRules, obey, sleep, fail }
+//   FAKE_PLAN  JSON: { chance, seed, steady, spread, whenRules, obey, sleep, fail }
+//     steady     the same job, rules and seed always end the same way
 //     chance     how often it does a job right, from 0 to 1
 //     spread     makes some jobs easier for it than others, the same ones every time
 //     whenRules  { "text in the rules": chance } overrides chance when the rules hold the text
@@ -44,7 +45,7 @@ if (plan.fail) {
 let chance = plan.chance ?? 0.5;
 if (plan.spread) chance = Math.min(1, Math.max(0, chance + (dice(`how hard is ${job}`) - 0.5) * plan.spread));
 for (const [text, other] of Object.entries(plan.whenRules || {})) if (rules.includes(text)) chance = other;
-const right = dice(`${plan.seed} ${job} ${process.pid} ${process.hrtime.bigint()}`) < chance;
+const right = dice(`${plan.seed} ${job} ${plan.steady ? rules : `${process.pid} ${process.hrtime.bigint()}`}`) < chance;
 
 const edited = [];
 const fix = job && join(cases, job, 'fix');

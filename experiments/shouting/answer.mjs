@@ -45,15 +45,22 @@ export function answers(plan, runs, only) {
   ]));
 }
 
-/** Which rule is watched in which job: a rule broken there in the trial, the one watched least so far. */
+const MOST_JOBS_FOR_ONE_RULE = 4;
+
+/**
+ * Which rule is watched in which job: the one broken there most often in the trial. If that is
+ * a tie, the one watched in the fewest jobs so far. No rule is watched in more than four jobs.
+ */
 export function targets(plan, runs) {
   const times = new Map(plan.rules.map(({ id }) => [id, 0]));
   return plan.jobs.flatMap(({ id }) => {
     const mine = runs.filter((run) => run.job === id);
-    const broken = plan.rules.map((rule) => rule.id).filter((rule) => mine.some((run) => run.broken[rule].length));
-    if (!broken.length) return [];
-    const target = broken.reduce((best, rule) => (times.get(rule) < times.get(best) ? rule : best));
-    times.set(target, times.get(target) + 1);
-    return [{ id, target }];
+    const [first] = plan.rules
+      .map((rule) => ({ rule: rule.id, broken: mine.filter((run) => run.broken[rule.id].length).length, watched: times.get(rule.id) }))
+      .filter(({ broken, watched }) => broken && watched < MOST_JOBS_FOR_ONE_RULE)
+      .sort((a, b) => b.broken - a.broken || a.watched - b.watched);
+    if (!first) return [];
+    times.set(first.rule, first.watched + 1);
+    return [{ id, target: first.rule }];
   });
 }

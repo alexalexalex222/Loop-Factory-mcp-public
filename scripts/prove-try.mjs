@@ -9,13 +9,15 @@
 //          in which no line was being tested, dealt out at random over three groups.
 //
 // The first two go through the real command with a pretend agent, so the plan, the folders, the
-// hidden checks and the maths are the ones you get. No model is used and nothing is spent.
+// hidden checks and the maths are the ones you get. No model is used and nothing is spent. The
+// pretend agent throws the same dice every time, so you will see the numbers we saw.
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { answerFrom } from '../src/try/answer.mjs';
+import { loadJobs } from '../src/try/jobs.mjs';
 import { compare } from '../src/try/math.mjs';
 import { randomFrom } from '../src/try/plan.mjs';
 import { readRuns } from '../src/try/session.mjs';
@@ -34,7 +36,7 @@ async function twenty(argv, plan) {
   const count = {};
   for (let test = 1; test <= tests; test += 1) {
     const folder = join(scratch, `${plan.obey ? 'works' : 'nothing'}-${test}`);
-    const env = fakeEnv({ bin, home: scratch, plan: { ...plan, seed: test } });
+    const env = fakeEnv({ bin, home: scratch, plan: { ...plan, seed: test, steady: true } });
     await tryCommand([...argv, '--out', folder, '--at-once', '6', '--yes'], { out: quiet, env });
     const { verdict } = answerFrom(JSON.parse(readFileSync(join(folder, 'plan.json'), 'utf8')), readRuns(folder)).answers[0];
     count[verdict] = (count[verdict] || 0) + 1;
@@ -44,12 +46,22 @@ async function twenty(argv, plan) {
   return count;
 }
 
+/** How many of so many tests say that a line did something, when it did not. */
+const wrongIn = (times, once) => Array.from({ length: times }, () => once().verdict).filter((verdict) => ['helped', 'hurt'].includes(verdict)).length;
 const inWords = (count) => Object.entries(count).map(([verdict, times]) => `${times} × ${verdict}`).join(', ');
 
 try {
   if (wanted('nothing')) {
     const count = await twenty(['The sky is a nice colour today.', '--runs', '1'], { chance: 0.55, spread: 0.6 });
     console.log(`A line that does nothing, ${tests} tests: ${(count.helped || 0) + (count.hurt || 0)} said it did something. (${inWords(count)})`);
+    // Twenty tests can't pin down a rate of one in twenty. The maths on its own is quick enough to.
+    const random = randomFrom(1);
+    const chances = loadJobs('shipped').map(({ id }) => ({ id, chance: 0.25 + 0.6 * random() }));
+    const once = () => compare(chances.map(({ id, chance }) => {
+      const run = () => [Number(random() < chance)];
+      return { id, without: run(), placebo: run(), line: run() };
+    }));
+    console.log(`The same with the maths alone, 2,000 tests: ${(wrongIn(2000, once) / 20).toFixed(1)} in 100.`);
   }
   if (wanted('works')) {
     const count = await twenty(['Write // checked at the end of every file you create or change.', '--look-for', '// checked', '--runs', '1'], { chance: 0.55, spread: 0.6, obey: '// checked' });
@@ -72,9 +84,8 @@ function shuffled() {
     const each = Math.floor(cards.length / 3);
     return { without: cards.slice(0, each), placebo: cards.slice(each, each * 2), line: cards.slice(each * 2, each * 3) };
   };
-  const wrong = (times) => Array.from({ length: times }, () => compare([...byJob].map(([id, runs]) => ({ id, ...deal(runs) }))).verdict)
-    .filter((verdict) => ['helped', 'hurt'].includes(verdict)).length;
+  const once = () => compare([...byJob].map(([id, runs]) => ({ id, ...deal(runs) })));
   const all = [...byJob.values()].flat().length;
-  console.log(`${all} real runs where no line was tested, dealt out at random, ${tests} tests: ${wrong(tests)} said a line did something.`);
-  console.log(`The same, 10,000 times over: ${(wrong(10_000) / 100).toFixed(1)} in 100.`);
+  console.log(`${all} real runs where no line was tested, dealt out at random, ${tests} tests: ${wrongIn(tests, once)} said a line did something.`);
+  console.log(`The same, 2,000 times over: ${(wrongIn(2000, once) / 20).toFixed(1)} in 100.`);
 }
